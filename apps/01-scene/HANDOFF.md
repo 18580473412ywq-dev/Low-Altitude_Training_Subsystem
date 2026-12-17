@@ -70,3 +70,10 @@ Windows 离线运行，Three.js 本地打包，原创简易三维滨海地图。
 - 本目录双击 启动场景.cmd，按 V、拖动环绕并用滚轮拉近查看[机模](review/eve.jpg)。选 H01，依次按 P、B、M，待起飞后按 T，按 N 前往 H02，悬停后按 L 降落。开发复现命令见 ASSETS.md，已核对重复转换的资源摘要一致。
 - 本目录执行 node test-model.cjs 和 node test.cjs，离线 Edge 均输出 PASS。新截图覆盖环绕、地面、着陆、夜景等。已将含 assets 目录的 dist/01-scene-demo.zip 解压至 node_modules/eve-check，再运行 node test-model.cjs node_modules/eve-check、node test-limits.cjs node_modules/eve-check 和 node test-tour.cjs node_modules/eve-check，均通过。检查到机身贴图宽 2048，固定翼展约 11.41 m，接地最低点 0.60 m。覆盖十组桨、灯光、模型恢复、视野封闭、三档速度、起降及联锁，Three.js 经典脚本仍有弃用提示。
 - 模拟旋翼转速、操纵和内饰均未按 Eve 实机标定。深圳原项目地图源文件尚未收到，当前保留海湾。下一步待用户评审 Eve 外观，并在用户提供地图后按原图接入。未进入基础版。
+
+### 2026-12-17 · 深圳地图数据可行性抽样，方案待评审
+
+- 用户未找到原项目源文件，询问通过 Blosm、OSM 独立生成和逆向原图的可行性。已用 [Geofabrik 广东数据](https://download.geofabrik.de/asia/china/guangdong.html) 2026-12-16 快照独立抽样，未访问原游戏资源文件。保留现有 01 飞行 Demo，未更换场景。
+- 按首节点落入 OSM 深圳市边界关系 3464353 统计带 building 且值非 no 的闭合 way，82,740 个轮廓中 16,577 个带 height 或 building:levels。此口径未合并多边形关系，不能等同真实栋数。三个约 3 km 见方的窗口中心经纬度依次为深圳湾北岸 (113.9415, 22.5175)、南山科技园 (113.9415, 22.5445)、福田中心 (114.0555, 22.5365)，半宽 0.0145°、半高 0.0135°。对应高度或层数标注率分别为 495/730、448/886、396/1753。
+- 本机临时分析命令为 python node_modules/full-sz.py、python node_modules/sample-geom.py、node node_modules/sample-build.cjs。脚本及数据只在本地，未入库。打开根目录 dist/shenzhen-sample.html 查看独立样例。离线 Edge 通过片区切换、俯视、回正、拖动与缩放检查。数据 © OpenStreetMap contributors，[ODbL](https://www.openstreetmap.org/copyright)。每层 3.2 m 和缺失高度的用途估值仅供演示，不用于净空判断。
+- 建议先用深圳湾北岸验证 Three.js 分块渲染与起降点，再向南山和福田扩展。未实测全城性能，未收到选型反馈，尚未接入飞行 Demo。
