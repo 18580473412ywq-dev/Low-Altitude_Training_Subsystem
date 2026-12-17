@@ -16,7 +16,7 @@ const { pathToFileURL } = require("node:url");
     p.on("pageerror", (e) => errors.push(e.message));
     await p.goto(
       pathToFileURL(path.resolve(process.argv[2] || __dirname, "index.html"))
-        .href,
+        .href + "?bay",
     );
     await p.waitForFunction(
       "document.getElementById('alt').textContent==='138'",

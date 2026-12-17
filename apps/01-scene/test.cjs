@@ -20,7 +20,8 @@ const { chromium } = require("playwright-core"),
       console.log(e.text().slice(0, 200));
     });
     await p.goto(
-      require("node:url").pathToFileURL(__dirname + "/index.html").href,
+      require("node:url").pathToFileURL(__dirname + "/index.html").href +
+        "?bay",
     );
     const shot = async (name) => {
       await p.waitForTimeout(400);

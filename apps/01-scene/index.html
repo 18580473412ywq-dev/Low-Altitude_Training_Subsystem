@@ -468,6 +468,87 @@
         font-size: 12px;
       }
     }
+
+    #mapTools {
+      position: absolute;
+      right: 2%;
+      bottom: 116px;
+      text-align: right;
+    }
+    #mapOpen {
+      background: #102439e6;
+      box-shadow: 0 4px 12px #10273926;
+    }
+    #mapTools a {
+      display: block;
+      margin-top: 4px;
+      font-size: 11px;
+      color: white;
+      text-shadow:
+        0 1px 3px #000,
+        0 1px 5px #000;
+      background: #1024398c;
+      padding: 3px 6px;
+      border-radius: 4px;
+      text-decoration: none;
+    }
+    #cityLoad {
+      position: absolute;
+      inset: 0;
+      z-index: 10;
+      background: #102439ef;
+      text-align: center;
+      padding-top: 42vh;
+      font-size: 18px;
+    }
+    #cityMap {
+      margin: auto;
+      width: min(90vw, 1100px);
+      max-height: 91vh;
+      background: #102439f7;
+    }
+    #cityMap h2,
+    #cityMap .row {
+      margin: 0;
+    }
+    #mapClose {
+      flex: 0 0 112px;
+    }
+    #mapTools {
+      z-index: 2;
+    }
+    .inside #mapTools {
+      bottom: max(120px, 16%);
+    }
+    #cityMap p,
+    #cityMap a {
+      color: #9fc4da;
+      font-size: 11px;
+      margin-bottom: 0;
+    }
+    #overview {
+      width: 100%;
+      cursor: crosshair;
+      border-radius: 6px;
+      margin: 12px 0;
+    }
+    #places {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin: 12px 0;
+    }
+    #places button {
+      padding: 7px 12px;
+    }
+    dialog::backdrop {
+      background: #0512251f;
+    }
+    @media (max-height: 760px) {
+      #mapTools {
+        bottom: 88px;
+      }
+    }
   </style>
   <body>
     <input hidden id="airframe-file" type="file" accept=".glb" />
@@ -477,7 +558,7 @@
         <svg width="25" height="25" viewBox="0 0 24 24">
           <path fill="#53dcff" d="M12 1 23 22 12 16 1 22Z" />
           <path fill="#1094f9" d="M12 1V16L1 22Z" /></svg
-        ><b>海湾起降场</b>
+        ><b id="cityName">海湾起降场</b>
         <button id="inside" title="驾驶舱视角">舱内</button>
         <button
           id="outside"
@@ -491,7 +572,8 @@
         <select id="start" aria-label="起始位置">
           <option value="air">空中起点</option>
           <option value="ground">H01 起降坪</option>
-          <option value="edge">边界附近</option></select
+          <option value="edge">边界附近</option>
+          <option value="shenzhen">切换到深圳</option></select
         ><button id="open">训练条件</button><button id="reset">↺ 复位</button>
       </div>
     </header>
@@ -538,7 +620,40 @@
         ><button id="home">R 返回起点</button>
       </div>
     </footer>
-    <dialog>
+    <div id="cityLoad" hidden>正在载入深圳离线地图…</div>
+    <div id="mapTools" hidden>
+      <button id="mapOpen" title="查看全城并选择空中起点">
+        深圳全图　<kbd>J</kbd>
+      </button>
+      <a
+        href="https://www.openstreetmap.org/copyright"
+        target="_blank"
+        rel="noopener"
+        >© OpenStreetMap contributors · ODbL</a
+      >
+    </div>
+    <dialog id="cityMap">
+      <div class="row">
+        <h2>深圳全图　<small>选择空中起点 · 飞行暂停</small></h2>
+        <button id="mapClose">关闭　Esc</button>
+      </div>
+      <canvas id="overview" width="1660" height="700"></canvas>
+      <div id="places"></div>
+      <small
+        >点击图面可移至任意位置上空，重置返航点。黄色为当前位置，青色为
+        H02。高度及地形已简化，仅供演示。</small
+      >
+      <p>
+        © OpenStreetMap contributors ·
+        <a
+          href="https://opendatacommons.org/licenses/odbl/1-0/"
+          target="_blank"
+          rel="noopener"
+          >ODbL 1.0</a
+        >　地形 Mapzen · USGS GMTED2010 / SRTM · NOAA ETOPO1
+      </p>
+    </dialog>
+    <dialog id="training">
       <h2>训练条件　<small>实时预览 · 飞行暂停</small></h2>
       <small
         >舱外机模　<a
@@ -572,6 +687,7 @@
     <script src="vendor/GLTFLoader.js"></script>
     <script src="assets/eve.js"></script>
     <script src="world.js"></script>
+    <script src="city.js"></script>
     <script src="model.js"></script>
     <script src="aircraft.js"></script>
     <script src="cockpit.js"></script>

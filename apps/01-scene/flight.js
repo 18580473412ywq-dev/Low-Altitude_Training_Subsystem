@@ -1,5 +1,5 @@
 const $ = (id) => document.getElementById(id),
-  panel = document.querySelector("dialog");
+  panel = document.querySelector("#training");
 const pos = new T.Vector3(),
   keys = new Set(),
   limit = 1500;
@@ -17,8 +17,8 @@ let inside = true,
 function centerView() {
   look = 0;
   pitch = -0.19;
-  orbit = 0.51;
-  elevation = 0.44;
+  orbit = urban ? -0.32 : 0.51;
+  elevation = urban ? 0.36 : 0.44;
   zoom = 1;
 }
 function setView(cabin) {
@@ -59,10 +59,18 @@ function updateView(dt) {
     const radius = zoom * Math.max(15, 25 / camera.aspect);
     const tilt = Math.max(
       elevation,
-      Math.asin((1.8 - pos.y) / Math.max(radius, pos.y)),
+      Math.asin(
+        ((urban ? city.height(pos.x, pos.z) : 0) + 1.8 - pos.y) /
+          Math.max(radius, pos.y),
+      ),
     );
     chaseOffset.setFromSphericalCoords(radius, Math.PI / 2 - tilt, orbit - yaw);
     camera.position.copy(pos).add(chaseOffset);
+    if (urban)
+      camera.position.y = Math.max(
+        camera.position.y,
+        city.height(camera.position.x, camera.position.z) + 1.6,
+      );
     // Aim above the aircraft to leave the runway and waypoint visible.
     camera.rotation.set(
       -tilt + 0.13 * Math.min(zoom, 1),
@@ -114,7 +122,12 @@ for (const [code, label] of switches) {
   b.onclick = () => command(code);
   $("controls").append(b);
 }
-$("start").onchange = spawn;
+if (urban) city.setup();
+$("start").onchange = () => {
+  if ($("start").value === "bay" || $("start").value === "shenzhen")
+    location.search = urban ? "?bay" : "";
+  else spawn();
+};
 $("reset").onclick = () => {
   setView(true);
   $("start").value = "air";
@@ -128,7 +141,7 @@ $("home").onclick = () => command("R");
 const importFile = $("airframe-file");
 let importing = false;
 async function previewModel(file) {
-  if (!file || importing || panel.open) return;
+  if (!file || importing || panel.open || $("cityMap").open) return;
   if (!/\.glb$/i.test(file.name)) return notice("请选择带内嵌贴图的 .glb 文件");
   importing = true;
   notice("正在读取本地机模…");
@@ -160,7 +173,7 @@ window.ondrop = (e) => {
 onkeydown = (e) => {
   if (e.code !== "KeyO" || e.altKey || e.ctrlKey || e.metaKey)
     return handleKey(e);
-  if (e.repeat || panel.open || importing) return;
+  if (e.repeat || panel.open || $("cityMap").open || importing) return;
   if (e.shiftKey) {
     aircraft.exterior.clear();
     notice("已还原内置机型");
@@ -220,7 +233,9 @@ function instruments(speed) {
   });
   $("alt").textContent = Math.round(pos.y);
   $("speed").textContent = Math.round(speed);
-  const margin = limit - Math.max(Math.abs(pos.x), Math.abs(pos.z));
+  const margin = urban
+    ? city.margin(pos)
+    : limit - Math.max(Math.abs(pos.x), Math.abs(pos.z));
   $("alert").hidden = margin >= 0;
   $("back").textContent =
     "越界 " + Math.ceil(-margin) + " m　请返回起点或飞回区域内";
@@ -249,9 +264,11 @@ function instruments(speed) {
   // Keep mission labels off the panel and the centre of the chase view.
   const bottom = inside
     ? innerHeight * clamp(0.41 - pitch, 0.37, 0.55)
-    : Math.abs(x - innerWidth / 2) < innerWidth * 0.24
-      ? innerHeight * 0.48
-      : innerHeight - 105;
+    : urban && x > innerWidth - 285
+      ? innerHeight - 226
+      : Math.abs(x - innerWidth / 2) < innerWidth * 0.24
+        ? innerHeight * 0.48
+        : innerHeight - 105;
   const off =
     behind || x < 100 || x > innerWidth - 100 || y < 200 || y > bottom;
   if (behind) {
@@ -273,15 +290,16 @@ function instruments(speed) {
             : "▼ "
       : "") +
     "H02　" +
-    Math.round(distance) +
-    " m";
+    (urban && distance >= 1000
+      ? (distance / 1000).toFixed(1) + " km"
+      : Math.round(distance) + " m");
 }
 let last = performance.now();
 function frame(now) {
   const dt = Math.min(0.25, (now - last) / 1000);
   last = now;
 
-  if (!panel.open) {
+  if (!panel.open && !$("cityMap").open) {
     let remaining = dt;
     while (remaining > 0) {
       const step = Math.min(1 / 60, remaining);
@@ -289,10 +307,11 @@ function frame(now) {
       remaining -= step;
     }
   }
-  updateView(panel.open ? 0 : dt);
+  updateView(panel.open || $("cityMap").open ? 0 : dt);
   render(dt);
   instruments(velocity.length());
   updateConsole();
   requestAnimationFrame(frame);
 }
-requestAnimationFrame(frame);
+if (urban) city.start().then(() => requestAnimationFrame(frame));
+else requestAnimationFrame(frame);

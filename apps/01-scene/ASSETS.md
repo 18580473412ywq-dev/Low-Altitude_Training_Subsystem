@@ -5,7 +5,15 @@
 - 飞行器采用 [EVETOL DESIGN 2022](https://sketchfab.com/3d-models/evetol-design-2022-bc66affb41cd48aa853d292ae89882a8)，作者 [EveAir](https://sketchfab.com/thiago.eveairmobility)，许可 [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)。模型页列出约 50.36 万三角面。仅替换舱外外观，保留独立交互驾驶舱和飞行逻辑。
 - 已接入 Sketchfab 提供的 2K GLB，文件内署名 thiago.eveairmobility。保留原网格和贴图，将桨叶和桨尖按几何连接关系重新分组并设置十个转轴。运行时校正朝向、接地位置，调整漆面、玻璃和桨叶材质，增加灯光和旋转效果。原文件无动画。按模型单位作为米使用，固定翼展约 11.41 m，仅供场景适配。
 - 唯一随包机模资源为 `assets/eve.js`，用 GZip 和 Base64 封装以支持本地双击。开发时可用 Python 3.12 运行 `python prepare-eve.py "路径/evetol_design_2022.glb"` 从同版源文件重新生成。脚本核对文件摘要以防将旧分件配置套用到其他版本。
-- 深圳全图指定 [Kin 的 GTA Shenzhen](https://gtashenzhen.com/)，[Three.js 作品库条目](https://threejs.cc/item/gta-shenzhen-threejs/)链接到在线体验。待用户上传可用的原项目地图包后，核对坐标原点、比例、分块与引用关系、材质、地形和数据署名。保留原图范围，以原包为准。现有海湾起降场仍为模拟场景。
+- 深圳全图基于开放数据独立制作。[Kin 的 GTA Shenzhen](https://gtashenzhen.com/) 为用户提供的方向参考，没有复制原项目数据、模型或代码。
+
+## 深圳离线地图数据与署名
+
+- © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright)。OSM 衍生数据库按 [Open Database License 1.0](https://opendatacommons.org/licenses/odbl/1-0/) 提供，随包文件 `assets/shenzhen.js` 含完整的本版转换数据。下游分发时保留署名、许可及衍生数据库相应义务。采用 [Geofabrik 广东提取](https://download.geofabrik.de/asia/china/guangdong.html) 的 2026-12-16 快照，MD5 为 `0a6ae8818f3490957500749541758cf5`。
+- 地形使用 [Mapzen Terrain Tiles on AWS](https://registry.opendata.aws/terrain-tiles/)，Terrarium 级别 10。Global ETOPO1 terrain data U.S. National Oceanic and Atmospheric Administration. Global GMTED2010 and SRTM terrain data courtesy of the U.S. Geological Survey. [地形署名说明](https://github.com/tilezen/joerd/blob/master/docs/attribution.md)。
+- 以 114°E、22.55°N 为局部原点。按建筑闭合路径首点落入 OSM 深圳市关系 3464353 选取，排除小于 10 平方米及只标注 0 层且未给高度的轮廓。本版 82,252 个轮廓，含四处单独造型的地标。该数值不等于实际栋数。路网和地表覆盖矩形范围并含周边地区。道路按类别简化并剔除隧道。地形重采样到 100 米网格，压平低地、平滑山体。演示范围、飞行参数及高度不用于真实导航或测绘。
+- 运行无需下载数据。开发复现可在本模块用 Python 3.12 安装 osmium、numpy、shapely 和 Pillow，在独立缓存目录放入对应快照并命名为 `guangdong.osm.pbf`。执行 `python prepare-city.py 缓存目录` 会补取缺失的地形瓦片并覆盖地图资源。打包格式为 Base64 包装的 gzip 数据，依次为小端 uint16 高度网格、uint32 长度及 PNG 导航图、各个 2 km 区块的矢量数据。解析代码见 city.js。
+
 - 下方为早期调研的备选清单，未用它们替换用户选定的资源。
 
 ## 飞行器

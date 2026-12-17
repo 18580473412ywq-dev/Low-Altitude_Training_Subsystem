@@ -16,7 +16,7 @@ const { chromium } = require("playwright-core");
           process.argv[2] || __dirname,
           "index.html",
         ),
-      ).href,
+      ).href + "?bay",
     );
     await p.waitForFunction(
       "document.getElementById('alt').textContent==='138'",

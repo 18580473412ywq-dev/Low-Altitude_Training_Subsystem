@@ -77,3 +77,11 @@ Windows 离线运行，Three.js 本地打包，原创简易三维滨海地图。
 - 按首节点落入 OSM 深圳市边界关系 3464353 统计带 building 且值非 no 的闭合 way，82,740 个轮廓中 16,577 个带 height 或 building:levels。此口径未合并多边形关系，不能等同真实栋数。三个约 3 km 见方的窗口中心经纬度依次为深圳湾北岸 (113.9415, 22.5175)、南山科技园 (113.9415, 22.5445)、福田中心 (114.0555, 22.5365)，半宽 0.0145°、半高 0.0135°。对应高度或层数标注率分别为 495/730、448/886、396/1753。
 - 本机临时分析命令为 python node_modules/full-sz.py、python node_modules/sample-geom.py、node node_modules/sample-build.cjs。脚本及数据只在本地，未入库。打开根目录 dist/shenzhen-sample.html 查看独立样例。离线 Edge 通过片区切换、俯视、回正、拖动与缩放检查。数据 © OpenStreetMap contributors，[ODbL](https://www.openstreetmap.org/copyright)。每层 3.2 m 和缺失高度的用途估值仅供演示，不用于净空判断。
 - 建议先用深圳湾北岸验证 Three.js 分块渲染与起降点，再向南山和福田扩展。未实测全城性能，未收到选型反馈，尚未接入飞行 Demo。
+
+### 2026-12-17 · 深圳全城轻量版 Demo 待评审
+
+- 用户在三片区数据评估后要求开始制作。仅更新 01 Demo，默认进入深圳湾，保留起点菜单里的原海湾。未使用原游戏资产。使用本地广东 OSM 快照和 Mapzen 地形，按 2 km 分块生成地表、楼群、路网、湖泊、树木和夜间灯光。保留 82,252 个建筑轮廓，单独近似春笋、平安金融中心、京基 100、地王大厦。来源、许可、提取范围与复现见 ASSETS.md。
+- 双击 启动场景.cmd，按 V 看舱外，J 打开全图，自选起点或选福田等预设。3 巡图、W 前进、R 返航。选 H01，P、B、M 后等待，按 T 起飞，N 前往 H02，悬停后 L 着陆。截图和操作见 README.md。H01、H02 为深圳湾模拟水上平台，间距 750 m。
+- 本机执行 python prepare-city.py node_modules 生成离线资源。早期 Edge 测试发现生成大量贴图后 WebGL 上下文丢失，调整 Canvas 绘制方式后连续切区通过。node test-city.cjs 在离线 Edge 通过 14 个预设、自选地图点、昼夜和降雨、Eve 切换、边界返回、H01 至 H02 降落、超过 5.4 km 的跨区巡图及返航、海湾切换。长航段用固定物理步长加速复测。海湾副本内 node test.cjs 输出 PASS。
+- 重打 dist/01-scene-demo.zip 并解压至本目录 node_modules/sz-final。分别执行 node test-city.cjs node_modules/sz-final、node test-model.cjs node_modules/sz-final、node test-limits.cjs node_modules/sz-final，在 node_modules/sz-bay-check 执行 node ../../test-tour.cjs ../sz-final，均通过。另校验包内 2865 个非空矢量区块的记录边界。没有逐街区比对或低端设备帧率测试。
+- 本版为全域简化展示，地形平滑、楼高缺失处估算，部分地物稀疏。道路车辆为静态示意，未实现楼体碰撞、自动避障和真实飞控。未收到本版评审反馈，下一步评审深圳湾、福田和罗湖的辨识度、切区流畅度与巡图操作，再按反馈修改 Demo。

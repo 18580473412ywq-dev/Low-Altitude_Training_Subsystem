@@ -148,12 +148,15 @@ function spawn() {
   gear = 0;
   rpm = motors ? 1 : 0;
   if (grounded) pos.copy(pads[0]);
-  else pos.set(...(start === "air" ? [88, 138, 598] : [400, 160, -1480]));
+  else if (urban) {
+    pos.set(...city.starts[start].slice(0, 3));
+    pos.y = Math.max(pos.y, city.height(pos.x, pos.z) + 100);
+  } else pos.set(...(start === "air" ? [88, 138, 598] : [400, 160, -1480]));
   origin = pos.clone();
   if (grounded) origin.y = 12;
   goal = target;
   mode = "H";
-  yaw = 0;
+  yaw = urban && !grounded ? rad(city.starts[start][3]) : 0;
   messageEnd = 0;
   pressEnd = 0;
   $("start").blur();
@@ -220,7 +223,25 @@ function command(code) {
   keys.clear();
 }
 function handleKey(e) {
-  if (panel.open || e.ctrlKey || e.altKey || e.metaKey || e.repeat) return;
+  if (
+    urban &&
+    e.code === "KeyJ" &&
+    !e.repeat &&
+    !e.ctrlKey &&
+    !e.altKey &&
+    !e.metaKey &&
+    !panel.open
+  )
+    return city.toggleMap();
+  if (
+    panel.open ||
+    $("cityMap").open ||
+    e.ctrlKey ||
+    e.altKey ||
+    e.metaKey ||
+    e.repeat
+  )
+    return;
   if (/^(Digit|Numpad)[123]$/.test(e.code))
     return selectGear(Number(e.code.at(-1)) - 1);
   if (!e.code.startsWith("Key")) return;
@@ -262,7 +283,7 @@ function move(dt) {
     desired.y = clamp(
       desired.y,
       -Math.sqrt(Math.max(0, 16 * (pos.y - 5))),
-      Math.sqrt(Math.max(0, 16 * (500 - pos.y))),
+      Math.sqrt(Math.max(0, 16 * ((urban ? 1400 : 500) - pos.y))),
     );
 
     turn = axis("D", "A") * (fine ? 0.32 : 0.89);
@@ -307,6 +328,7 @@ function move(dt) {
       desired.set(delta.x, 0, delta.z).setLength(cruise);
       if (pos.y < 11) desired.setScalar(0);
     }
+    if (urban && dist > 1000) delta.y = Math.max(0, 680 - pos.y);
     desired.y = clamp(delta.y * 1.4, -14, 14);
     desired.y = clamp(
       desired.y,
@@ -337,15 +359,17 @@ function move(dt) {
     pos.y = 5;
     velocity.y = 0;
   }
-  if (pos.y > 500) {
-    pos.y = 500;
+  if (pos.y > (urban ? 1400 : 500)) {
+    pos.y = urban ? 1400 : 500;
     velocity.y = 0;
   }
-  for (const a of ["x", "z"])
-    if (Math.abs(pos[a]) > 2100) {
-      pos[a] = Math.sign(pos[a]) * 2100;
-      velocity[a] = 0;
-    }
+  if (urban) city.constrain(pos, velocity);
+  else
+    for (const a of ["x", "z"])
+      if (Math.abs(pos[a]) > 2100) {
+        pos[a] = Math.sign(pos[a]) * 2100;
+        velocity[a] = 0;
+      }
   const local = velocity.clone().applyAxisAngle(up, yaw);
   bank = T.MathUtils.damp(
     bank,

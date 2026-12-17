@@ -126,25 +126,29 @@ function buildDisplays(canvas) {
       pz = z(pos.z),
       tx = x(target.x),
       tz = z(target.z);
-    rect(-1000, -1000, x(290) + 1000, 2200, "#224641");
-    for (let i = -16; i < 1; i++) {
-      const u = x(186 + 186 * i + 86);
-      line(u, -100, u, 400, "#4d6767", 2);
+    if (urban) city.nav(c, x, z, scale);
+    else {
+      rect(-1000, -1000, x(290) + 1000, 2200, "#224641");
+      for (let i = -16; i < 1; i++) {
+        const u = x(186 + 186 * i + 86);
+        line(u, -100, u, 400, "#4d6767", 2);
+      }
+      for (let i = -15; i < 16; i++) {
+        const v = z(1686 + 186 * i);
+        line(0, v, x(290), v, "#4d6767", 2);
+      }
+      rect(x(-300), z(-935), 590 * scale, 1870 * scale, "#396343");
+      line(x(290), 0, x(290), 330, "#69afae", 3);
+      line(x(290), z(-995), 750, z(-995), "#7f9aa3", 3);
     }
-    for (let i = -15; i < 16; i++) {
-      const v = z(1686 + 186 * i);
-      line(0, v, x(290), v, "#4d6767", 2);
-    }
-    rect(x(-300), z(-935), 590 * scale, 1870 * scale, "#396343");
-    line(x(290), 0, x(290), 330, "#69afae", 3);
-    line(x(290), z(-995), 750, z(-995), "#7f9aa3", 3);
     for (const pad of pads) {
       arc(x(pad.x), z(pad.z), 8, 0, Math.PI * 2, amber, 2);
     }
     c.setLineDash([7, 6]);
     c.strokeStyle = "#ec945d";
     c.lineWidth = 3;
-    c.strokeRect(x(-limit), z(-limit), 2 * limit * scale, 2 * limit * scale);
+    if (!urban)
+      c.strokeRect(x(-limit), z(-limit), 2 * limit * scale, 2 * limit * scale);
     c.setLineDash([]);
     line(px, pz, tx, tz, "#022635", 9);
     line(px, pz, tx, tz, cyan, 4);
@@ -173,10 +177,22 @@ function buildDisplays(canvas) {
     c.restore();
     rect(0, 0, 640, 40, "#112334");
     label("航线导航", 18, 21, 22, white, "left");
-    label("任务点  " + distance + " m", 622, 21, 24, cyan, "right");
+    label(
+      "任务点  " +
+        (urban && distance > 1000
+          ? (distance / 1000).toFixed(1) + " km"
+          : distance + " m"),
+      622,
+      21,
+      24,
+      cyan,
+      "right",
+    );
     rect(0, 284, 640, 48, "#0c1e2c");
     label(conditions, 18, 309, 22, white, "left");
-    const outside = Math.max(Math.abs(pos.x), Math.abs(pos.z)) > limit;
+    const outside = urban
+      ? city.margin(pos) < 0
+      : Math.max(Math.abs(pos.x), Math.abs(pos.z)) > limit;
     label(
       outside ? "已越界" : "区域内",
       622,
@@ -222,6 +238,7 @@ function buildDisplays(canvas) {
       bank,
       nose,
       automatic,
+      urban && city.pending,
       conditions,
     ].join("/");
     if (signature === previous) return;
