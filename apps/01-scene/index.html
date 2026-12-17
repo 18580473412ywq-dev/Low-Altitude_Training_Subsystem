@@ -1,0 +1,328 @@
+<!doctype html>
+<html lang="zh-CN">
+  <meta charset="utf-8" /><meta
+    name="viewport"
+    content="width=device-width,initial-scale=1"
+  />
+  <title>海湾机场 · 低空飞行训练</title>
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+    body {
+      margin: 0;
+      overflow: hidden;
+      font:
+        14px "Microsoft YaHei",
+        sans-serif;
+      color: white;
+      background: #1a3348;
+      user-select: none;
+    }
+    canvas {
+      display: block;
+    }
+    header,
+    footer,
+    .bar,
+    .row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    header,
+    footer,
+    #point,
+    #alert,
+    #aim,
+    #compass,
+    #boundary {
+      position: absolute;
+    }
+    header,
+    footer {
+      left: 2%;
+      right: 2%;
+      justify-content: space-between;
+    }
+    header {
+      top: 24px;
+    }
+    footer {
+      bottom: 24px;
+    }
+    .bar,
+    dialog,
+    #compass,
+    #point b,
+    #boundary {
+      background: #102439d9;
+      border: 1px solid #ffffff45;
+      border-radius: 10px;
+      box-shadow: 0 4px 18px #10273926;
+      backdrop-filter: blur(12px);
+    }
+    .bar {
+      padding: 7px;
+    }
+    .brand {
+      padding: 11px 17px;
+      font-weight: bold;
+      font-size: 17px;
+      letter-spacing: 1px;
+    }
+    small {
+      color: #c3d7e6;
+      font-size: 12px;
+      font-weight: 400;
+      letter-spacing: 0;
+    }
+    button,
+    select {
+      background: #ffffff14;
+      color: white;
+      font: inherit;
+      cursor: pointer;
+      border: 0;
+      padding: 10px 15px;
+      border-radius: 6px;
+    }
+    button:hover,
+    select:hover {
+      background: #ffffff30;
+    }
+    option {
+      background: #24405a;
+    }
+    .active,
+    #apply,
+    #open {
+      background: #0987ed;
+      box-shadow: inset 0 1px #ffffff3b;
+    }
+    #compass,
+    #boundary,
+    #aim,
+    #alert {
+      left: 50%;
+      transform: translateX(-50%);
+      text-align: center;
+    }
+    #compass {
+      top: 24px;
+      padding: 5px 14px;
+      font: bold 17px Consolas;
+    }
+    #tape {
+      width: 176px;
+      height: 18px;
+      overflow: hidden;
+      position: relative;
+      font: 11px Consolas;
+      color: #d8e6ef;
+    }
+    #tape span {
+      position: absolute;
+      transform: translateX(-50%);
+    }
+    #aim {
+      top: 49%;
+      filter: drop-shadow(0 1px 2px #184259);
+    }
+    #point {
+      transform: translate(-50%, -100%);
+      text-align: center;
+      white-space: nowrap;
+      color: #64ffff;
+      font:
+        bold 16px Consolas,
+        "Microsoft YaHei";
+    }
+    #point b {
+      display: block;
+      padding: 7px 12px;
+      border: 1px solid #54fff6;
+      border-radius: 6px;
+    }
+    #point i {
+      display: block;
+      margin: 6px auto 0;
+      width: 18px;
+      height: 18px;
+      transform: rotate(45deg);
+      background: #00dbeb;
+      border: 3px solid white;
+      box-shadow: 0 0 12px cyan;
+    }
+    #point:after {
+      display: block;
+      content: "";
+      height: 50px;
+      width: 2px;
+      background: cyan;
+      box-shadow: 0 0 5px cyan;
+      margin: auto;
+    }
+    #point.off:after,
+    #point.off i {
+      display: none;
+    }
+    #alert {
+      top: 32%;
+      padding: 18px 50px;
+      background: #ba2133ed;
+      border-block: 4px solid #ff7766;
+      font-size: 21px;
+      box-shadow: 0 0 35px #ff17278a;
+    }
+    #alert div {
+      font-size: 14px;
+      margin-top: 6px;
+    }
+    #boundary {
+      top: 94px;
+      padding: 8px 14px;
+    }
+    .stats {
+      padding: 12px 20px;
+      gap: 22px;
+    }
+    .stats div + div {
+      border-left: 1px solid #ffffff40;
+      padding-left: 22px;
+    }
+    strong {
+      font: bold 25px Consolas;
+      display: inline-block;
+      min-width: 43px;
+    }
+    .keys {
+      padding: 15px;
+      gap: 8px;
+      font-size: 13px;
+    }
+    kbd {
+      padding: 4px 7px;
+      background: #ffffff21;
+      border-radius: 4px;
+      border: 1px solid #ffffff40;
+    }
+    dialog {
+      color: white;
+      background: #294258ed;
+      margin: auto 2% auto auto;
+      width: 334px;
+      padding: 22px;
+    }
+    dialog::backdrop {
+      background: transparent;
+    }
+    h2 {
+      font-size: 18px;
+      margin: 0 0 20px;
+    }
+    .row {
+      justify-content: space-between;
+      margin-top: 20px;
+    }
+    .row button {
+      flex: 1;
+      padding: 10px 6px;
+    }
+    input {
+      width: 100%;
+      accent-color: #1ca6ff;
+      margin: 14px 0;
+    }
+    output {
+      font: bold 17px Consolas;
+      color: #81e5ff;
+    }
+    @media (max-width: 1100px) {
+      .brand small,
+      .keys {
+        display: none;
+      }
+      button,
+      select {
+        padding: 9px;
+      }
+      #compass {
+        top: 86px;
+      }
+      #boundary {
+        top: 152px;
+      }
+    }
+  </style>
+  <body>
+    <header>
+      <div class="bar brand">
+        <svg width="25" height="25" viewBox="0 0 24 24">
+          <path fill="#53dcff" d="M12 1 23 22 12 16 1 22Z" />
+          <path fill="#1094f9" d="M12 1V16L1 22Z" /></svg
+        >海湾机场 <small>低空飞行训练</small>
+      </div>
+      <div class="bar">
+        <select id="start" aria-label="起始位置">
+          <option value="air">空中起点</option>
+          <option value="ground">跑道起点</option>
+          <option value="edge">边界附近</option></select
+        ><button id="open">训练条件</button><button id="reset">↺ 复位</button>
+      </div>
+    </header>
+    <div id="compass">
+      <div id="tape"></div>
+      <span id="bearing"></span>
+    </div>
+    <div id="boundary" hidden></div>
+    <svg id="aim" width="70" height="18">
+      <path
+        d="M1 5H23L28 11M42 11L47 5H69"
+        stroke="white"
+        stroke-width="2"
+        fill="none"
+      />
+      <circle cx="35" cy="6" r="2" fill="white" />
+    </svg>
+    <div id="point"><b></b><i></i></div>
+    <div id="alert" role="alert" hidden>
+      ⚠ 已离开指定飞行区域
+      <div id="back"></div>
+    </div>
+    <footer>
+      <div class="bar stats">
+        <div><small>高度</small><br /><strong id="alt"></strong> m</div>
+        <div><small>速度</small><br /><strong id="speed"></strong> m/s</div>
+        <div>
+          <small>模拟数据 · 简化场景</small><br /><span id="conditions"></span>
+        </div>
+      </div>
+      <div class="bar keys">
+        <kbd>W S</kbd>前后 <kbd>A D</kbd>转向 <kbd>Q E</kbd>降升
+        <kbd>拖动</kbd>视角
+      </div>
+      <div class="bar">
+        <button id="fly">▶ 飞向任务点</button
+        ><button id="home">返回起点</button>
+      </div>
+    </footer>
+    <dialog>
+      <h2>训练条件　<small>实时预览 · 飞行暂停</small></h2>
+      <div class="row" id="weather">
+        <button>晴</button><button>雨</button><button>雪</button
+        ><button>雾</button>
+      </div>
+      <label class="row" for="vis">能见度 <output id="distance"></output></label
+      ><input id="vis" type="range" min="300" max="6000" step="100" />
+      <label class="row" for="time">当地时刻 <output id="clock"></output></label
+      ><input id="time" type="range" min="0" max="23.75" step=".25" />
+      <div class="row">
+        <button id="cancel">取消</button><button id="apply">确定</button>
+      </div>
+    </dialog>
+    <script src="vendor/three.min.js"></script>
+    <script src="world.js"></script>
+    <script src="flight.js"></script>
+  </body>
+</html>
