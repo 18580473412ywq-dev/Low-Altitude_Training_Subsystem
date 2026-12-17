@@ -14,3 +14,5 @@ outputs/
 .idea/
 Thumbs.db
 Desktop.ini
+local-references/
+node_modules/
