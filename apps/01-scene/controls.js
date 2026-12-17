@@ -11,6 +11,50 @@ const switches = [
   ["R", "返航"],
   ["L", "降落"],
 ];
+// Faster travel is a map inspection aid. Keep takeoff/landing rates unchanged.
+const gears = [
+  { name: "常规", forward: 32, side: 14, vertical: 9, cruise: 54, accel: 15 },
+  { name: "快速", forward: 80, side: 45, vertical: 18, cruise: 90, accel: 42 },
+  {
+    name: "巡图",
+    forward: 160,
+    side: 100,
+    vertical: 32,
+    cruise: 160,
+    accel: 88,
+  },
+];
+let gear = 0;
+const gearButtons = document.querySelectorAll("[data-gear]");
+function selectGear(index) {
+  if (!power) return notice("请先按 P 接通电源");
+  gear = index;
+  fine = false;
+  syncGear();
+}
+function syncGear() {
+  const automatic = mode === "N" || mode === "R";
+  gearButtons.forEach((button, i) => {
+    const selected = i === gear && (!fine || automatic);
+    button.classList.toggle("active", selected);
+    if (button.getAttribute("aria-pressed") !== String(selected))
+      button.setAttribute("aria-pressed", String(selected));
+  });
+  const prefix = automatic
+    ? "自动"
+    : fine
+      ? "精调"
+      : pos.y < 10
+        ? "低空"
+        : "上限";
+  const max = automatic ? gears[gear].cruise : manualLimit();
+  const status = power ? prefix + " " + max + " m/s" : "未通电";
+  if ($("cap").textContent !== status) $("cap").textContent = status;
+}
+gearButtons.forEach((button, i) => (button.onclick = () => selectGear(i)));
+function manualLimit() {
+  return fine ? 4 : pos.y < 10 ? 8 : gears[gear].forward;
+}
 const velocity = new T.Vector3(),
   desired = new T.Vector3(),
   head = new T.Quaternion();
@@ -101,6 +145,7 @@ function spawn() {
   grounded = start === "ground";
   power = motors = navLights = !grounded;
   fine = landingLight = false;
+  gear = 0;
   rpm = motors ? 1 : 0;
   if (grounded) pos.copy(pads[0]);
   else pos.set(...(start === "air" ? [88, 138, 598] : [400, 160, -1480]));
@@ -139,7 +184,9 @@ function command(code) {
   }
   if (code === "G") {
     fine = !fine;
-    notice(fine ? "手动精调 · 水平限速 4 m/s" : "恢复常规手动速度");
+    notice(
+      fine ? "手动精调 · 水平限速 4 m/s" : "恢复" + gears[gear].name + "档",
+    );
     return;
   }
   if (code === "T") {
@@ -174,6 +221,8 @@ function command(code) {
 }
 function handleKey(e) {
   if (panel.open || e.ctrlKey || e.altKey || e.metaKey || e.repeat) return;
+  if (/^(Digit|Numpad)[123]$/.test(e.code))
+    return selectGear(Number(e.code.at(-1)) - 1);
   if (!e.code.startsWith("Key")) return;
   const code = e.code.slice(3);
   if (code === "V") return setView(!inside);
@@ -203,10 +252,19 @@ function move(dt) {
   if (mode === "manual") {
     const side = axis("X", "Z"),
       forward = axis("W", "S");
-    const max = fine ? 4 : pos.y < 10 ? 8 : 32;
-    desired.set(side * (fine ? 4 : 14), 0, -forward * max).clampLength(0, max);
+    const max = manualLimit();
+    desired
+      .set(side * (fine ? 4 : gears[gear].side), 0, -forward * max)
+      .clampLength(0, max);
     desired.applyAxisAngle(up, -yaw);
-    desired.y = axis("E", "Q") * (fine ? 2 : 9);
+    desired.y = axis("E", "Q") * (fine ? 2 : gears[gear].vertical);
+    // Ease off the vertical command before reaching either manual altitude limit.
+    desired.y = clamp(
+      desired.y,
+      -Math.sqrt(Math.max(0, 16 * (pos.y - 5))),
+      Math.sqrt(Math.max(0, 16 * (500 - pos.y))),
+    );
+
     turn = axis("D", "A") * (fine ? 0.32 : 0.89);
     if (!keys.size) mode = "H";
   } else if (mode === "T") {
@@ -241,7 +299,11 @@ function move(dt) {
     if (dist > 0.3) {
       const a = Math.atan2(delta.x, -delta.z) - yaw;
       turn = clamp(Math.atan2(Math.sin(a), Math.cos(a)) * 2, -1, 1);
-      const cruise = Math.min(54, dist * 1.45, Math.sqrt(dist * 25));
+      const cruise = Math.min(
+        gears[gear].cruise,
+        dist * 1.45,
+        Math.sqrt(dist * gears[gear].accel * 1.65),
+      );
       desired.set(delta.x, 0, delta.z).setLength(cruise);
       if (pos.y < 11) desired.setScalar(0);
     }
@@ -261,9 +323,15 @@ function move(dt) {
   turnRate = T.MathUtils.damp(turnRate, turn, 6, dt);
   yaw += turnRate * dt;
   const change = desired.sub(velocity);
-  velocity.y += clamp(change.y, -dt * 10, dt * 10);
+  const verticalStep = dt * Math.max(10, Math.abs(velocity.y) * 2);
+  velocity.y += clamp(change.y, -verticalStep, verticalStep);
   change.y = 0;
-  velocity.add(change.clampLength(0, dt * 15));
+  // Retain enough braking authority when downshifting from a high map speed.
+  const speed = Math.hypot(velocity.x, velocity.z);
+  const accel = fine && mode === "manual" ? 15 : gears[gear].accel;
+  velocity.add(
+    change.clampLength(0, dt * Math.max(accel, (speed - 32) * 1.25)),
+  );
   pos.addScaledVector(velocity, dt);
   if (mode !== "T" && mode !== "L" && pos.y < 5) {
     pos.y = 5;
@@ -289,6 +357,7 @@ function move(dt) {
 }
 const up = new T.Vector3(0, 1, 0);
 function updateConsole() {
+  syncGear();
   const now = performance.now(),
     state = activeSwitches();
   $("notice").hidden = now >= messageEnd;

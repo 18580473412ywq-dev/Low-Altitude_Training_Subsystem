@@ -427,6 +427,40 @@
         font-size: 12px;
       }
     }
+
+    #gears {
+      position: absolute;
+      top: 91px;
+      right: 2%;
+      gap: 5px;
+      padding: 6px;
+      z-index: 2;
+    }
+    #gears button {
+      padding: 7px 10px;
+      font-size: 13px;
+    }
+    #cap {
+      font:
+        bold 14px Consolas,
+        "Microsoft YaHei";
+      color: #90f5ef;
+      min-width: 96px;
+      text-align: center;
+    }
+    @media (max-width: 980px) {
+      #gears {
+        flex-wrap: wrap;
+        max-width: 210px;
+        justify-content: center;
+      }
+      #gears button {
+        padding: 5px;
+      }
+      #cap {
+        font-size: 12px;
+      }
+    }
   </style>
   <body>
     <canvas id="displays" width="1440" height="374"></canvas>
@@ -450,6 +484,12 @@
     </header>
     <div id="status" class="bar">
       <b id="phase"></b><small id="guide"></small>
+    </div>
+    <div class="bar" id="gears" role="group" aria-label="飞行速度档位">
+      <button data-gear="0">1 常规</button>
+      <button data-gear="1">2 快速</button>
+      <button data-gear="2">3 巡图</button>
+      <span id="cap" title="当前水平目标速度上限"></span>
     </div>
     <div id="controls" class="bar"></div>
     <div id="notice" role="status" class="bar" hidden></div>

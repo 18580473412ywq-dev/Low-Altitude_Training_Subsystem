@@ -38,12 +38,39 @@ function buildCabin() {
     rail([s * 0.77, -0.41, -0.96], [s * 1.12, 0.56, -0.62], 0.07, dark);
     rail([s * 0.77, -0.41, -0.927], [s * 1.12, 0.56, -0.587], 0.049, alloy);
     rail([s * 0.77, -0.41, -0.889], [s * 1.12, 0.56, -0.549], 0.027, edge);
-    rail([s * 0.77, -0.4, -0.93], [s * 1.09, -0.41, 0.45], 0.068, dark);
-    rail([s * 0.77, -0.38, -0.9], [s * 1.09, -0.39, 0.45], 0.027, alloy);
-    block(s * 1.03, -0.79, -0.22, 0.27, 0.72, 1.8, dark).rotation.y = s * 0.3;
-    rail([s * 0.89, -0.5, -0.1], [s * 1, 0.57, -0.08], 0.055, dark);
+
+    // Continuous tapered window sill and lower door, extending into the rear bulkhead.
+    const slope = 0.19;
+    const xAt = (z) => s * (0.78 + slope * (z + 0.94));
+    const sidePanel = (z, y, length, height, width, inset, material) => {
+      const panel = block(
+        xAt(z) + s * inset,
+        y,
+        z,
+        width,
+        height,
+        length,
+        material,
+      );
+      panel.rotation.y = s * Math.atan(slope);
+    };
+    sidePanel(0, -0.73, 2.72, 0.78, 0.135, 0.061, dark);
+    sidePanel(0.025, -0.367, 2.49, 0.081, 0.1, 0.002, edge);
+    rail([xAt(-1.18), -0.34, -1.18], [xAt(1.23), -0.34, 1.23], 0.055, dark);
+    sidePanel(0.04, -0.422, 2.38, 0.01, 0.012, -0.01, alloy);
+    sidePanel(0.08, -0.63, 0.73, 0.08, 0.045, -0.02, edge);
+    sidePanel(0.08, -0.63, 0.68, 0.057, 0.04, -0.039, dark);
+    rail([xAt(-0.1), -0.43, -0.1], [s * 1, 0.57, -0.08], 0.055, dark);
+    sidePanel(0.96, 0.06, 0.63, 1.05, 0.12, 0, dark);
+    rail([xAt(0.65), -0.4, 0.65], [xAt(0.65), 0.57, 0.65], 0.055, edge);
+    sidePanel(0.19, 0.53, 1.85, 0.115, 0.15, 0.04, dark);
   }
-  block(0, 0.56, 0, 2.4, 0.1, 1.9, dark);
+  // Overlap the edges so even steep downward views have no line of sight
+  // between the floor, rear wall, instrument binnacle and side panels.
+  block(0, 0.56, 0, 2.82, 0.1, 2.57, dark);
+  block(0, -0.22, 1.14, 2.82, 1.67, 0.14, dark);
+  block(0, -0.714, -1.167, 1.78, 0.763, 0.19, dark);
+  block(0, -0.343, -1.16, 1.72, 0.04, 0.14, dark);
 
   // Left stick controls yaw and climb, right controls translation.
   const sticks = [];
@@ -111,8 +138,8 @@ function buildCabin() {
         stick,
       );
   }
-  block(0, -1.04, 0, 2.4, 0.12, 2.3, dark);
-  block(0, -0.74, -1.22, 1.59, 0.76, 0.24, dark);
+  block(0, -1.04, 0, 2.82, 0.12, 2.64, dark);
+
   const consoleGroup = new T.Group();
   cabin.add(consoleGroup);
   consoleGroup.position.set(0, -0.48, -0.986);
