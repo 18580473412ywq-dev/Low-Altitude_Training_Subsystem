@@ -34,7 +34,6 @@
     footer,
     #point,
     #alert,
-    #aim,
     #compass,
     #boundary {
       position: absolute;
@@ -65,12 +64,7 @@
     .bar {
       padding: 7px;
     }
-    .brand {
-      padding: 11px 17px;
-      font-weight: bold;
-      font-size: 17px;
-      letter-spacing: 1px;
-    }
+
     small {
       color: #c3d7e6;
       font-size: 12px;
@@ -102,7 +96,6 @@
     }
     #compass,
     #boundary,
-    #aim,
     #alert {
       left: 50%;
       transform: translateX(-50%);
@@ -125,10 +118,7 @@
       position: absolute;
       transform: translateX(-50%);
     }
-    #aim {
-      top: 49%;
-      filter: drop-shadow(0 1px 2px #184259);
-    }
+
     #point {
       transform: translate(-50%, -100%);
       text-align: center;
@@ -239,7 +229,6 @@
       color: #81e5ff;
     }
     @media (max-width: 1100px) {
-      .brand small,
       .keys {
         display: none;
       }
@@ -254,14 +243,164 @@
         top: 152px;
       }
     }
+
+    .views {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      padding: 6px;
+    }
+    .views button {
+      padding: 9px 13px;
+    }
+    .views b {
+      margin: 0 10px;
+      font-size: 16px;
+    }
+    .views kbd {
+      margin: 0 3px;
+    }
+    #canopy,
+    #displays {
+      position: absolute;
+      pointer-events: none;
+    }
+    #canopy {
+      inset: 0;
+      width: 100%;
+      height: 100%;
+    }
+    #displays {
+      bottom: -0.7vh;
+      left: 20%;
+      width: 60%;
+      height: 29%;
+      transform: perspective(100vh) rotateX(7deg);
+      transform-origin: bottom;
+    }
+    #cockpit,
+    .inside .keys,
+    .inside .stats div:not(:last-child) {
+      display: none;
+    }
+    .inside #cockpit {
+      display: block;
+    }
+    .inside .stats div {
+      padding: 0;
+      border: none;
+    }
+    .inside footer {
+      bottom: 2%;
+      align-items: flex-end;
+    }
+    .inside footer .bar:last-child {
+      flex-direction: column;
+      gap: 6px;
+      align-items: stretch;
+    }
+    .inside .stats {
+      padding: 10px;
+    }
+    .inside .stats small {
+      display: block;
+      margin-bottom: 4px;
+    }
+
+    .inside .stats br,
+    .inside #conditions {
+      display: none;
+    }
+    .pilotKeys {
+      display: none;
+    }
+    .inside .pilotKeys {
+      display: grid;
+      grid-template-columns: auto auto;
+      gap: 4px 12px;
+      align-items: center;
+      text-align: center;
+    }
+    .pilotKeys kbd {
+      font-size: 12px;
+      padding: 2px 6px;
+    }
+    #point,
+    #boundary,
+    #alert {
+      pointer-events: none;
+    }
+    @media (max-width: 1200px) {
+      .keys {
+        display: none;
+      }
+    }
+    @media (max-height: 620px) {
+      .inside .pilotKeys {
+        display: none;
+      }
+    }
+
+    .inside footer .bar {
+      background: #131f2bd4;
+    }
+    .inside footer button {
+      padding: 8px 14px;
+    }
+    .inside #compass {
+      opacity: 0.93;
+    }
+
+    @media (max-width: 1250px) {
+      .views b {
+        display: none;
+      }
+    }
+    @media (max-width: 840px) {
+      .views kbd,
+      .views svg {
+        display: none;
+      }
+      .views button,
+      button,
+      select {
+        font-size: 12px;
+        padding: 6px;
+      }
+      .inside footer {
+        font-size: 11px;
+      }
+      .inside footer button {
+        padding: 5px;
+      }
+      .inside .stats small {
+        font-size: 10px;
+      }
+      .bar {
+        gap: 3px;
+        padding: 4px;
+      }
+    }
   </style>
   <body>
+    <div id="cockpit" aria-label="eVTOL 驾驶舱">
+      <img src="canopy.svg" id="canopy" alt="" />
+      <canvas
+        id="displays"
+        width="1440"
+        height="412"
+        aria-label="主飞行显示屏与航线导航屏"
+      ></canvas>
+    </div>
     <header>
-      <div class="bar brand">
+      <div class="bar views">
         <svg width="25" height="25" viewBox="0 0 24 24">
           <path fill="#53dcff" d="M12 1 23 22 12 16 1 22Z" />
           <path fill="#1094f9" d="M12 1V16L1 22Z" /></svg
-        >海湾机场 <small>低空飞行训练</small>
+        ><b>海湾机场</b>
+        <button id="inside" title="驾驶舱视角">舱内</button>
+        <button id="outside" title="第三人称跟随视角">舱外</button>
+        <kbd title="按 V 切换视角">V</kbd>
       </div>
       <div class="bar">
         <select id="start" aria-label="起始位置">
@@ -276,15 +415,7 @@
       <span id="bearing"></span>
     </div>
     <div id="boundary" hidden></div>
-    <svg id="aim" width="70" height="18">
-      <path
-        d="M1 5H23L28 11M42 11L47 5H69"
-        stroke="white"
-        stroke-width="2"
-        fill="none"
-      />
-      <circle cx="35" cy="6" r="2" fill="white" />
-    </svg>
+
     <div id="point"><b></b><i></i></div>
     <div id="alert" role="alert" hidden>
       ⚠ 已离开指定飞行区域
@@ -295,12 +426,15 @@
         <div><small>高度</small><br /><strong id="alt"></strong> m</div>
         <div><small>速度</small><br /><strong id="speed"></strong> m/s</div>
         <div>
-          <small>模拟数据 · 简化场景</small><br /><span id="conditions"></span>
+          <small>模拟数据 · 简化场景</small><br /><span id="conditions"></span
+          ><span class="pilotKeys"
+            ><kbd>W S</kbd>前后<kbd>A D</kbd>转向<kbd>Q E</kbd>降升</span
+          >
         </div>
       </div>
       <div class="bar keys">
-        <kbd>W S</kbd>前后 <kbd>A D</kbd>转向 <kbd>Q E</kbd>降升
-        <kbd>拖动</kbd>视角
+        <kbd>W S</kbd>前后 <kbd>A D</kbd>转向 <kbd>Q E</kbd>降升 拖动环绕 ·
+        滚轮缩放 · 双击回正
       </div>
       <div class="bar">
         <button id="fly">▶ 飞向任务点</button
@@ -323,6 +457,8 @@
     </dialog>
     <script src="vendor/three.min.js"></script>
     <script src="world.js"></script>
+    <script src="aircraft.js"></script>
+    <script src="cockpit.js"></script>
     <script src="flight.js"></script>
   </body>
 </html>

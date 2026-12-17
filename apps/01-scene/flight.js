@@ -1,9 +1,56 @@
 const $ = (id) => document.getElementById(id),
   panel = document.querySelector("dialog");
-const pos = camera.position,
+const pos = new T.Vector3(),
   keys = new Set(),
   limit = 1500;
 let yaw, pitch, auto, origin, weather, saved, drag;
+const aircraft = buildAircraft();
+const drawDisplays = buildDisplays($("displays"));
+const chaseOffset = new T.Vector3();
+let inside = true,
+  orbit,
+  elevation,
+  zoom,
+  bank = 0,
+  nose = 0;
+function centerView() {
+  orbit = 0.36;
+  elevation = 0.44;
+  zoom = 1;
+}
+function setView(cabin) {
+  inside = cabin;
+  drag = null;
+  document.body.classList.toggle("inside", inside);
+  for (const id of ["inside", "outside"]) {
+    const selected = inside === (id === "inside");
+    $(id).classList.toggle("active", selected);
+    $(id).setAttribute("aria-pressed", selected);
+  }
+}
+$("inside").onclick = () => setView(true);
+$("outside").onclick = () => setView(false);
+function updateView(dt) {
+  const turn = auto || panel.open ? 0 : axis("D", "A");
+  const desiredNose = auto ? -0.07 : panel.open ? 0 : -axis("W", "S") * 0.085;
+  bank = T.MathUtils.damp(bank, -turn * 0.24, 6, dt);
+  nose = T.MathUtils.damp(nose, desiredNose, 6, dt);
+  aircraft.update(pos, yaw, bank, nose, dt, !inside);
+  if (inside) {
+    camera.position.copy(pos);
+    camera.rotation.set(pitch + nose * 0.48, -yaw, bank, "YXZ");
+  } else {
+    const radius = zoom * Math.max(15, 25 / camera.aspect);
+    const tilt = Math.max(
+      elevation,
+      Math.asin((1.8 - pos.y) / Math.max(radius, pos.y)),
+    );
+    chaseOffset.setFromSphericalCoords(radius, Math.PI / 2 - tilt, orbit - yaw);
+    camera.position.copy(pos).add(chaseOffset);
+    // Aim above the aircraft to leave the runway and waypoint visible.
+    camera.rotation.set(-tilt + 0.157, orbit - yaw, 0, "YXZ");
+  }
+}
 const pad = (n) => String(n).padStart(2, "0");
 function preview(
   type = weather,
@@ -55,10 +102,13 @@ function spawn() {
   origin = pos.clone();
   yaw = 0;
   pitch = start === "air" ? -0.31 : start === "ground" ? 0 : -0.15;
+  bank = nose = 0;
   $("start").blur();
 }
 $("start").onchange = spawn;
 $("reset").onclick = () => {
+  centerView();
+  setView(true);
   $("start").value = "air";
   spawn();
   preview("晴", 6000, 14);
@@ -67,6 +117,17 @@ $("reset").click();
 $("fly").onclick = () => mode(auto ? null : target);
 $("home").onclick = () => mode(origin);
 onkeydown = (e) => {
+  if (
+    e.code === "KeyV" &&
+    !panel.open &&
+    !e.repeat &&
+    !e.ctrlKey &&
+    !e.altKey &&
+    !e.metaKey
+  ) {
+    setView(!inside);
+    return;
+  }
   if (
     panel.open ||
     !["KeyW", "KeyS", "KeyA", "KeyD", "KeyQ", "KeyE"].includes(e.code)
@@ -81,14 +142,34 @@ onblur = () => {
   drag = null;
 };
 renderer.domElement.onpointerdown = (e) => {
-  mode(null);
+  if (inside) mode(null);
   drag = [e.clientX, e.clientY];
+};
+renderer.domElement.ondblclick = () => {
+  if (!inside) centerView();
+};
+renderer.domElement.onwheel = (e) => {
+  if (!inside)
+    zoom = T.MathUtils.clamp(zoom * Math.exp(e.deltaY * 0.001), 0.66, 2);
 };
 onpointerup = () => (drag = null);
 onpointermove = (e) => {
   if (drag) {
-    yaw += (e.clientX - drag[0]) * 0.004;
-    pitch = T.MathUtils.clamp(pitch - (e.clientY - drag[1]) * 0.004, -1.4, 1.2);
+    if (!inside) {
+      orbit -= (e.clientX - drag[0]) * 0.006;
+      elevation = T.MathUtils.clamp(
+        elevation + (e.clientY - drag[1]) * 0.005,
+        -0.35,
+        1.25,
+      );
+    } else {
+      yaw += (e.clientX - drag[0]) * 0.004;
+      pitch = T.MathUtils.clamp(
+        pitch - (e.clientY - drag[1]) * 0.004,
+        -1.4,
+        1.2,
+      );
+    }
     drag = [e.clientX, e.clientY];
   }
 };
@@ -133,6 +214,18 @@ function instruments(speed) {
   });
   $("alt").textContent = Math.round(pos.y);
   $("speed").textContent = Math.round(speed);
+  if (inside)
+    drawDisplays(
+      pos,
+      yaw,
+      speed,
+      $("bearing").textContent,
+      bank,
+      nose,
+      !!auto,
+      limit,
+      $("conditions").textContent,
+    );
   const margin = limit - Math.max(Math.abs(pos.x), Math.abs(pos.z));
   $("alert").hidden = margin >= 0;
   $("back").textContent =
@@ -146,19 +239,21 @@ function instruments(speed) {
   let x = ((1 + projected.x) * innerWidth) / 2,
     y = ((1 - projected.y) * innerHeight) / 2;
   const behind = projected.z > 1 || projected.z < -1;
+  // Keep mission labels off the panel and the centre of the chase view.
+  const bottom = inside
+    ? innerHeight * 0.67
+    : Math.abs(x - innerWidth / 2) < innerWidth * 0.24
+      ? innerHeight * 0.48
+      : innerHeight - 105;
   const off =
-    behind ||
-    x < 100 ||
-    x > innerWidth - 100 ||
-    y < 200 ||
-    y > innerHeight - 105;
+    behind || x < 100 || x > innerWidth - 100 || y < 200 || y > bottom;
   if (behind) {
     x = x > innerWidth / 2 ? 0 : innerWidth;
     y = innerHeight * 0.55;
   }
   p.classList.toggle("off", off);
   p.style.left = T.MathUtils.clamp(x, 105, innerWidth - 105) + "px";
-  p.style.top = T.MathUtils.clamp(y, 200, innerHeight - 105) + "px";
+  p.style.top = T.MathUtils.clamp(y, 200, bottom) + "px";
   p.firstChild.textContent =
     distance < 5
       ? "✓ 已到达任务点"
@@ -180,7 +275,7 @@ function frame(now) {
   const dt = Math.min(0.15, (now - last) / 1000);
   last = now;
   const speed = panel.open ? 0 : move(dt);
-  camera.rotation.set(pitch, -yaw, 0, "YXZ");
+  updateView(dt);
   render(dt);
   instruments(speed);
   requestAnimationFrame(frame);
