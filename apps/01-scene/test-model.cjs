@@ -1,0 +1,130 @@
+const { chromium } = require("playwright-core");
+const assert = require("node:assert/strict");
+const path = require("node:path");
+const { pathToFileURL } = require("node:url");
+
+// An asymmetric geometry fixture checks scaling and contact independent of the
+// availability, size or licensing of any particular airframe.
+function fixture() {
+  const vertices = new Float32Array([
+    -1, 1, 0, 1, 1, 0, 0, 2, 0, 0, 1, 4, 1, 1, 0, 0, 2, 0,
+  ]);
+  const png = Buffer.from(
+    "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=",
+    "base64",
+  );
+  const binary = Buffer.concat([Buffer.from(vertices.buffer), png]);
+  const gltf = {
+    asset: { version: "2.0" },
+    buffers: [{ byteLength: binary.length }],
+    bufferViews: [
+      { buffer: 0, byteLength: vertices.byteLength, target: 34962 },
+      { buffer: 0, byteLength: png.length, byteOffset: vertices.byteLength },
+    ],
+    accessors: [
+      {
+        bufferView: 0,
+        componentType: 5126,
+        count: 6,
+        type: "VEC3",
+        min: [-1, 1, 0],
+        max: [1, 2, 4],
+      },
+    ],
+    images: [{ bufferView: 1, mimeType: "image/png" }],
+    textures: [{ source: 0 }],
+    materials: [{ pbrMetallicRoughness: { baseColorTexture: { index: 0 } } }],
+    meshes: [{ primitives: [{ attributes: { POSITION: 0 }, material: 0 }] }],
+    nodes: [{ mesh: 0 }],
+    scenes: [{ nodes: [0] }],
+    scene: 0,
+  };
+  let json = JSON.stringify(gltf);
+  while (json.length % 4) json += " ";
+  const header = new Uint32Array([
+    0x46546c67,
+    2,
+    28 + json.length + binary.length,
+    json.length,
+    0x4e4f534a,
+  ]);
+  const chunk = new Uint32Array([binary.length, 0x004e4942]);
+  return Buffer.concat([
+    Buffer.from(header.buffer),
+    Buffer.from(json),
+    Buffer.from(chunk.buffer),
+    binary,
+  ]);
+}
+(async () => {
+  const browser = await chromium.launch({
+    channel: "msedge",
+    args: ["--enable-unsafe-swiftshader"],
+  });
+  try {
+    const p = await browser.newPage({
+      offline: true,
+      viewport: { width: 1280, height: 720 },
+    });
+    const errors = [];
+    p.on("pageerror", (e) => errors.push(e.message));
+    const chooserReady = p.waitForEvent("filechooser");
+    await p.goto(
+      pathToFileURL(path.resolve(process.argv[2] || __dirname, "index.html"))
+        .href,
+    );
+    await p.waitForFunction(
+      "document.getElementById('alt').textContent==='138'",
+    );
+    await p.selectOption("#start", "ground");
+    await p.click("#outside");
+    await p.waitForFunction("!inside&&aircraft.group.visible&&grounded");
+    const result = await p.evaluate(async (bytes) => {
+      const { exterior } = aircraft;
+      const model = await exterior.load(Uint8Array.from(bytes).buffer);
+      aircraft.group.updateMatrixWorld(true);
+      const bounds = new THREE.Box3().setFromObject(model, true);
+      const textured = !!model.getObjectByProperty("isMesh", true)?.material.map
+        ?.image?.width;
+      const rejected = await exterior.load(new ArrayBuffer(20)).then(
+        () => false,
+        () => true,
+      );
+      const retained = model === exterior.model;
+      exterior.clear();
+      return {
+        height: bounds.min.y,
+        length: bounds.max.z - bounds.min.z,
+        textured,
+        rejected,
+        retained,
+        removed: !model.parent,
+      };
+    }, Array.from(fixture()));
+    assert.ok(
+      Math.abs(result.height - 0.6) < 1e-5 &&
+        Math.abs(result.length - 12) < 1e-5,
+    );
+    assert.ok(
+      result.textured && result.rejected && result.retained && result.removed,
+    );
+    await p.keyboard.press("o");
+    const chooser = await chooserReady;
+    await chooser.setFiles({
+      name: "fixture.glb",
+      mimeType: "model/gltf-binary",
+      buffer: fixture(),
+    });
+    await p.waitForFunction(
+      "!!aircraft.exterior.model && grounded && pos.equals(pads[0]) && !inside",
+    );
+    await p.keyboard.press("Shift+o");
+    await p.waitForFunction(
+      "!aircraft.exterior.model && aircraft.group.children[0].visible",
+    );
+    assert.deepEqual(errors, []);
+    console.log("PASS", result);
+  } finally {
+    await browser.close();
+  }
+})();

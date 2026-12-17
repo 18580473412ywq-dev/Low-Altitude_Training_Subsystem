@@ -55,3 +55,10 @@ Windows 离线运行，Three.js 本地打包，原创简易三维滨海地图。
 - 用户反馈左右转到极限会看到舱壁下方的外景，巡图耗时过长，并希望查找开放的飞行器和建筑资源。保持水平左右各 65° 和既有俯仰范围，补齐侧壁、门槛、前围、地板及后舱隔板。增加 1 常规、2 快速、3 巡图和对应按钮，保留 G 手动精调，N / R 巡航和制动按档位调整。
 - 本目录双击 启动场景.cmd 或打开 index.html，空中按 3 后按住 W。node test.cjs 离线 Edge 回归输出 PASS。重打 dist/01-scene-demo.zip 后，node test-limits.cjs node_modules/tour-check 通过十键和降落联锁，node test-tour.cjs node_modules/tour-check 输出 PASS。检查左右极限截图，向下、后侧和顶部共 11217 个采样方向均命中舱内几何体。三档从静止直飞 1 km 分别耗时约 32.3、13.5、7.1 模拟秒。真实耗时受帧率影响。
 - [开放模型清单](ASSETS.md)收录 VTOL 外观、概念构型及城市组件。只核对公开资料，未下载或替换模型。候选的实际分件、可下载格式和随包许可有待导入前核实。高速浏览仍无避障。新版待用户评审视野、档位和模型选择，不进入基础版。
+
+### 2026-12-17 · 离线机模预览待评审，指定模型及地图待接入
+
+- 用户选定 EveAir 的 EVETOL DESIGN 2022 和 Kin 的深圳全图。用户将在 Edge 登录，由开发方下载机模，另由用户提供可用的深圳原项目地图源文件。来源与许可记录在 [ASSETS.md](ASSETS.md)。
+- 本目录双击 启动场景.cmd，按 O 选择单文件 GLB 或拖入场景，按 Shift + O 还原。新增同版 Three.js GLTFLoader 本地脚本和独立机身加载逻辑，读取内嵌贴图、适配接地高度、加载失败保留上一机型。仅本次页面有效，保留座舱和飞行状态。
+- 将本地 dist/01-scene-demo.zip 解压至本目录 node_modules/exterior-check 后，分别执行 node test-model.cjs node_modules/exterior-check、node test-limits.cjs node_modules/exterior-check、node test-tour.cjs node_modules/exterior-check，再复制 test.cjs 到解压目录并在其中运行 node test.cjs。Edge 离线测试均通过，覆盖带内嵌贴图的测试模型、接地、文件选择、异常保留与还原、视野封闭、档位、双视角、起降与联锁、天气、越界返回。
+- 当前仍为原创演示机与模拟海湾。Sketchfab 下载需要登录，尚未拿到机模和地图，未验证指定资产的性能。通用预览按 12 m 水平最大尺寸适配，不驱动外部模型旋翼。下一步在登录后下载校准机模、检查旋翼分件，在收到地图包后核对坐标和资源依赖并按原图接入。预览功能尚无用户评审反馈，继续限于 Demo。

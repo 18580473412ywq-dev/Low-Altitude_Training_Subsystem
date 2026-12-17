@@ -119,7 +119,52 @@ $("reset").onclick = () => {
 $("reset").click();
 $("fly").onclick = () => command(["N", "R", "L"].includes(mode) ? "H" : "N");
 $("home").onclick = () => command("R");
-onkeydown = handleKey;
+// File input is local-only. Loading a new exterior never changes the aircraft pose.
+const importFile = $("airframe-file");
+let importing = false;
+async function previewModel(file) {
+  if (!file || importing || panel.open) return;
+  if (!/\.glb$/i.test(file.name)) return notice("请选择带内嵌贴图的 .glb 文件");
+  importing = true;
+  notice("正在读取本地机模…");
+  try {
+    await aircraft.exterior.load(await file.arrayBuffer());
+    setView(false);
+    centerView();
+    notice("已载入 " + file.name + " · Shift + O 还原", 3500);
+  } catch (error) {
+    notice("无法载入，请检查 GLB 格式与内嵌贴图", 4500);
+    console.warn(error);
+  } finally {
+    importing = false;
+  }
+}
+importFile.onchange = () => {
+  const file = importFile.files[0];
+  importFile.value = "";
+  previewModel(file);
+};
+window.ondragover = (e) => {
+  if (e.dataTransfer.types.includes("Files")) e.preventDefault();
+};
+window.ondrop = (e) => {
+  if (!e.dataTransfer.types.includes("Files")) return;
+  e.preventDefault();
+  previewModel(e.dataTransfer.files[0]);
+};
+onkeydown = (e) => {
+  if (e.code !== "KeyO" || e.altKey || e.ctrlKey || e.metaKey)
+    return handleKey(e);
+  if (e.repeat || panel.open || importing) return;
+  if (e.shiftKey) {
+    aircraft.exterior.clear();
+    notice("已还原内置机型");
+  } else {
+    keys.clear();
+    if (importFile.showPicker) importFile.showPicker();
+    else importFile.click();
+  }
+};
 onkeyup = (e) => keys.delete(e.code);
 onblur = () => {
   keys.clear();

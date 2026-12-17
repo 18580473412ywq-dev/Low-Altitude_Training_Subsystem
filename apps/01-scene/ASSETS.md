@@ -1,6 +1,10 @@
 # 01 场景 · 飞行器与城市开放模型候选
 
-2026-12-17 查阅。仅做选型，本版离线包未包含下列模型。建议先保留自建交互座舱和飞行逻辑，单独测试外观、楼群和道路。这样换机模时不必重做驾驶舱拾取和转头视野。
+## 本轮选择
+
+- 飞行器采用 [EVETOL DESIGN 2022](https://sketchfab.com/3d-models/evetol-design-2022-bc66affb41cd48aa853d292ae89882a8)，作者 [EveAir](https://sketchfab.com/thiago.eveairmobility)，许可 [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)。模型页列出约 50.36 万三角面。仅替换舱外外观，保留独立交互驾驶舱和飞行逻辑。
+- 深圳全图指定 [Kin 的 GTA Shenzhen](https://gtashenzhen.com/)，[Three.js 作品库条目](https://threejs.cc/item/gta-shenzhen-threejs/)链接到在线体验。待用户上传可用的原项目地图包后，核对坐标原点、比例、分块与引用关系、材质、地形和数据署名。保留原图范围，以原包为准。现有海湾起降场仍为模拟场景。
+- 下方为早期调研的备选清单，未用它们替换用户选定的资源。
 
 ## 飞行器
 

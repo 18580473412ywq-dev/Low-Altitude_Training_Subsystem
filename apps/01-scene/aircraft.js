@@ -375,6 +375,10 @@ function buildAircraft() {
     scene,
   );
   shadow.rotation.x = -Math.PI / 2;
+  const original = new T.Group();
+  original.add(...group.children);
+  group.add(original);
+  const exterior = exteriorModel(group, original, env);
   scene.add(group);
   function update(pos, yaw, bank, nose, dt, visible, rpm, nav, landing) {
     spotlight.visible = landing;
@@ -403,6 +407,7 @@ function buildAircraft() {
     if (!visible) return;
     group.position.copy(pos);
     group.rotation.set(nose, -yaw, bank, "YXZ");
+    if (exterior.model) return;
     for (const { hub, direction, disk, rim, bladeMat } of rotors) {
       hub.rotation.y += dt * direction * 16 * rpm;
       disk.visible = rim.visible = rpm > 0.42;
@@ -410,5 +415,5 @@ function buildAircraft() {
     }
     beacon.visible = nav && performance.now() % 1150 < 260;
   }
-  return { update, group };
+  return { update, group, exterior };
 }
