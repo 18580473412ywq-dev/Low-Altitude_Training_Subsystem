@@ -68,7 +68,6 @@ function fixture() {
     });
     const errors = [];
     p.on("pageerror", (e) => errors.push(e.message));
-    const chooserReady = p.waitForEvent("filechooser");
     await p.goto(
       pathToFileURL(path.resolve(process.argv[2] || __dirname, "index.html"))
         .href,
@@ -79,6 +78,61 @@ function fixture() {
     await p.selectOption("#start", "ground");
     await p.click("#outside");
     await p.waitForFunction("!inside&&aircraft.group.visible&&grounded");
+    const eveResult = await p.evaluate(async () => {
+      const { exterior } = aircraft;
+      await exterior.ready;
+      const eve = exterior.eve;
+      if (!eve || eve !== exterior.model || !eve.visible)
+        throw Error("Eve not active");
+      aircraft.group.updateMatrixWorld(true);
+      const bounds = new THREE.Box3().setFromObject(eve, true);
+      const part = (name) => eve.getObjectByName(name);
+      // Measure the fixed wing without including the translucent rotor discs.
+      const wing = new THREE.Box3().setFromObject(part("Object_25"), true);
+      const angles = () =>
+        Array.from(
+          { length: 10 },
+          (_, i) => part("Rotor" + i).rotation[i < 8 ? "z" : "x"],
+        );
+      const stopped = angles();
+      exterior.update(0.1, 1, true, true, 0);
+      const hover = angles();
+      const lit = part("Landing").visible && part("Starboard").visible;
+      exterior.update(0.1, 1, false, false, 20);
+      const flight = angles();
+      exterior.update(0.1, 0, false, false, 0);
+      const fixed = angles();
+      const center = (name) =>
+        new THREE.Box3()
+          .setFromObject(part(name), true)
+          .getCenter(new THREE.Vector3());
+      return {
+        ground: bounds.min.y,
+        span: wing.max.x - wing.min.x,
+        texture: part("Object_10").material.map.image.width,
+        aligned:
+          center("Object_5").z < pos.z &&
+          center("Object_9").z > pos.z &&
+          center("Starboard").x > pos.x,
+        hover: hover.every((v, i) =>
+          i < 8 ? v !== stopped[i] : v === stopped[i],
+        ),
+        flight: flight.every((v, i) => v !== hover[i] && fixed[i] === v),
+        lights: lit && !part("Landing").visible && !part("Starboard").visible,
+      };
+    });
+    console.log("Eve", eveResult);
+    assert.ok(
+      Math.abs(eveResult.ground - 0.6) < 1e-5 &&
+        Math.abs(eveResult.span - 11.4115) < 0.001,
+    );
+    assert.ok(
+      eveResult.aligned &&
+        eveResult.texture === 2048 &&
+        eveResult.hover &&
+        eveResult.flight &&
+        eveResult.lights,
+    );
     const result = await p.evaluate(async (bytes) => {
       const { exterior } = aircraft;
       const model = await exterior.load(Uint8Array.from(bytes).buffer);
@@ -108,6 +162,7 @@ function fixture() {
     assert.ok(
       result.textured && result.rejected && result.retained && result.removed,
     );
+    const chooserReady = p.waitForEvent("filechooser");
     await p.keyboard.press("o");
     const chooser = await chooserReady;
     await chooser.setFiles({
@@ -116,11 +171,11 @@ function fixture() {
       buffer: fixture(),
     });
     await p.waitForFunction(
-      "!!aircraft.exterior.model && grounded && pos.equals(pads[0]) && !inside",
+      "aircraft.exterior.model !== aircraft.exterior.eve && !aircraft.exterior.eve.visible && grounded && pos.equals(pads[0]) && !inside",
     );
     await p.keyboard.press("Shift+o");
     await p.waitForFunction(
-      "!aircraft.exterior.model && aircraft.group.children[0].visible",
+      "aircraft.exterior.model === aircraft.exterior.eve && aircraft.exterior.eve.visible",
     );
     assert.deepEqual(errors, []);
     console.log("PASS", result);

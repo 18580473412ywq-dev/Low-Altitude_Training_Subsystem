@@ -59,11 +59,18 @@ const { chromium } = require("playwright-core"),
     await check("look===0 && pitch===-.19");
     await press("v");
     await check("!inside && aircraft.group.visible && pos.equals(origin)");
+    await check("aircraft.exterior.model?.name==='EveAir'");
     await shot("chase");
     await drag(610, 340, 290, 285);
     await p.mouse.wheel(0, -225);
     await check("orbit>2&&zoom<1 && yaw===0");
     await shot("orbit");
+    await p.evaluate(() => {
+      orbit = 2.4;
+      elevation = 0.22;
+      zoom = 0.78;
+    });
+    await shot("eve");
     await p.mouse.dblclick(800, 400);
     await check("zoom===1");
     await click("inside");

@@ -173,6 +173,13 @@
       top: 94px;
       padding: 8px 14px;
     }
+    #credit {
+      color: #9fe8f5;
+      text-decoration: none;
+    }
+    #credit:hover {
+      text-decoration: underline;
+    }
     .stats {
       padding: 12px 20px;
       gap: 22px;
@@ -533,6 +540,22 @@
     </footer>
     <dialog>
       <h2>训练条件　<small>实时预览 · 飞行暂停</small></h2>
+      <small
+        >舱外机模　<a
+          id="credit"
+          href="https://sketchfab.com/3d-models/evetol-design-2022-bc66affb41cd48aa853d292ae89882a8"
+          target="_blank"
+          rel="noopener"
+          >EVETOL DESIGN 2022 · EveAir</a
+        >　<a
+          style="color: #9fe8f5"
+          href="https://creativecommons.org/licenses/by/4.0/"
+          target="_blank"
+          rel="noopener"
+          >CC BY 4.0</a
+        >
+        · 已拆分旋翼</small
+      >
       <div class="row" id="weather">
         <button>晴</button><button>雨</button><button>雪</button
         ><button>雾</button>
@@ -547,6 +570,7 @@
     </dialog>
     <script src="vendor/three.min.js"></script>
     <script src="vendor/GLTFLoader.js"></script>
+    <script src="assets/eve.js"></script>
     <script src="world.js"></script>
     <script src="model.js"></script>
     <script src="aircraft.js"></script>

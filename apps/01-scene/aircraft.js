@@ -407,7 +407,16 @@ function buildAircraft() {
     if (!visible) return;
     group.position.copy(pos);
     group.rotation.set(nose, -yaw, bank, "YXZ");
-    if (exterior.model) return;
+    if (exterior.model) {
+      exterior.update(
+        dt,
+        rpm,
+        nav,
+        landing,
+        Math.max(0, velocity.x * Math.sin(yaw) - velocity.z * Math.cos(yaw)),
+      );
+      return;
+    }
     for (const { hub, direction, disk, rim, bladeMat } of rotors) {
       hub.rotation.y += dt * direction * 16 * rpm;
       disk.visible = rim.visible = rpm > 0.42;

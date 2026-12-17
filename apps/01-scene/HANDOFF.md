@@ -62,3 +62,11 @@ Windows 离线运行，Three.js 本地打包，原创简易三维滨海地图。
 - 本目录双击 启动场景.cmd，按 O 选择单文件 GLB 或拖入场景，按 Shift + O 还原。新增同版 Three.js GLTFLoader 本地脚本和独立机身加载逻辑，读取内嵌贴图、适配接地高度、加载失败保留上一机型。仅本次页面有效，保留座舱和飞行状态。
 - 将本地 dist/01-scene-demo.zip 解压至本目录 node_modules/exterior-check 后，分别执行 node test-model.cjs node_modules/exterior-check、node test-limits.cjs node_modules/exterior-check、node test-tour.cjs node_modules/exterior-check，再复制 test.cjs 到解压目录并在其中运行 node test.cjs。Edge 离线测试均通过，覆盖带内嵌贴图的测试模型、接地、文件选择、异常保留与还原、视野封闭、档位、双视角、起降与联锁、天气、越界返回。
 - 当前仍为原创演示机与模拟海湾。Sketchfab 下载需要登录，尚未拿到机模和地图，未验证指定资产的性能。通用预览按 12 m 水平最大尺寸适配，不驱动外部模型旋翼。下一步在登录后下载校准机模、检查旋翼分件，在收到地图包后核对坐标和资源依赖并按原图接入。预览功能尚无用户评审反馈，继续限于 Demo。
+
+### 2026-12-17 · Eve 舱外机模已接入，Demo 待评审
+
+- 用户确认 Edge 已登录并要求继续。已通过 Sketchfab 的下载入口获取 EveAir 的 EVETOL DESIGN 2022，选择 2K GLB。原文件和下载页均标注 CC BY 4.0，署名、来源和改动见 [ASSETS.md](ASSETS.md) 及训练条件弹窗。未保存任何登录信息。
+- 新增离线资源 assets/eve.js 和可复现分件脚本 prepare-eve.py。原文件没有动画，按几何连接关系拆出八组升力旋翼、两组推进桨，设置轴心并联动电机和前飞速度。按模型单位作为米适配，校正方向和滑橇接地，调整材质、航行灯、着陆灯及舱外近距离构图。沿用现有双屏座舱与控制逻辑。临时导入其他 GLB 后按 Shift + O 恢复 Eve。
+- 本目录双击 启动场景.cmd，按 V、拖动环绕并用滚轮拉近查看[机模](review/eve.jpg)。选 H01，依次按 P、B、M，待起飞后按 T，按 N 前往 H02，悬停后按 L 降落。开发复现命令见 ASSETS.md，已核对重复转换的资源摘要一致。
+- 本目录执行 node test-model.cjs 和 node test.cjs，离线 Edge 均输出 PASS。新截图覆盖环绕、地面、着陆、夜景等。已将含 assets 目录的 dist/01-scene-demo.zip 解压至 node_modules/eve-check，再运行 node test-model.cjs node_modules/eve-check、node test-limits.cjs node_modules/eve-check 和 node test-tour.cjs node_modules/eve-check，均通过。检查到机身贴图宽 2048，固定翼展约 11.41 m，接地最低点 0.60 m。覆盖十组桨、灯光、模型恢复、视野封闭、三档速度、起降及联锁，Three.js 经典脚本仍有弃用提示。
+- 模拟旋翼转速、操纵和内饰均未按 Eve 实机标定。深圳原项目地图源文件尚未收到，当前保留海湾。下一步待用户评审 Eve 外观，并在用户提供地图后按原图接入。未进入基础版。

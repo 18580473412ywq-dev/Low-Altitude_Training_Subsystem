@@ -64,7 +64,12 @@ function updateView(dt) {
     chaseOffset.setFromSphericalCoords(radius, Math.PI / 2 - tilt, orbit - yaw);
     camera.position.copy(pos).add(chaseOffset);
     // Aim above the aircraft to leave the runway and waypoint visible.
-    camera.rotation.set(-tilt + 0.157, orbit - yaw, 0, "YXZ");
+    camera.rotation.set(
+      -tilt + 0.13 * Math.min(zoom, 1),
+      orbit - yaw,
+      0,
+      "YXZ",
+    );
   }
 }
 const pad = (n) => String(n).padStart(2, "0");

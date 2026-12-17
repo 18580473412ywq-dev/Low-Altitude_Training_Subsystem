@@ -3,6 +3,8 @@
 ## 本轮选择
 
 - 飞行器采用 [EVETOL DESIGN 2022](https://sketchfab.com/3d-models/evetol-design-2022-bc66affb41cd48aa853d292ae89882a8)，作者 [EveAir](https://sketchfab.com/thiago.eveairmobility)，许可 [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)。模型页列出约 50.36 万三角面。仅替换舱外外观，保留独立交互驾驶舱和飞行逻辑。
+- 已接入 Sketchfab 提供的 2K GLB，文件内署名 thiago.eveairmobility。保留原网格和贴图，将桨叶和桨尖按几何连接关系重新分组并设置十个转轴。运行时校正朝向、接地位置，调整漆面、玻璃和桨叶材质，增加灯光和旋转效果。原文件无动画。按模型单位作为米使用，固定翼展约 11.41 m，仅供场景适配。
+- 唯一随包机模资源为 `assets/eve.js`，用 GZip 和 Base64 封装以支持本地双击。开发时可用 Python 3.12 运行 `python prepare-eve.py "路径/evetol_design_2022.glb"` 从同版源文件重新生成。脚本核对文件摘要以防将旧分件配置套用到其他版本。
 - 深圳全图指定 [Kin 的 GTA Shenzhen](https://gtashenzhen.com/)，[Three.js 作品库条目](https://threejs.cc/item/gta-shenzhen-threejs/)链接到在线体验。待用户上传可用的原项目地图包后，核对坐标原点、比例、分块与引用关系、材质、地形和数据署名。保留原图范围，以原包为准。现有海湾起降场仍为模拟场景。
 - 下方为早期调研的备选清单，未用它们替换用户选定的资源。
 
@@ -29,4 +31,4 @@
 
 - [CC0 说明](https://creativecommons.org/publicdomain/zero/1.0/deed.zh-hans)允许复制、修改和商业使用，不覆盖商标等其他权利。
 - CC Attribution 资源应保留标题、作者、原页、实际许可版本及链接，记录减面、改色等修改。参阅 [CC BY 4.0 说明](https://creativecommons.org/licenses/by/4.0/deed.zh-hans)，实际版本以下载页和随包文件为准。
-- 导入前核对具体资产及贴图许可。优先导出内嵌贴图的 GLB，检查朝向、米制比例、旋翼轴心和夜间材质。当前 Demo 双击走本地文件，需把模型数据打包为本地可读取资源并复测断网启动。未进行第三方模型导入或性能验证。
+- 导入前核对具体资产及贴图许可。优先导出内嵌贴图的 GLB，检查朝向、米制比例、旋翼轴心和夜间材质。当前 Demo 双击走本地文件，需把模型数据打包为本地可读取资源并复测断网启动。
