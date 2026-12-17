@@ -90,7 +90,7 @@ function box(x, y, z, w, h, d, color, material = plain, angle = 0, geo = cube) {
   obj.updateMatrix();
   batches.get(key).items.push([obj.matrix, new T.Color(color)]);
 }
-// Airport apron and runway
+// Two vertical landing pads and supporting infrastructure
 const turf = texture(512, 512, (c) => {
   c.fillStyle = "#80a35e";
   c.fillRect(0, 0, 512, 512);
@@ -116,35 +116,135 @@ box(
   0xffffff,
   new T.MeshLambertMaterial({ map: turf }),
 );
-for (let side of [-1, 1])
-  for (let z = -610; z <= 610; z += 152) {
-    box(side * 18, 0.36, z, 5, 0.1, 24, 0xffffff);
-  }
-for (let z = -715; z < 720; z += 30)
-  box(-104, 0.31, z, 0.55, 0.05, 29, 0xffda54);
 
+const padHeight = 0.6,
+  touch = padHeight + 1.79;
+const pads = [new T.Vector3(0, touch, 260), new T.Vector3(0, touch, -300)];
+const target = new T.Vector3(0, 30, -300);
 box(284, 0, -500, 12, 1, 6800, 0xdedac6);
 box(255, 0, -500, 20, 0.3, 6800, 0x48525d);
-box(0, 0, 0, 68, 0.35, 1500, 0x424854);
-box(-104, 0, 0, 22, 0.3, 1490, 0x657077);
-for (let s of [-1, 1]) {
-  box(s * 32, 0.35, 0, 1, 0.1, 1500, 0xffffff);
-  for (let z = -740; z <= 740; z += 20)
-    box(s * 34, 0.4, z, 0.8, 0.6, 0.8, 0xfff2ac, lit);
-  for (let i = 0; i < 6; i++)
-    for (let end of [-1, 1])
-      box(s * (4 + i * 4), 0.35, end * 710, 2, 0.1, 36, 0xffffff);
+box(-104, 0, 0, 16, 0.22, 1430, 0x515864);
+for (let z = -700; z < 700; z += 15) box(-104, 0.22, z, 0.4, 0.04, 7, 0xf6edc0);
+function platform(p, i) {
+  const deck = new T.Mesh(
+    new T.CylinderGeometry(26, 27, padHeight, 80),
+    new T.MeshLambertMaterial({ color: 0x909eab }),
+  );
+  deck.position.set(0, padHeight / 2, p.z);
+  scene.add(deck);
+  const paint = texture(1024, 1024, (c) => {
+    c.fillStyle = "#254e50";
+    c.fillRect(0, 0, 1024, 1024);
+    c.strokeStyle = "#426160";
+    c.lineWidth = 2;
+    for (let a = 0; a < 1024; a += 64) {
+      c.strokeRect(a, 0, 64, 1024);
+      c.strokeRect(0, a, 1024, 64);
+    }
+    c.translate(512, 512);
+    for (const [r, w, color] of [
+      [485, 14, "white"],
+      [382, 17, "#ffd552"],
+      [260, 8, "white"],
+    ]) {
+      c.lineWidth = w;
+      c.strokeStyle = color;
+      c.beginPath();
+      c.arc(0, 0, r, 0, Math.PI * 2);
+      c.stroke();
+    }
+    c.fillStyle = "white";
+    c.fillRect(-146, -180, 76, 360);
+    c.fillRect(70, -180, 76, 360);
+    c.fillRect(-100, -36, 200, 72);
+    c.font = "bold 64px Arial";
+    c.textAlign = "center";
+    c.fillText("H 0" + (i + 1), 0, 340);
+    for (let a = 0; a < 12; a++) {
+      c.rotate(Math.PI / 6);
+      c.fillRect(-8, -480, 16, 42);
+    }
+  });
+  const face = new T.Mesh(
+    new T.CircleGeometry(25, 96),
+    new T.MeshLambertMaterial({ map: paint }),
+  );
+  face.rotation.x = -Math.PI / 2;
+  face.position.set(0, padHeight + 0.012, p.z);
+  scene.add(face);
+
+  // Striped windsock and light poles.
+  box(-29, 0, p.z - 23, 0.2, 9, 0.2, 0xdddbcd);
+  for (let j = 0; j < 6; j++) {
+    const flag = new T.Mesh(
+      new T.CylinderGeometry(0.63 - j * 0.062, 0.57 - j * 0.062, 0.85, 16),
+      new T.MeshLambertMaterial({ color: j % 2 ? 0xfaf3eb : 0xff5020 }),
+    );
+    flag.position.set(-29 - j * 0.81, 8.55 - j * 0.17, p.z - 23);
+    flag.rotation.z = -1.78;
+    scene.add(flag);
+  }
+  box(-52, 0, p.z, 110, 0.21, 65, 0x939ea4);
+  for (let a = 0; a < 24; a++) {
+    let t = (a * Math.PI) / 12;
+    box(
+      25.5 * Math.sin(t),
+      0.6,
+      p.z + 25.5 * Math.cos(t),
+      0.48,
+      0.24,
+      0.48,
+      0x65ffbc,
+      lit,
+    );
+  }
+  for (let side of [-1, 1]) {
+    box(side * 36, 0, p.z - 34, 0.3, 6, 0.3, 0xe6eaed);
+    box(side * 36, 6, p.z - 34, 1.8, 0.36, 0.8, 0xfff7dc, lit);
+  }
 }
-for (let z = -680; z <= 680; z += 40) box(0, 0.35, z, 1.5, 0.1, 21, 0xffffff);
-for (let z = -660; z <= 660; z += 330)
-  box(-68, 0.01, z, 76, 0.29, 25, 0x687477);
+pads.forEach(platform);
+for (let z = -700; z < 740; z += 12) {
+  box(255, 0.3, z, 0.35, 0.03, 6, 0xf6edc0);
+  box(275, 0, z, 0.18, 4, 0.18, 0x415266);
+  box(274.6, 4, z, 1, 0.2, 0.5, 0xffdd91, lit);
+}
+for (let z = -710; z < 750; z += 100) {
+  box(40, 0, z, 2, 0.08, 100, 0xe6d4ba);
+  for (let j = 0; j < 6; j++) tree(48, z + 12 * j - 40);
+}
+for (let z = -720; z < 750; z += 100) {
+  if (pads.some((p) => Math.abs(p.z - z) < 95)) continue;
+  for (let s of [-1, 1])
+    for (let i = 0; i < 9; i++)
+      tree(s * (30 + rand() * 42), z + rand() * 80 - 40);
+}
 for (let z = -440; z <= 550; z += 110) {
   box(-196, 0, z, 140, 0.28, 105, 0x969fa0);
   box(-210, 0, z, 75, 17, 66, 0xd8dcd6);
   box(-210, 17, z, 78, 2, 70, 0x7999ac);
+
+  for (let j = -3; j <= 3; j++) {
+    box(-171, 7, z + 7 * j, 1.5, 14, 0.6, 0xa9bec7);
+    box(-206, 19, z + 8 * j, 56, 0.4, 6, 0x334c64);
+  }
+  for (const side of [-1, 1]) {
+    box(-211, 11, z + side * 33, 60, 4, 0.55, 0x4698ac);
+    box(-160, 0, z + side * 36, 3, 2, 7, 0xe3be57);
+    box(-160, 2, z + side * 36, 2.9, 1.5, 4, 0x4f6573);
+  }
   box(-172, 0, z, 1, 13, 55, 0x3f5769);
 }
-box(113, 0, -180, 13, 48, 13, 0xeee9ce);
+box(113, 0, -180, 14, 48, 14, 0xe5e6e1);
+box(113, 0, -180, 24, 6, 25, 0x8b9aa5);
+for (let i = 0; i < 6; i++) box(113, 9 + 6 * i, -180, 14.5, 2, 14.5, 0x3b6778);
+box(113, 46, -180, 26, 1.2, 26, 0xf0e9db);
+for (let j = -2; j <= 2; j++) {
+  box(113 + j * 4, 47, -180, 0.41, 8, 24.4, 0xbcbaae);
+  box(113, 47, -180 + j * 4, 24.4, 8, 0.41, 0xbcbaae);
+}
+box(113, 70, -180, 1.3, 1.3, 1.3, 0xff3c22, lit);
+
 box(113, 47, -180, 24, 8, 24, 0x254965);
 box(113, 55, -180, 26, 2, 26, 0xffffff);
 box(113, 57, -180, 1, 13, 1, 0xff6849);
@@ -168,6 +268,48 @@ for (let i = 0; i < 450; i++) {
   tree(154 + rand() * 76, rand() * 2600 - 1300);
   tree(-275 - rand() * 20, rand() * 2000 - 1000);
 }
+// Waterfront offices and mixed-use blocks
+const facade = texture(256, 512, (c) => {
+  c.fillStyle = "#3d637c";
+  c.fillRect(0, 0, 256, 512);
+  for (let j = 0; j < 512; j += 16)
+    for (let i = 0; i < 256; i += 16) {
+      c.fillStyle = ["#578aa6", "#78a2bc", "#88bed1", "#94b7cc", "#c2d6dd"][
+        ((i * j) / 256 + i / 16 + j / 16) % 5 | 0
+      ];
+      c.fillRect(i + 1, j, 14, 12);
+    }
+});
+const tower = new T.MeshLambertMaterial({
+  map: facade,
+  emissiveMap: facade,
+  emissive: 0xa0c9ef,
+});
+function highrise(x, z, h, r) {
+  const core = new T.Mesh(new T.CylinderGeometry(r * 0.72, r, h, 12), tower);
+  core.position.set(x, h / 2, z);
+  core.castShadow = true;
+  scene.add(core);
+  for (let j = 0; j < 6; j++) {
+    const crown = new T.Mesh(
+      new T.CylinderGeometry(
+        r * (1.02 - 0.056 * j),
+        r * (1.02 - 0.056 * j),
+        2,
+        12,
+      ),
+      plain,
+    );
+    crown.position.set(x, (h * j) / 5, z);
+    scene.add(crown);
+  }
+  box(x, h, z, 1, 24, 1, 0xc3d7fa);
+  box(x, h + 24, z, 2, 1.6, 2, 0xff3b38, lit);
+}
+highrise(-375, -262, 198, 30);
+highrise(-375, -448, 142, 29);
+highrise(-588, -628, 232, 37);
+highrise(-519, -645, 166, 28);
 // City blocks
 for (let i = 0; i < 16; i++)
   for (let j = 0; j < 28; j++) {
@@ -181,6 +323,33 @@ for (let i = 0; i < 16; i++)
     for (let k = -70; k <= 70; k += 35) {
       box(x + k, 0.3, z + 93, 14, 0.05, 0.65, 0xffffff);
       box(x + 93, 0.3, z + k, 0.65, 0.05, 14, 0xffffff);
+    }
+    if ((i === 3 && [10, 11, 12].includes(j)) || (i === 4 && j === 12)) {
+      box(x, 0.57, z, 144, 0.2, 144, 0x638967);
+      for (let t = -60; t < 70; t += 20) {
+        tree(x + t, z + 64);
+        tree(x - 68, z + t);
+      }
+      continue;
+    }
+    if (i < 7 && Math.abs(z) < 1200) {
+      for (let d = -6; d <= 6; d++) {
+        box(x + 73, 0.33, z + 93 + d * 1.7, 6, 0.05, 0.85, 0xf5f6ed);
+        box(x + 93 + d * 1.7, 0.33, z + 73, 0.85, 0.05, 6, 0xf5f6ed);
+      }
+      for (let k = -2; k <= 2; k++) {
+        const cx = x + k * 31 + i * 2;
+        box(
+          cx,
+          0.35,
+          z + 82,
+          5,
+          1.1,
+          2.2,
+          [0x334154, 0xc97745, 0xe9ecdc][(k + 2 + j) % 3],
+        );
+        box(cx, 1.45, z + 82, 3, 0.68, 2, 0x32465a);
+      }
     }
     if (rand() < 0.16) {
       box(x, 0.56, z, 154, 0.1, 154, 0x66984f);
@@ -205,10 +374,46 @@ for (let i = 0; i < 16; i++)
           h,
           d,
           [0x9fc6dd, 0xfffdf3, 0xecd5bd, 0xb4c5cc][Math.floor(rand() * 4)],
-          wall,
+          h > 68 || i % 4 === 0 ? tower : wall,
         );
         box(x + a, h, z + b, w + 1, 2, d + 1, 0xd8dad4);
         box(x + a, h + 2, z + b, w * 0.4, h * 0.06, d * 0.48, 0xa7b5ba);
+        if (i < 9 && Math.abs(z) < 1500) {
+          box(x + a, 0.6, z + b, w + 5, 4, d + 5, 0x77858c);
+          for (let k = 1; k < 4; k++)
+            box(
+              x + a + w * 0.33,
+              h + 2,
+              z + b + (k - 2) * 5,
+              5,
+              2,
+              4,
+              0x68777f,
+            );
+          if (h > 62) {
+            for (const side of [-1, 1])
+              box(
+                x + a + side * w * 0.48,
+                0,
+                z + b,
+                w * 0.06,
+                h,
+                d + 1,
+                0xe7efec,
+              );
+            for (let level = 16; level < h; level += 16)
+              box(x + a, level, z + b, w + 1, 0.8, d + 1, 0xc1ced2);
+          } else if (i % 2 === 1)
+            box(
+              x + a,
+              h + 2,
+              z + b - d * 0.24,
+              w * 0.78,
+              0.25,
+              d * 0.28,
+              0x285578,
+            );
+        }
         if (h > 170) box(x + a, h * 1.06, z + b, 1, 38, 1, 0xe5eaef);
       }
     for (let k = -63; k <= 63; k += 21) tree(x + 74, z + k);
@@ -297,13 +502,13 @@ for (const { material, geo, items } of batches.values()) {
   m.castShadow = material === wall || geo === leaf;
   scene.add(m);
 }
-const target = new T.Vector3(0, 160, -590);
+
 const ring = new T.Mesh(
-  new T.RingGeometry(55, 62, 80),
+  new T.RingGeometry(27, 28, 80),
   new T.MeshBasicMaterial({ color: 0x11ffff, side: T.DoubleSide }),
 );
 ring.rotation.x = -Math.PI / 2;
-ring.position.set(0, 1, -590);
+ring.position.set(0, 0.7, target.z);
 scene.add(ring);
 const drops = new T.BufferGeometry(),
   coords = new Float32Array(4500);
@@ -338,6 +543,7 @@ function climate(type, vis, time) {
     .lerp(new T.Color(clear ? 0x3387d2 : 0x687b90), day);
   ambient.intensity = 0.24 + day * 1.42;
   sun.intensity = 0.06 + day * (clear ? 2 : 0.52);
+  tower.emissiveIntensity = (1 - day) * 0.27;
   wall.emissiveIntensity = (1 - day) * 0.56;
   precipitation.visible = type === "雨" || type === "雪";
   precipitation.material.map = type === "雨" ? rainMap : snowMap;

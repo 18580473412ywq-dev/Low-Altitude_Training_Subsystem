@@ -104,8 +104,8 @@ function buildDisplays(canvas) {
     label("高度", 577, 21, 22);
     label("航向  " + heading, 320, 21, 26, cyan);
     rect(0, 284, 640, 48, "#0c1e2c");
-    label(automatic ? "自动飞行" : "手动飞行", 20, 309, 22, lime, "left");
-    label("PFD", 320, 309, 20, "#97b1c8");
+    label(automatic, 20, 309, 22, lime, "left");
+    label("升降 " + velocity.y.toFixed(1) + " m/s", 320, 309, 20, "#97b1c8");
     label("eVTOL  01", 620, 309, 22, white, "right");
   }
   function navigation(pos, yaw, distance, limit, conditions) {
@@ -138,9 +138,10 @@ function buildDisplays(canvas) {
     rect(x(-300), z(-935), 590 * scale, 1870 * scale, "#396343");
     line(x(290), 0, x(290), 330, "#69afae", 3);
     line(x(290), z(-995), 750, z(-995), "#7f9aa3", 3);
-    rect(x(-34), z(-750), 68 * scale, 1500 * scale, "#101d29");
+    for (const pad of pads) {
+      arc(x(pad.x), z(pad.z), 8, 0, Math.PI * 2, amber, 2);
+    }
     c.setLineDash([7, 6]);
-    line(x(0), z(-750), x(0), z(750), white);
     c.strokeStyle = "#ec945d";
     c.lineWidth = 3;
     c.strokeRect(x(-limit), z(-limit), 2 * limit * scale, 2 * limit * scale);
@@ -148,8 +149,8 @@ function buildDisplays(canvas) {
     line(px, pz, tx, tz, "#022635", 9);
     line(px, pz, tx, tz, cyan, 4);
     arc(tx, tz, 10, 0, 2 * Math.PI, cyan, 4);
-    if (tx < 490) label("WP 01", tx + 23, tz, 21, cyan, "left");
-    else label("WP 01", tx - 23, tz, 21, cyan, "right");
+    if (tx < 490) label("H02", tx + 23, tz, 21, cyan, "left");
+    else label("H02", tx - 23, tz, 21, cyan, "right");
     c.save();
     c.translate(px, pz);
     c.rotate(yaw);
@@ -190,16 +191,6 @@ function buildDisplays(canvas) {
   rect(5, 5, 1430, 409, gradient(0, 380, "#242d36", "#080d12"), 32);
   for (const x of [56, 744]) {
     rect(x - 11, 20, 662, 354, "#05090f", 13);
-    for (let i = 0; i < 10; i++) {
-      const u = x + 60 + i * 54;
-      rect(u, 380, 43, 25, gradient(380, 25, "#495760", "#1c232a"), 4);
-      line(u + 15, 388, u + 28, 388, "#a6b4bd");
-    }
-    for (const u of [x + 14, x + 624]) {
-      arc(u, 392, 15, 0, Math.PI * 2, "#52606d", 6);
-      arc(u, 392, 10, 0, Math.PI * 2, "#182431", 8);
-      line(u, 380, u, 387, white, 3);
-    }
   }
   for (const x of [26, 720, 1414]) {
     for (const y of [27, 358]) {
@@ -222,6 +213,7 @@ function buildDisplays(canvas) {
   ) {
     const distance = Math.round(pos.distanceTo(target));
     const signature = [
+      velocity.y,
       pos.x,
       pos.y,
       pos.z,
@@ -247,5 +239,6 @@ function buildDisplays(canvas) {
     c.translate(688, 0);
     navigation(pos, yaw, distance, limit, conditions);
     c.restore();
+    return true;
   };
 }

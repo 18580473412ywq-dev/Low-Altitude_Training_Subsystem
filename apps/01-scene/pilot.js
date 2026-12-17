@@ -1,0 +1,234 @@
+// Cabin space is fixed to the airframe. Only the eye rotates within it.
+// Independent near plane avoids z-fighting in the large outdoor scene.
+function buildCabin() {
+  const cabin = new T.Scene(),
+    eye = new T.PerspectiveCamera(66, 1, 0.025, 6);
+  const dark = new T.MeshPhongMaterial({ color: 0x1a222c }),
+    edge = new T.MeshPhongMaterial({ color: 0x586672 }),
+    alloy = new T.MeshPhongMaterial({ color: 0xc3d1d7 });
+  cabin.add(new T.HemisphereLight(0xf4faff, 0x98a8be, 1.9));
+  const light = new T.DirectionalLight(0xfff5e7, 1.65);
+  light.position.set(-1, 2, 1);
+  cabin.add(light);
+  const mesh = (geometry, mat, x, y, z, parent = cabin) => {
+    const m = new T.Mesh(geometry, mat);
+    m.position.set(x, y, z);
+    parent.add(m);
+    return m;
+  };
+  const block = (x, y, z, w, h, d, m, parent) =>
+    mesh(new T.BoxGeometry(w, h, d), m, x, y, z, parent);
+  function rail(a, b, r, m) {
+    const u = new T.Vector3(...a),
+      v = new T.Vector3(...b),
+      p = u.clone().lerp(v, 0.5);
+    const beam = mesh(
+      new T.CylinderGeometry(r, r, u.distanceTo(v), 16),
+      m,
+      p.x,
+      p.y,
+      p.z,
+    );
+    beam.quaternion.setFromUnitVectors(
+      new T.Vector3(0, 1, 0),
+      v.sub(u).normalize(),
+    );
+  }
+  for (const s of [-1, 1]) {
+    rail([s * 0.77, -0.41, -0.96], [s * 1.12, 0.56, -0.62], 0.07, dark);
+    rail([s * 0.77, -0.41, -0.927], [s * 1.12, 0.56, -0.587], 0.049, alloy);
+    rail([s * 0.77, -0.41, -0.889], [s * 1.12, 0.56, -0.549], 0.027, edge);
+    rail([s * 0.77, -0.4, -0.93], [s * 1.09, -0.41, 0.45], 0.068, dark);
+    rail([s * 0.77, -0.38, -0.9], [s * 1.09, -0.39, 0.45], 0.027, alloy);
+    block(s * 1.03, -0.79, -0.22, 0.27, 0.72, 1.8, dark).rotation.y = s * 0.3;
+    rail([s * 0.89, -0.5, -0.1], [s * 1, 0.57, -0.08], 0.055, dark);
+  }
+  block(0, 0.56, 0, 2.4, 0.1, 1.9, dark);
+
+  // Left stick controls yaw and climb, right controls translation.
+  const sticks = [];
+  for (const side of [-1, 1]) {
+    const stick = new T.Group();
+    sticks.push(stick);
+    stick.position.set(side * 0.49, -0.943, -0.58);
+    cabin.add(stick);
+    block(side * 0.49, -1, -0.58, 0.25, 0.12, 0.38, edge);
+    mesh(
+      new T.CylinderGeometry(0.072, 0.1, 0.059, 32),
+      dark,
+      side * 0.49,
+      -0.93,
+      -0.58,
+    );
+    mesh(
+      new T.CylinderGeometry(0.016, 0.027, 0.16, 24),
+      alloy,
+      0,
+      0.09,
+      0,
+      stick,
+    );
+    for (let i = 0; i < 4; i++)
+      mesh(
+        new T.CylinderGeometry(0.066 - i * 0.009, 0.079 - i * 0.009, 0.022, 24),
+        dark,
+        0,
+        0.03 + i * 0.027,
+        0,
+        stick,
+      );
+    mesh(
+      new T.CylinderGeometry(0.046, 0.034, 0.162, 18),
+      dark,
+      0,
+      0.211,
+      0,
+      stick,
+    );
+    mesh(
+      new T.CylinderGeometry(0.052, 0.046, 0.04, 18),
+      edge,
+      0,
+      0.28,
+      0,
+      stick,
+    );
+    mesh(
+      new T.CylinderGeometry(0.025, 0.027, 0.015, 18),
+      new T.MeshPhongMaterial({ color: 0xc35d3a }),
+      0,
+      0.306,
+      0,
+      stick,
+    );
+    for (let i = 0; i < 3; i++)
+      mesh(
+        new T.CylinderGeometry(0.042 + i * 0.002, 0.042 + i * 0.002, 0.005, 18),
+        edge,
+        0,
+        0.19 + i * 0.022,
+        0,
+        stick,
+      );
+  }
+  block(0, -1.04, 0, 2.4, 0.12, 2.3, dark);
+  block(0, -0.74, -1.22, 1.59, 0.76, 0.24, dark);
+  const consoleGroup = new T.Group();
+  cabin.add(consoleGroup);
+  consoleGroup.position.set(0, -0.48, -0.986);
+  consoleGroup.rotation.x = -0.31;
+  block(0, -0.064, -0.038, 1.43, 0.527, 0.074, edge, consoleGroup);
+  block(0, -0.064, -0.028, 1.42, 0.52, 0.073, dark, consoleGroup);
+  block(0, 0.184, 0.007, 1.46, 0.029, 0.115, dark, consoleGroup);
+  const screen = new T.CanvasTexture($("displays"));
+  screen.colorSpace = T.SRGBColorSpace;
+  screen.minFilter = T.LinearFilter;
+  screen.generateMipmaps = false;
+  const panelMat = new T.MeshBasicMaterial({ map: screen });
+  mesh(
+    new T.PlaneGeometry(1.39, 0.356),
+    panelMat,
+    0,
+    -0.011,
+    0.011,
+    consoleGroup,
+  );
+  const caps = [],
+    ray = new T.Raycaster();
+  for (const [i, [code, title]] of switches.entries()) {
+    const face = texture(256, 128, (c) => {
+      const g = c.createLinearGradient(0, 0, 0, 128);
+      g.addColorStop(0, "#485864");
+      g.addColorStop(1, "#18202a");
+      c.fillStyle = g;
+      c.fillRect(0, 0, 256, 128);
+      c.fillStyle = "#f5faff";
+      c.textAlign = "center";
+      c.font = "bold 41px Microsoft YaHei";
+      c.fillText(title, 128, 60);
+      c.fillStyle = "#a9dfff";
+      c.font = "bold 40px Consolas";
+      c.fillText(code, 128, 110);
+    });
+    const x = (i - 4.5) * 0.137;
+    block(x, -0.257, 0.011, 0.135, 0.109, 0.02, edge, consoleGroup);
+    const button = block(
+      x,
+      -0.257,
+      0.033,
+      0.126,
+      0.098,
+      0.04,
+      dark,
+      consoleGroup,
+    );
+    const cap = mesh(
+      new T.PlaneGeometry(0.122, 0.089),
+      new T.MeshBasicMaterial({ map: face }),
+      0,
+      0,
+      0.021,
+      button,
+    );
+    cap.userData.code = code;
+    const led = block(
+      0,
+      0.041,
+      0.022,
+      0.073,
+      0.007,
+      0.003,
+      new T.MeshBasicMaterial(),
+      button,
+    );
+    caps.push({ cap, led, button });
+  }
+  function hit(event) {
+    ray.setFromCamera(
+      {
+        x: (event.clientX / innerWidth) * 2 - 1,
+        y: 1 - (event.clientY / innerHeight) * 2,
+      },
+      eye,
+    );
+    return ray.intersectObjects(
+      caps.map((item) => item.cap),
+      false,
+    )[0]?.object.userData.code;
+  }
+  function renderCabin(head, active, pressed, power) {
+    sticks[0].rotation.set(-axis("E", "Q") * 0.26, 0, -axis("D", "A") * 0.29);
+    sticks[1].rotation.set(-axis("W", "S") * 0.26, 0, -axis("X", "Z") * 0.29);
+    eye.aspect = camera.aspect;
+    eye.updateProjectionMatrix();
+    eye.quaternion.copy(head);
+    panelMat.color.setScalar(power ? 1 : 0);
+    if (
+      power &&
+      drawDisplays(
+        pos,
+        yaw,
+        velocity.length(),
+        $("bearing").textContent,
+        bank,
+        nose,
+        phase(),
+        limit,
+        $("conditions").textContent,
+      )
+    )
+      screen.needsUpdate = true;
+    for (const { cap, led, button } of caps) {
+      const on = active.includes(cap.userData.code);
+      button.position.z =
+        pressed === cap.userData.code ? 0.015 : on ? 0.025 : 0.033;
+      led.material.color.set(on ? 0x53ffc5 : 0x10171c);
+      cap.material.color.set(on ? 0xb8fff6 : 0xffffff);
+    }
+    renderer.autoClear = false;
+    renderer.clearDepth();
+    renderer.render(cabin, eye);
+    renderer.autoClear = true;
+  }
+  return { hit, renderCabin, caps, eye };
+}

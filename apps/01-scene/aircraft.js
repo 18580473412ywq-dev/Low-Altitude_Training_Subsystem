@@ -20,6 +20,32 @@ function buildAircraft() {
   const aqua = luminous(0x40ebff),
     red = luminous(0xff2637),
     green = luminous(0x26ff94);
+
+  const lamp = luminous(0xfff9dc);
+  const spotlight = new T.SpotLight(0xffefc2, 1300, 65, 0.48, 0.52, 1.65);
+  scene.add(spotlight, spotlight.target);
+  // Simplified environment reflection on curved canopy.
+  const env = texture(512, 256, (c) => {
+    const g = c.createLinearGradient(0, 0, 0, 256);
+    [
+      [0, "#173855"],
+      [0.4, "#7ca6c4"],
+      [0.49, "#f0faff"],
+      [0.51, "#617c8b"],
+      [0.7, "#264951"],
+      [1, "#172330"],
+    ].forEach(([y, k]) => g.addColorStop(y, k));
+    c.fillStyle = g;
+    c.fillRect(0, 0, 512, 256);
+    for (let j = 0; j < 120; j++) {
+      c.fillStyle = j % 2 ? "#557488" : "#385866";
+      c.fillRect(j * 5, 100 + ((j * 23) % 25), 5, 36);
+    }
+  });
+  env.mapping = T.EquirectangularReflectionMapping;
+  glass.envMap = env;
+  glass.combine = T.MixOperation;
+  glass.reflectivity = 0.35;
   const sphere = new T.SphereGeometry(1, 32, 18);
   function part(geometry, material, x = 0, y = 0, z = 0, parent = group) {
     const mesh = new T.Mesh(geometry, material);
@@ -123,6 +149,13 @@ function buildAircraft() {
     }
     oval(aqua, s * 0.69, -0.17, -3.36, 0.165, 0.047, 0.091).rotation.y =
       -s * 0.57;
+
+    oval(graphite, s * 0.52, -0.31, -3.58, 0.215, 0.109, 0.102);
+    oval(lamp, s * 0.52, -0.31, -3.65, 0.154, 0.062, 0.055);
+    oval(silver, s * 1.275, -0.185, -0.65, 0.06, 0.042, 0.207);
+    for (const z of [-1.5, 0.14]) {
+      strut(silver, [s * 1.285, -0.1, z], [s * 1.03, -0.66, z], 0.016);
+    }
     // Belt line, rear cooling louvers and landing gear.
     loft(
       [
@@ -150,6 +183,20 @@ function buildAircraft() {
       ).rotation.z = s * 0.45;
     for (const z of [-1.75, 1.36]) {
       strut(silver, [s * 0.68, -0.72, z], [s * 1.03, -1.53, z + 0.15], 0.07);
+
+      strut(
+        graphite,
+        [s * 0.84, -0.65, z - 0.45],
+        [s * 1.03, -1.41, z + 0.15],
+        0.039,
+      );
+      strut(
+        silver,
+        [s * 0.92, -1.26, z + 0.14],
+        [s * 1.03, -1.26, z + 0.14],
+        0.051,
+      );
+      oval(graphite, s * 1.025, -1.28, z + 0.15, 0.15, 0.07, 0.29);
       const wheel = part(
         new T.CylinderGeometry(0.25, 0.25, 0.17, 24),
         rubber,
@@ -218,6 +265,26 @@ function buildAircraft() {
       oval(trim, x, y + 0.02, z + 0.63, 0.249, 0.19, 0.24);
       oval(s < 0 ? red : green, x, y + 0.07, z + 0.84, 0.11, 0.068, 0.097);
       strut(silver, [x, y + 0.26, z], [x, y + 0.54, z], 0.126);
+
+      for (let i = 0; i < 5; i++) {
+        for (const side of [-1, 1])
+          oval(
+            graphite,
+            x + side * 0.292,
+            y + 0.194,
+            z + 0.068 * i,
+            0.045,
+            0.046,
+            0.021,
+          );
+      }
+      for (const [h, r, m] of [
+        [0.31, 0.24, graphite],
+        [0.39, 0.21, silver],
+        [0.43, 0.2, trim],
+      ]) {
+        part(new T.CylinderGeometry(r * 0.91, r, 0.055, 24), m, x, y + h, z);
+      }
       const hub = new T.Group();
       hub.position.set(x, y + 0.53, z);
       group.add(hub);
@@ -284,9 +351,10 @@ function buildAircraft() {
         z,
       );
       rim.rotation.x = -Math.PI / 2;
+      Object.assign(rotors[rotors.length - 1], { disk, rim, bladeMat });
     }
   }
-  // A soft contact shadow only over the runway, where surface height is known.
+  // A soft contact shadow only over each pad, where surface height is known.
   const shadowMap = texture(128, 128, (c) => {
     const g = c.createRadialGradient(64, 64, 0, 64, 64, 64);
     g.addColorStop(0, "#000b");
@@ -308,20 +376,39 @@ function buildAircraft() {
   );
   shadow.rotation.x = -Math.PI / 2;
   scene.add(group);
-  function update(pos, yaw, bank, nose, dt, visible) {
+  function update(pos, yaw, bank, nose, dt, visible, rpm, nav, landing) {
+    spotlight.visible = landing;
+    if (landing) {
+      spotlight.position.copy(pos);
+      spotlight.target.position.set(
+        pos.x + Math.sin(yaw) * 7,
+        pos.y - 8,
+        pos.z - Math.cos(yaw) * 7,
+      );
+    }
+    lamp.color.set(landing ? 0xfffbd9 : 0x486075);
+    aqua.color.set(nav ? 0x40ebff : 0x234f63);
+    red.color.set(nav ? 0xff2637 : 0x641a27);
+    green.color.set(nav ? 0x26ff94 : 0x16433b);
+
     group.visible = visible;
     shadow.visible =
-      visible && pos.y < 18 && Math.abs(pos.x) < 28 && Math.abs(pos.z) < 744;
+      visible &&
+      pos.y < 18 &&
+      pads.some((p) => Math.hypot(pos.x - p.x, pos.z - p.z) < 24);
     if (shadow.visible) {
-      shadow.position.set(pos.x, 0.48, pos.z);
+      shadow.position.set(pos.x, 0.638, pos.z);
       shadow.material.opacity = (18 - pos.y) / 15;
     }
     if (!visible) return;
     group.position.copy(pos);
     group.rotation.set(nose, -yaw, bank, "YXZ");
-    for (const { hub, direction } of rotors)
-      hub.rotation.y += dt * direction * 13;
-    beacon.visible = performance.now() % 1150 < 260;
+    for (const { hub, direction, disk, rim, bladeMat } of rotors) {
+      hub.rotation.y += dt * direction * 16 * rpm;
+      disk.visible = rim.visible = rpm > 0.42;
+      bladeMat.opacity = 1 - rpm * 0.45;
+    }
+    beacon.visible = nav && performance.now() % 1150 < 260;
   }
   return { update, group };
 }

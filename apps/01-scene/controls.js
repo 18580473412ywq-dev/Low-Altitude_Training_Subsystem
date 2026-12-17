@@ -1,0 +1,304 @@
+// All speeds, thresholds and interlocks are for this demonstration only.
+const switches = [
+  ["P", "电源"],
+  ["M", "旋翼"],
+  ["B", "航灯"],
+  ["F", "着陆灯"],
+  ["G", "精调"],
+  ["T", "起飞"],
+  ["H", "悬停"],
+  ["N", "航线"],
+  ["R", "返航"],
+  ["L", "降落"],
+];
+const velocity = new T.Vector3(),
+  desired = new T.Vector3(),
+  head = new T.Quaternion();
+const clamp = T.MathUtils.clamp,
+  rad = T.MathUtils.degToRad;
+let power,
+  motors,
+  grounded,
+  navLights,
+  landingLight,
+  fine,
+  mode,
+  goal,
+  look,
+  turnRate,
+  rpm,
+  pressed,
+  pressEnd,
+  messageEnd;
+function notice(text, duration = 2200) {
+  $("notice").textContent = text;
+  messageEnd = performance.now() + duration;
+}
+function nearest() {
+  const d = pads.map((p) => Math.hypot(pos.x - p.x, pos.z - p.z));
+  return { index: d[0] < d[1] ? 0 : 1, distance: Math.min(...d) };
+}
+function phase() {
+  if (grounded)
+    return !power
+      ? "冷舱"
+      : !motors
+        ? "已通电"
+        : rpm < 0.95
+          ? "旋翼启动"
+          : "待起飞";
+  return {
+    T: "垂直起飞",
+    H: velocity.length() > 0.15 ? "减速中" : "定点悬停",
+    N: "飞向 H02",
+    R: "返回起点",
+    L: "自动降落",
+    manual: fine ? "精细操纵" : "手动飞行",
+  }[mode];
+}
+function guide() {
+  if (grounded)
+    return !power
+      ? "按 P 接通电源"
+      : !motors
+        ? "按 M 启动旋翼"
+        : rpm < 0.95
+          ? "等待旋翼就绪"
+          : "按 T 垂直起飞";
+  if (mode === "L") return "离坪 " + (pos.y - touch).toFixed(1) + " m · H 中止";
+  if (mode === "T") return "爬升至 12 m 悬停";
+  if (mode === "N" || mode === "R") return "按 H 减速悬停";
+  const { distance } = nearest();
+  if (distance <= 14) {
+    if (pos.y > 35) return "按 Q 下降至 35 m 内";
+    if (velocity.length() > 2) return "按 H 减速后降落";
+    return nearest().index === 0
+      ? "N 去 H02 · L 原地降落"
+      : "按 L 对准平台降落";
+  }
+  return "按 N 前往 H02";
+}
+function activeSwitches() {
+  return [
+    power && "P",
+    motors && "M",
+    navLights && "B",
+    landingLight && "F",
+    fine && "G",
+    !grounded && mode,
+  ];
+}
+function level() {
+  keys.clear();
+  velocity.setScalar(0);
+  turnRate = 0;
+  bank = nose = 0;
+}
+function spawn() {
+  level();
+  centerView();
+  const start = $("start").value;
+  grounded = start === "ground";
+  power = motors = navLights = !grounded;
+  fine = landingLight = false;
+  rpm = motors ? 1 : 0;
+  if (grounded) pos.copy(pads[0]);
+  else pos.set(...(start === "air" ? [88, 138, 598] : [400, 160, -1480]));
+  origin = pos.clone();
+  if (grounded) origin.y = 12;
+  goal = target;
+  mode = "H";
+  yaw = 0;
+  messageEnd = 0;
+  pressEnd = 0;
+  $("start").blur();
+}
+function command(code) {
+  pressed = code;
+  pressEnd = performance.now() + 180;
+  messageEnd = 0;
+  if (code === "P") {
+    if (motors) return notice("请先在平台停稳并关闭旋翼");
+    power = !power;
+    if (!power) fine = landingLight = navLights = false;
+    return;
+  }
+  if (!power) return notice("请先按 P 接通电源");
+  if (code === "M") {
+    if (!grounded) return notice("飞行中禁止关闭旋翼");
+    motors = !motors;
+    return;
+  }
+  if (code === "B") {
+    navLights = !navLights;
+    return;
+  }
+  if (code === "F") {
+    landingLight = !landingLight;
+    return;
+  }
+  if (code === "G") {
+    fine = !fine;
+    notice(fine ? "手动精调 · 水平限速 4 m/s" : "恢复常规手动速度");
+    return;
+  }
+  if (code === "T") {
+    if (!grounded) return notice("已离地");
+    if (!motors || rpm < 0.95) return notice(guide());
+    grounded = false;
+    mode = "T";
+    keys.clear();
+    return;
+  }
+  if (grounded) return notice(guide());
+  if (mode === "T" && pos.y < 5) return notice("离地保护 · 请稍候");
+  if (code === "L") {
+    const { index, distance } = nearest();
+    if (distance > 14 || pos.y > 35 || velocity.length() > 2)
+      return notice(
+        "降落要求 · 距平台中心 ≤14 m，高度 ≤35 m，速度 ≤2 m/s",
+        4200,
+      );
+    goal = pads[index];
+    landingLight = true;
+  }
+  if (code === "N") goal = target;
+  if (code === "R") goal = origin;
+  if (mode === "L" && pos.y < 5 && code !== "L") {
+    code = "T";
+    velocity.y = 0;
+    notice("低空中止降落 · 重新爬升至 12 m");
+  }
+  mode = code;
+  keys.clear();
+}
+function handleKey(e) {
+  if (panel.open || e.ctrlKey || e.altKey || e.metaKey || e.repeat) return;
+  if (!e.code.startsWith("Key")) return;
+  const code = e.code.slice(3);
+  if (code === "V") return setView(!inside);
+  if (code === "C") return centerView();
+  if (switches.some(([key]) => key === code)) return command(code);
+  if (
+    !["KeyW", "KeyS", "KeyA", "KeyD", "KeyQ", "KeyE", "KeyZ", "KeyX"].includes(
+      e.code,
+    )
+  )
+    return;
+  if (grounded) return notice(guide());
+  if (mode === "T" && pos.y < 5) return notice("离地保护 · 请稍候");
+  if (mode === "L" && pos.y < 5) {
+    command("H");
+    return;
+  }
+  mode = "manual";
+  keys.add(e.code);
+}
+function move(dt) {
+  rpm = T.MathUtils.damp(rpm, motors ? 1 : 0, 2.5, dt);
+  if (!motors && rpm < 0.01) rpm = 0;
+  if (grounded) return;
+  desired.setScalar(0);
+  let turn = 0;
+  if (mode === "manual") {
+    const side = axis("X", "Z"),
+      forward = axis("W", "S");
+    const max = fine ? 4 : pos.y < 10 ? 8 : 32;
+    desired.set(side * (fine ? 4 : 14), 0, -forward * max).clampLength(0, max);
+    desired.applyAxisAngle(up, -yaw);
+    desired.y = axis("E", "Q") * (fine ? 2 : 9);
+    turn = axis("D", "A") * (fine ? 0.32 : 0.89);
+    if (!keys.size) mode = "H";
+  } else if (mode === "T") {
+    desired.y = clamp((12 - pos.y) * 2, 0, 4);
+    if (pos.y >= 11.95) {
+      pos.y = 12;
+      level();
+      mode = "H";
+      return;
+    }
+  } else if (mode === "L") {
+    desired.subVectors(goal, pos);
+    desired.y = 0;
+    if (desired.length() > 0.08) desired.multiplyScalar(1.5).clampLength(0, 3);
+    else {
+      pos.x = goal.x;
+      pos.z = goal.z;
+      desired.set(0, -clamp((pos.y - touch) * 0.9, 0.45, 4), 0);
+      if (pos.y <= touch + 0.04) {
+        pos.copy(goal);
+        grounded = true;
+        level();
+        motors = false;
+        landingLight = false;
+        mode = "H";
+        return notice("已着陆 · 旋翼停转中");
+      }
+    }
+  } else if (mode === "N" || mode === "R") {
+    const delta = goal.clone().sub(pos);
+    const dist = Math.hypot(delta.x, delta.z);
+    if (dist > 0.3) {
+      const a = Math.atan2(delta.x, -delta.z) - yaw;
+      turn = clamp(Math.atan2(Math.sin(a), Math.cos(a)) * 2, -1, 1);
+      const cruise = Math.min(54, dist * 1.45, Math.sqrt(dist * 25));
+      desired.set(delta.x, 0, delta.z).setLength(cruise);
+      if (pos.y < 11) desired.setScalar(0);
+    }
+    desired.y = clamp(delta.y * 1.4, -14, 14);
+    desired.y = clamp(
+      desired.y,
+      -Math.sqrt(16 * Math.abs(delta.y)),
+      Math.sqrt(16 * Math.abs(delta.y)),
+    );
+    if (delta.length() < 0.32 && velocity.length() < 1) {
+      pos.copy(goal);
+      level();
+      mode = "H";
+      return;
+    }
+  }
+  turnRate = T.MathUtils.damp(turnRate, turn, 6, dt);
+  yaw += turnRate * dt;
+  const change = desired.sub(velocity);
+  velocity.y += clamp(change.y, -dt * 10, dt * 10);
+  change.y = 0;
+  velocity.add(change.clampLength(0, dt * 15));
+  pos.addScaledVector(velocity, dt);
+  if (mode !== "T" && mode !== "L" && pos.y < 5) {
+    pos.y = 5;
+    velocity.y = 0;
+  }
+  if (pos.y > 500) {
+    pos.y = 500;
+    velocity.y = 0;
+  }
+  for (const a of ["x", "z"])
+    if (Math.abs(pos[a]) > 2100) {
+      pos[a] = Math.sign(pos[a]) * 2100;
+      velocity[a] = 0;
+    }
+  const local = velocity.clone().applyAxisAngle(up, yaw);
+  bank = T.MathUtils.damp(
+    bank,
+    clamp(-local.x * 0.009 - turnRate * 0.12, -0.24, 0.24),
+    5,
+    dt,
+  );
+  nose = T.MathUtils.damp(nose, clamp(local.z * 0.004, -0.12, 0.12), 5, dt);
+}
+const up = new T.Vector3(0, 1, 0);
+function updateConsole() {
+  const now = performance.now(),
+    state = activeSwitches();
+  $("notice").hidden = now >= messageEnd;
+  $("phase").textContent = phase();
+  $("guide").textContent = guide();
+  $("fly").textContent = ["N", "R", "L"].includes(mode)
+    ? "H  悬停"
+    : "N  飞向 H02";
+  for (const b of $("controls").children)
+    b.classList.toggle("active", state.includes(b.dataset.key));
+  if (inside)
+    cabin.renderCabin(head, state, now < pressEnd ? pressed : null, power);
+}
