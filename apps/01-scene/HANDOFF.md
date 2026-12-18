@@ -85,3 +85,11 @@ Windows 离线运行，Three.js 本地打包，原创简易三维滨海地图。
 - 本机执行 python prepare-city.py node_modules 生成离线资源。早期 Edge 测试发现生成大量贴图后 WebGL 上下文丢失，调整 Canvas 绘制方式后连续切区通过。node test-city.cjs 在离线 Edge 通过 14 个预设、自选地图点、昼夜和降雨、Eve 切换、边界返回、H01 至 H02 降落、超过 5.4 km 的跨区巡图及返航、海湾切换。长航段用固定物理步长加速复测。海湾副本内 node test.cjs 输出 PASS。
 - 重打 dist/01-scene-demo.zip 并解压至本目录 node_modules/sz-final。分别执行 node test-city.cjs node_modules/sz-final、node test-model.cjs node_modules/sz-final、node test-limits.cjs node_modules/sz-final，在 node_modules/sz-bay-check 执行 node ../../test-tour.cjs ../sz-final，均通过。另校验包内 2865 个非空矢量区块的记录边界。没有逐街区比对或低端设备帧率测试。
 - 本版为全域简化展示，地形平滑、楼高缺失处估算，部分地物稀疏。道路车辆为静态示意，未实现楼体碰撞、自动避障和真实飞控。未收到本版评审反馈，下一步评审深圳湾、福田和罗湖的辨识度、切区流畅度与巡图操作，再按反馈修改 Demo。
+
+### 2026-12-18 · 全场景实时光影 Demo 待评审
+
+- 用户提供深圳湾舱内、舱外两张参考图，希望给整个场景打光。本轮在 01 Demo 中实现可随视角、时刻、天气改变的光影。深圳和原海湾共用天空云层、方向光与环境补光。深圳近处的建筑和树木投射动态阴影，替换固定阴影贴图。水面用镜像相机、波纹和太阳反光，悬停时复用倒影。调整了玻璃建筑、树冠和夜间窗灯，Eve 机漆和舷窗增加高光，舱内窗框及仪表台采用机身坐标系光照，屏幕与按键文字独立显示。
+- 双击 启动场景.cmd，已有页面刷新。默认晴天 14:00，V 切换，拖动环绕或转头，C 回正。在训练条件对比上午 9 时、正午、17:45 和 21 时，试切雨天后取消。截图见 review/sz-pilot.jpg、sz-sun.jpg、sz-sunset.jpg、sz-night.jpg。机头侧面图为起点向西约 330 m、高度 242 m、航向 074° 的测试取景，保留原启动位置和尾随视角。
+- 本机离线 Edge 运行 node test-city.cjs，检查阴影贴图、转头光源方向不变、早晚换向、夜间灯光和取消雨天预览。初次切区断言早于新一帧建立加载队列，补充等待新帧后，14 个预设、落点自选、跨区巡航、边界、返航、降落及切图通过。node test.cjs 通过原海湾飞行流程，node test-tour.cjs 通过 11217 个座舱遮挡采样及三档速度与航线检查。
+- 用 Compress-Archive 重打根目录 dist/01-scene-demo.zip，Expand-Archive 解压至 node_modules/light-check。包内 44 个文件与本地逐一比对 SHA-256 一致。node test-city.cjs node_modules/light-check、node test-model.cjs node_modules/light-check、node test-limits.cjs node_modules/light-check 均通过。
+- 太阳轨迹和亮度按参考图调整，未按真实日照标定。倒影使用海平面近似和降采样，未包含机身，高处水面、贴岸时可能有偏差。阴影集中于周边，未测低端设备帧率。尚未收到本轮反馈，下一步请评审默认暖光强度、舱内可读性与巡航流畅度，继续停留在 Demo 阶段。

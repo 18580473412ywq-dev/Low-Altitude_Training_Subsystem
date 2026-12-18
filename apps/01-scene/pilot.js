@@ -6,9 +6,15 @@ function buildCabin() {
   const dark = new T.MeshPhongMaterial({ color: 0x1a222c }),
     edge = new T.MeshPhongMaterial({ color: 0x586672 }),
     alloy = new T.MeshPhongMaterial({ color: 0xc3d1d7 });
-  cabin.add(new T.HemisphereLight(0xf4faff, 0x98a8be, 1.9));
+  const fill = new T.HemisphereLight(0xe3efff, 0x93aac4, 1.9);
+  cabin.add(fill);
   const light = new T.DirectionalLight(0xfff5e7, 1.65);
-  light.position.set(-1, 2, 1);
+  const inverseFrame = new T.Quaternion();
+  [dark, edge, alloy].forEach((m) => lighting.coat(m, "trim"));
+  dark.specular.setHex(0x878380);
+  dark.shininess = 22;
+  edge.specular.setHex(0xada7a0);
+  alloy.specular.setHex(0xe6d8bf);
   cabin.add(light);
   const mesh = (geometry, mat, x, y, z, parent = cabin) => {
     const m = new T.Mesh(geometry, mat);
@@ -147,6 +153,15 @@ function buildCabin() {
   block(0, -0.064, -0.038, 1.43, 0.527, 0.074, edge, consoleGroup);
   block(0, -0.064, -0.028, 1.42, 0.52, 0.073, dark, consoleGroup);
   block(0, 0.184, 0.007, 1.46, 0.029, 0.115, dark, consoleGroup);
+  const lip = mesh(
+    new T.CylinderGeometry(0.009, 0.009, 1.46, 24),
+    edge,
+    0,
+    0.196,
+    0.06,
+    consoleGroup,
+  );
+  lip.rotation.z = Math.PI / 2;
   const screen = new T.CanvasTexture($("displays"));
   screen.colorSpace = T.SRGBColorSpace;
   screen.minFilter = T.LinearFilter;
@@ -229,6 +244,14 @@ function buildCabin() {
     eye.aspect = camera.aspect;
     eye.updateProjectionMatrix();
     eye.quaternion.copy(head);
+    // Remove the pilot's head movement from the world camera before
+    // transforming sunlight to the fixed airframe.
+    inverseFrame.copy(head).multiply(camera.quaternion.clone().invert());
+    light.position.copy(lighting.direction).applyQuaternion(inverseFrame);
+    lighting.cabinDir.copy(light.position);
+    light.color.copy(sun.color);
+    light.intensity = sun.intensity * 1.18;
+    fill.intensity = 0.53 + ambient.intensity * 0.67;
     panelMat.color.setScalar(power ? 1 : 0);
     if (
       power &&

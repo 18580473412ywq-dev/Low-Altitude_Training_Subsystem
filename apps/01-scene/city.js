@@ -257,6 +257,8 @@ const city =
       vertexColors: true,
       side: T.DoubleSide,
     });
+    lighting.coat(offices, "tower");
+    lighting.coat(walls, "tower");
     const roof = new T.MeshLambertMaterial({
       vertexColors: true,
       side: T.DoubleSide,
@@ -267,7 +269,9 @@ const city =
       transparent: true,
       depthWrite: false,
     });
+    const leaves = lighting.coat(new T.MeshLambertMaterial(), "foliage");
     const shared = new Set([
+      leaves,
       walls,
       offices,
       roof,
@@ -361,28 +365,6 @@ const city =
               c.restore();
             }
           }
-        c.fillStyle = "#203d4c55";
-        for (const [h, pts] of homes) {
-          const dx = -h * 0.45,
-            dz = -h * 0.31;
-          c.beginPath();
-          for (let j = 0; j < pts.length; j++) {
-            const [x, z] = pts[j],
-              [u, v] = pts[(j + 1) % pts.length];
-            if ((u - x) * dz - (v - z) * dx > 0) continue;
-            c.moveTo(x, z);
-            c.lineTo(u, v);
-            c.lineTo(u + dx, v + dz);
-            c.lineTo(x + dx, z + dz);
-            c.closePath();
-          }
-          c.fill();
-          c.save();
-          c.translate(dx, dz);
-          path(pts);
-          c.fill();
-          c.restore();
-        }
         if (near) {
           let n = Math.abs(i * 109 + j * 257) + 91;
           const random = () => (n = (n * 16807) % 2147483647) / 2147483647;
@@ -418,7 +400,9 @@ const city =
         g.setAttribute("color", new T.Float32BufferAttribute(rgb, 3));
         g.setIndex(indices);
         g.computeVertexNormals();
-        parent.add(new T.Mesh(g, mat));
+        const mesh = new T.Mesh(g, mat);
+        mesh.castShadow = mesh.receiveShadow = true;
+        parent.add(mesh);
       }
       return { face, build };
     }
@@ -456,9 +440,10 @@ const city =
       const uv = g.attributes.uv;
       for (let n = 0; n < uv.count; n++)
         uv.setXY(n, uv.getX(n) * 6, g.attributes.position.getY(n) / 110);
-      const skin = tower.clone();
+      const skin = lighting.coat(tower.clone(), "tower");
       skin.color.setHex(round ? 0x7eb4c5 : 0x90aec6);
       const core = new T.Mesh(g, skin);
+      core.castShadow = core.receiveShadow = true;
       core.onBeforeRender = () =>
         (skin.emissiveIntensity = tower.emissiveIntensity);
       core.position.set(x, y, z);
@@ -490,7 +475,7 @@ const city =
           new T.LineBasicMaterial({
             color: round ? 0x83c1cf : 0xe7eef5,
             transparent: true,
-            opacity: round ? 0.55 : 1,
+            opacity: round ? 0.32 : 1,
           }),
         ),
       );
@@ -556,6 +541,7 @@ const city =
         gridGeo,
         new T.MeshLambertMaterial({ map, vertexColors: true }),
       );
+      lighting.waterSurface(terrain);
       group.add(terrain);
       const stone = batch(),
         glass = batch(),
@@ -700,7 +686,7 @@ const city =
         const ctx = map.image.getContext("2d");
         const pixels = ctx.getImageData(0, 0, 1024, 1024).data;
         function plant(x, z) {
-          if (x < 0 || x >= 2000 || z < 0 || z >= 2000 || trees.length >= 1800)
+          if (x < 0 || x >= 2000 || z < 0 || z >= 2000 || trees.length >= 2400)
             return;
           const a = 4 * (Math.floor(z * 0.512) * 1024 + Math.floor(x * 0.512));
           if (
@@ -726,7 +712,7 @@ const city =
             }
           }
         }
-        for (let k = 0; k < 420; k++) plant(random() * 2000, random() * 2000);
+        for (let k = 0; k < 780; k++) plant(random() * 2000, random() * 2000);
         for (const [, pts] of rows.G || []) {
           const path = new Path2D();
           for (const [x, z] of pts) path.lineTo(x, z);
@@ -740,7 +726,7 @@ const city =
           const c = ctx;
           for (
             let k = 0;
-            k < ((x1 - x0) * (z1 - z0)) / 560 && trees.length < 1250;
+            k < ((x1 - x0) * (z1 - z0)) / 560 && trees.length < 2100;
             k++
           ) {
             const x = x0 + random() * (x1 - x0),
@@ -757,17 +743,31 @@ const city =
           group.add(new T.Points(lights, streetLight));
         }
         if (trees.length) {
-          const vegetation = new T.InstancedMesh(
-            new T.IcosahedronGeometry(1, 0),
-            plain,
-            trees.length,
-          );
+          // An uneven crown breaks up the sunlit outline. Reuse the same
+          // geometry in the shadow pass and rotate each instance.
+          const crown = new T.IcosahedronGeometry(1, 1);
+          const v = crown.attributes.position;
+          for (let k = 0; k < v.count; k++) {
+            const p = new T.Vector3().fromBufferAttribute(v, k);
+            p.multiplyScalar(
+              0.94 + 0.18 * Math.sin(p.x * 72 + p.z * 31 + p.y * 59),
+            );
+            v.setXYZ(k, p.x, p.y, p.z);
+          }
+          crown.computeVertexNormals();
+          const vegetation = new T.InstancedMesh(crown, leaves, trees.length);
           trees.forEach(([x, z], k) => {
-            const w = 3.4 + random() * 3.7;
+            const w = 3.2 + random() * 4.6;
+            // Soft contact shade under the canopy, including cloudy weather.
+            ctx.fillStyle = "#1027214a";
+            ctx.beginPath();
+            ctx.arc(x, z, w * 1.18, 0, 2 * Math.PI);
+            ctx.fill();
             vegetation.setMatrixAt(
               k,
               new T.Matrix4()
-                .makeScale(w, w * 1.4, w)
+                .makeRotationY(k * 2.4)
+                .scale(new T.Vector3(w, w * (0.97 + 0.45 * random()), w * 0.87))
                 .setPosition(x, height(ox + x, oz + z) + w, z),
             );
             vegetation.setColorAt(
@@ -775,6 +775,7 @@ const city =
               new T.Color([0x3a8157, 0x397657, 0x689949, 0x4a904f][k % 4]),
             );
           });
+          vegetation.castShadow = vegetation.receiveShadow = true;
           group.add(vegetation);
         }
       }
@@ -835,6 +836,7 @@ const city =
         const { key, i, j, near } = pending.pop();
         drop(key);
         live.set(key, build(i, j, near));
+        if (near || !pending.length) renderer.shadowMap.needsUpdate = true;
         if (
           performance.now() - start > 7 &&
           (!pending.length || pending.at(-1).d > 3400)

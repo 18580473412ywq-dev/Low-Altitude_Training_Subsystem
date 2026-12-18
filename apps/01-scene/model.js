@@ -140,6 +140,7 @@ function rigEve(model) {
     if (m?.name.startsWith("Client_Livery")) paint.add(m);
   });
   for (const m of paint) {
+    lighting.coat(m, "paint");
     m.metalness = 0.24;
     m.roughness = 0.32;
     if (m.name.startsWith("Client_Livery_Wings")) m.color.setHex(0xe7eff7);
@@ -164,6 +165,7 @@ function rigEve(model) {
     lamp("Landing", -2.46, side * 0.39, 0.66, 0xfff9da),
   );
   const glass = model.getObjectByName("Object_40").material;
+  lighting.coat(glass, "canopy");
   glass.color.setHex(0x132c40);
   glass.roughness = 0.2;
   glass.envMapIntensity = 1.5;

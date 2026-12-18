@@ -12,39 +12,9 @@ onresize = () => {
 onresize();
 const sun = new T.DirectionalLight(0xfff1d5, 2),
   ambient = new T.HemisphereLight(0xe5f6ff, 0xdce0da, 1.6);
-sun.position.set(1000, 1150, 630);
 scene.add(sun, ambient);
-renderer.shadowMap.enabled = !urban;
-renderer.shadowMap.autoUpdate = false;
-renderer.shadowMap.needsUpdate = true;
-sun.castShadow = true;
-Object.assign(sun.shadow.camera, {
-  left: -1850,
-  right: 1850,
-  top: 1750,
-  bottom: -1750,
-  far: 4500,
-});
-sun.shadow.mapSize.set(2048, 2048);
-sun.shadow.bias = -0.0004;
 scene.fog = new T.FogExp2(0xd1e8ee, 0.0003);
-const sky = new T.Mesh(
-  new T.SphereGeometry(8500, 48, 32),
-  new T.ShaderMaterial({
-    side: T.BackSide,
-    uniforms: {
-      horizon: { value: scene.fog.color },
-      zenith: { value: new T.Color() },
-    },
-    vertexShader:
-      "varying float h;void main(){h=normalize(position).y;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}",
-    fragmentShader: `uniform vec3 horizon,zenith;varying float h;
-void main(){gl_FragColor=vec4(mix(horizon,zenith,pow(clamp(h*1.65,0.,1.),.55)),1.);
-#include <colorspace_fragment>
-}`,
-  }),
-);
-scene.add(sky);
+const lighting = createLighting();
 let seed = 87;
 function rand() {
   seed = (seed * 16807) % 2147483647;
@@ -309,6 +279,7 @@ const tower = new T.MeshLambertMaterial({
   emissiveMap: facade,
   emissive: 0xa0c9ef,
 });
+lighting.coat(tower, "tower");
 if (!urban) {
   function highrise(x, z, h, r) {
     const core = new T.Mesh(new T.CylinderGeometry(r * 0.72, r, h, 12), tower);
@@ -460,7 +431,10 @@ const water = new T.Mesh(
 );
 water.rotation.x = -Math.PI / 2;
 water.position.y = -3;
-if (!urban) scene.add(water);
+if (!urban) {
+  lighting.waterSurface(water);
+  scene.add(water);
+}
 // Layered ridges and a low island chain
 function ridge(x, z, width, depth, height) {
   const g = new T.PlaneGeometry(width, depth, 160, 32);
@@ -558,19 +532,7 @@ const precipitation = new T.Points(
 );
 scene.add(precipitation);
 function climate(type, vis, time) {
-  const day = T.MathUtils.clamp((6 - Math.abs(time - 12)) * 0.7 + 0.45, 0, 1);
-  const dusk = 1 - Math.abs(day * 2 - 1),
-    clear = type === "晴";
-  scene.fog.density = 1.55 / vis;
-  scene.fog.color
-    .set(0x142944)
-    .lerp(new T.Color(clear ? 0xd6eef9 : 0xc1ccd4), day)
-    .lerp(new T.Color(0xffae73), dusk * 0.85);
-  sky.material.uniforms.zenith.value
-    .set(0x02081e)
-    .lerp(new T.Color(clear ? 0x3387d2 : 0x687b90), day);
-  ambient.intensity = 0.24 + day * 1.42;
-  sun.intensity = 0.06 + day * (clear ? 2 : 0.52);
+  const day = lighting.setSky(type === "晴", vis, time);
   tower.emissiveIntensity = (1 - day) * 0.27;
   wall.emissiveIntensity = (1 - day) * 0.56;
   precipitation.visible = type === "雨" || type === "雪";
@@ -580,7 +542,7 @@ function climate(type, vis, time) {
 }
 function render(dt) {
   if (urban) city.update(pos);
-  sky.position.copy(camera.position);
+  lighting.prepare(dt);
   waterTex.offset.x += dt * 0.025;
   if (precipitation.visible) {
     precipitation.position.copy(camera.position);

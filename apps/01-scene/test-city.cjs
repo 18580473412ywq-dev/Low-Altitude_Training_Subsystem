@@ -27,10 +27,14 @@ const assert = require("node:assert/strict"),
     await p.goto(pathToFileURL(path.join(dir, "index.html")).href);
     const wait = (expr) => p.waitForFunction(expr, null, { timeout: 22000 });
     const press = (k) => p.keyboard.press(k);
-    const settled = () =>
-      wait(
+    const settled = async () => {
+      // The new tile queue is created by the first frame after a jump.
+      // The previous queue may already be empty when the change event returns.
+      await p.evaluate(() => new Promise(requestAnimationFrame));
+      await wait(
         "city.ready && !city.pending && aircraft.exterior.model?.name==='EveAir' && !renderer.getContext().isContextLost()",
       );
+    };
     const shot = async (name) => {
       await p.waitForTimeout(250);
       if (!process.argv[2])
@@ -48,10 +52,45 @@ const assert = require("node:assert/strict"),
       );
     };
     await settled();
+    await wait(
+      "sun.shadow.map && camera.layers.isEnabled(1) && lighting.direction.x < 0",
+    );
+    const initialLight = await p.evaluate(() => lighting.cabinDir.toArray());
+    await p.evaluate(() => (look = 0.67));
+    await wait("Math.abs(head.y)>.2");
+    assert.ok(
+      await p.evaluate(
+        (v) => lighting.cabinDir.distanceTo(new T.Vector3(...v)) < 1e-5,
+        initialLight,
+      ),
+    );
+    await press("c");
     await shot("pilot");
     await press("v");
     await wait("!inside && aircraft.group.visible");
     await shot("bay");
+    // Reproducible three-quarter view over the water, at normal flight scale.
+    await p.evaluate(() => {
+      pos.set(-5360, 242, 4290);
+      yaw = rad(74);
+      orbit = 2.28;
+      elevation = 0.36;
+      zoom = 0.91;
+    });
+    await settled();
+    await shot("sun");
+    await p.click("#open");
+    await p.fill("#time", "9");
+    await wait(
+      "lighting.direction.x > 0 && sun.position.x > sun.target.position.x",
+    );
+    await p.fill("#time", "17.75");
+    await p.click("#apply");
+    await shot("sunset");
+    await p.click("#reset");
+    await wait("inside && pos.x===-5030 && lighting.direction.x < 0");
+    await press("v");
+    await settled();
     await press("j");
     await wait("document.getElementById('cityMap').open");
     await shot("map");
@@ -62,11 +101,14 @@ const assert = require("node:assert/strict"),
     await p.click("#open");
     await p.fill("#time", "21");
     await p.click("#apply");
+    await wait("sun.intensity < .1 && wall.emissiveIntensity > .5");
     await shot("night");
     await p.click("#open");
+    await p.fill("#time", "14");
     await p.getByText("雨", { exact: true }).click();
-    await wait("precipitation.visible");
+    await wait("precipitation.visible && sun.intensity < .5");
     await p.click("#cancel");
+    await wait("!precipitation.visible && sun.intensity < .1");
     await p.click("#mapOpen");
     await p.locator("#overview").click({ position: { x: 384, y: 210 } });
     await wait(
@@ -89,6 +131,7 @@ const assert = require("node:assert/strict"),
               Math.floor(pos.x / 2000) + "," + Math.floor(pos.z / 2000),
             ),
         ),
+        k,
       );
       if (["ground", "luohu", "bayview"].includes(k)) await shot(k);
     }
