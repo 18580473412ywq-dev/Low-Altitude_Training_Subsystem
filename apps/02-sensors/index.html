@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="zh-CN">
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>传感器与环境感知 · 02</title>
+  <link rel="stylesheet" href="style.css" />
+  <body>
+    <header>
+      <svg
+        width="36"
+        height="36"
+        viewBox="0 0 36 36"
+        fill="none"
+        stroke="#54deff"
+        stroke-width="2"
+      >
+        <path d="M3 13V4H12M24 4H33V13M33 23V32H24M12 32H3V23" />
+        <circle cx="18" cy="18" r="9" />
+        <circle cx="18" cy="18" r="3" fill="#54deff" />
+      </svg>
+      <h1>传感器与环境感知</h1>
+      <small>02 / DEMO</small>
+      <label
+        >观测点
+        <select id="site"></select
+      ></label>
+      <label
+        >天气
+        <select id="sky">
+          <option>晴</option>
+          <option>雨</option>
+          <option>雪</option>
+          <option>雾</option>
+        </select></label
+      >
+      <label
+        >时刻
+        <select id="hour">
+          <option value="14">14:00</option>
+          <option value="9">09:00</option>
+          <option value="17.75">17:45</option>
+          <option value="21">21:00</option>
+        </select></label
+      >
+      <button id="reset">↺　复位</button>
+    </header>
+    <main>
+      <section id="left">
+        <b><i>A</i> 三维原画</b>
+      </section>
+      <section id="right">
+        <b><i>B</i> 模拟相机</b>
+      </section>
+      <span id="state">正在加载深圳地图…</span>
+    </main>
+    <article>
+      <div><strong>模拟离地高度</strong><output id="alt">—</output> m</div>
+      <label for="gain">亮度 <output></output
+        ><input id="gain" type="range" min="30" max="170" value="85"
+      /></label>
+      <label for="noise">噪声 <output></output><input id="noise" type="range" value="24"
+      /></label>
+      <label for="fog">雾强 <output></output><input id="fog" type="range" value="18"
+      /></label>
+      <button id="clear">清除效果</button>
+    </article>
+    <footer>
+      拖动画面环绕 · 滚轮缩放　｜　仅 B
+      应用图像效果，雾为均匀叠色，高度按地形估算，均未经标定。
+      <a href="../01-scene/ASSETS.md" target="_blank"
+        >© OpenStreetMap contributors · ODbL / Mapzen / EveAir · CC BY
+        4.0（旋翼拆分）</a
+      >
+    </footer>
+    <script src="../01-scene/vendor/three.min.js"></script>
+    <script src="../01-scene/vendor/GLTFLoader.js"></script>
+    <script src="../01-scene/assets/eve.js"></script>
+    <script src="../01-scene/lighting.js"></script>
+    <script src="../01-scene/world.js"></script>
+    <script src="../01-scene/city.js"></script>
+    <script src="../01-scene/model.js"></script>
+    <script src="../01-scene/aircraft.js"></script>
+    <script src="sensor.js"></script>
+  </body>
+</html>

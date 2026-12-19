@@ -174,46 +174,49 @@ const city =
         jump("point");
       };
     }
+    async function load(src = "assets/shenzhen.js") {
+      const script = document.createElement("script");
+      script.src = src;
+      await new Promise((resolve, reject) => {
+        script.onload = resolve;
+        script.onerror = reject;
+        document.head.append(script);
+      });
+      const raw = atob(window.shenzhenData);
+      delete window.shenzhenData;
+      const compressed = new Uint8Array(raw.length);
+      for (let i = 0; i < raw.length; i++) compressed[i] = raw.charCodeAt(i);
+      const buffer = await new Response(
+        new Blob([compressed])
+          .stream()
+          .pipeThrough(new DecompressionStream("gzip")),
+      ).arrayBuffer();
+      grid = new Uint16Array(buffer, 0, 1661 * 701);
+      bytes = new DataView(buffer);
+      let p = grid.byteLength;
+      const len = bytes.getUint32(p, true);
+      p += 4;
+      const url = URL.createObjectURL(
+        new Blob([new Uint8Array(buffer, p, len)], { type: "image/png" }),
+      );
+      p += len;
+      navImage.src = url;
+      await navImage.decode();
+      URL.revokeObjectURL(url);
+      while (p < buffer.byteLength) {
+        const i = bytes.getInt8(p),
+          j = bytes.getInt8(p + 1),
+          length = bytes.getUint32(p + 2, true);
+        p += 6;
+        blocks.set(i + "," + j, [p, p + length]);
+        p += length;
+      }
+      ready = true;
+    }
     async function start() {
       try {
-        const script = document.createElement("script");
-        script.src = "assets/shenzhen.js";
-        await new Promise((resolve, reject) => {
-          script.onload = resolve;
-          script.onerror = reject;
-          document.head.append(script);
-        });
-        const raw = atob(window.shenzhenData);
-        delete window.shenzhenData;
-        const compressed = new Uint8Array(raw.length);
-        for (let i = 0; i < raw.length; i++) compressed[i] = raw.charCodeAt(i);
-        const buffer = await new Response(
-          new Blob([compressed])
-            .stream()
-            .pipeThrough(new DecompressionStream("gzip")),
-        ).arrayBuffer();
-        grid = new Uint16Array(buffer, 0, 1661 * 701);
-        bytes = new DataView(buffer);
-        let p = grid.byteLength;
-        const len = bytes.getUint32(p, true);
-        p += 4;
-        const url = URL.createObjectURL(
-          new Blob([new Uint8Array(buffer, p, len)], { type: "image/png" }),
-        );
-        p += len;
-        navImage.src = url;
-        await navImage.decode();
-        URL.revokeObjectURL(url);
-        while (p < buffer.byteLength) {
-          const i = bytes.getInt8(p),
-            j = bytes.getInt8(p + 1),
-            length = bytes.getUint32(p + 2, true);
-          p += 6;
-          blocks.set(i + "," + j, [p, p + length]);
-          p += length;
-        }
+        await load();
         spawn();
-        ready = true;
         update(pos, true);
         $("mapTools").hidden = false;
         $("cityLoad").hidden = true;
@@ -845,6 +848,7 @@ const city =
       }
     }
     return {
+      load,
       setup,
       start,
       update,

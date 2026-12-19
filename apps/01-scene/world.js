@@ -4,11 +4,12 @@ const T = THREE,
   camera = new T.PerspectiveCamera(60, 1, 0.6, 11000);
 const renderer = new T.WebGLRenderer({ antialias: true });
 document.body.append(renderer.domElement);
-onresize = () => {
-  camera.aspect = innerWidth / innerHeight;
+function resizeScene(width, height) {
+  camera.aspect = width / height;
   camera.updateProjectionMatrix();
-  renderer.setSize(innerWidth, innerHeight);
-};
+  renderer.setSize(width, height);
+}
+onresize = () => resizeScene(innerWidth, innerHeight);
 onresize();
 const sun = new T.DirectionalLight(0xfff1d5, 2),
   ambient = new T.HemisphereLight(0xe5f6ff, 0xdce0da, 1.6);

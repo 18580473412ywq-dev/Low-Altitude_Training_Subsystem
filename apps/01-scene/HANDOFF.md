@@ -93,3 +93,9 @@ Windows 离线运行，Three.js 本地打包，原创简易三维滨海地图。
 - 本机离线 Edge 运行 node test-city.cjs，检查阴影贴图、转头光源方向不变、早晚换向、夜间灯光和取消雨天预览。初次切区断言早于新一帧建立加载队列，补充等待新帧后，14 个预设、落点自选、跨区巡航、边界、返航、降落及切图通过。node test.cjs 通过原海湾飞行流程，node test-tour.cjs 通过 11217 个座舱遮挡采样及三档速度与航线检查。
 - 用 Compress-Archive 重打根目录 dist/01-scene-demo.zip，Expand-Archive 解压至 node_modules/light-check。包内 44 个文件与本地逐一比对 SHA-256 一致。node test-city.cjs node_modules/light-check、node test-model.cjs node_modules/light-check、node test-limits.cjs node_modules/light-check 均通过。
 - 太阳轨迹和亮度按参考图调整，未按真实日照标定。倒影使用海平面近似和降采样，未包含机身，高处水面、贴岸时可能有偏差。阴影集中于周边，未测低端设备帧率。尚未收到本轮反馈，下一步请评审默认暖光强度、舱内可读性与巡航流畅度，继续停留在 Demo 阶段。
+
+### 2026-12-19 · 共用深圳场景接口，Demo 待评审
+
+- 按用户要求支持 02 独立离线复用，city.load(src) 分离地图读取与 01 界面初始化，world.js 提供 resizeScene(width, height)。保留 01 原路径、默认全屏及飞行入口。双击 启动场景.cmd。
+- 以 2dd3cc1 的临时副本运行 node test-city.cjs 通过。修改后将 01 目录的 *.js、*.cjs、index.html、canopy.svg、vendor 和 assets 复制至 node_modules/sensor-regression，新建 review，在该副本依次执行 node test.cjs、node test-tour.cjs、node test-model.cjs、node test-limits.cjs、node test-city.cjs。离线 Edge 均退出 0，海湾流程、11217 个座舱采样、三档速度、Eve 与 GLB、操纵限制和深圳 14 个预设、返航、降落及切换均通过。02 目录 node test-sensors.cjs 通过。未覆盖低配性能。
+- 未收到本轮评审反馈。下一步等待两个入口的评审意见，继续保留 Demo。
