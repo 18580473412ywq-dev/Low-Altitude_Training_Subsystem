@@ -1,22 +1,54 @@
-const el = (id) => document.getElementById(id);
+const el = (id) => document.getElementById(id),
+  $ = el;
+// Adapter for the shared 01 instruments in a stationary hover.
 const pos = new T.Vector3(),
-  velocity = new T.Vector3();
-function notice(text) {
-  el("state").textContent = text;
-}
+  bank = 0,
+  nose = 0,
+  limit = 1500,
+  axis = () => 0;
+mode = "H";
+power = motors = navLights = true;
 const aircraft = buildAircraft();
+const instruments = buildDisplays(el("displays"));
+function drawDisplays(...args) {
+  const changed = instruments(...args);
+  if (changed) displayTexture.needsUpdate = true;
+  return changed;
+}
+const cabin = buildCabin();
 const view = document.querySelector("main");
-el("left").append(renderer.domElement);
+view.prepend(renderer.domElement);
+renderer.domElement.style.width = renderer.domElement.style.height = "100%";
+const site = el("site"),
+  sky = el("sky"),
+  hour = el("hour"),
+  glass = el("glass"),
+  perspective = el("perspective");
+for (const key of ["air", "futian", "luohu", "park", "bayview"])
+  site.add(new Option(city.starts[key][4], key));
 
-// Sample the completed frame directly, before the browser discards its back buffer.
-const sensor = new T.WebGLRenderer();
-el("right").append(sensor.domElement);
-const source = new T.CanvasTexture(renderer.domElement);
-source.generateMipmaps = false;
-source.minFilter = T.NearestFilter;
-source.magFilter = T.NearestFilter;
+// Draw the outdoor world once, then composite the same transparent cockpit
+// over both views. The optics shader can only affect rays through a window.
+const cabinTarget = new T.WebGLRenderTarget(1, 1, { samples: 4 });
+const displayTexture = new T.CanvasTexture(el("displays"));
 const uniforms = {
-  frame: { value: source },
+  frame: { value: null },
+  cabinLayer: { value: cabinTarget.texture },
+  panel: { value: displayTexture },
+  coefficients: { value: tables.blue },
+  toCabin: { value: new T.Matrix3() },
+  front: { value: front },
+  side: { value: side },
+  frontDistance: { value: frontDistance },
+  divider: { value: divider },
+  sunEye: { value: new T.Vector3() },
+  sunTint: { value: sun.color },
+  halfFov: { value: new T.Vector2() },
+  exposure: { value: 0 },
+  glare: { value: 0 },
+  simulate: { value: false },
+  inCabin: { value: true },
+  glazed: { value: true },
   gain: { value: 1 },
   noise: { value: 0 },
   fog: { value: 0 },
@@ -26,102 +58,208 @@ const quad = new T.Mesh(
   new T.PlaneGeometry(2, 2),
   new T.ShaderMaterial({
     uniforms,
+    depthTest: false,
+    depthWrite: false,
     vertexShader: `varying vec2 st;
  void main(){st=uv;gl_Position=vec4(position.xy,0.,1.);}`,
-    fragmentShader: `varying vec2 st;
- uniform sampler2D frame;
- uniform float gain,noise,fog,tick;
- void main(){
-   vec3 color=texture2D(frame,st).rgb*gain;
-   color=mix(color,vec3(.84,.9,.95),fog);
-   vec3 p=fract(vec3(gl_FragCoord.xy,tick)*.1031);
-   p+=dot(p,p.yzx+33.33);
-   float grain=fract((p.x+p.y)*p.z)-.5;
-   gl_FragColor=vec4(color+grain*noise*.65,1.);
- }`,
+    fragmentShader: opticsShader,
   }),
 );
 const screenCamera = new T.OrthographicCamera(-1, 1, 1, -1, 0, 2);
 screenCamera.position.z = 1;
+let w, h, stacked;
 onresize = () => {
-  const { clientWidth: w, clientHeight: h } = el("left");
-  resizeScene(w, h);
-  sensor.setSize(w, h);
+  stacked = matchMedia("(max-width:760px)").matches;
+  w = Math.max(1, Math.floor(view.clientWidth / (stacked ? 1 : 2)));
+  h = Math.max(1, Math.floor(view.clientHeight / (stacked ? 2 : 1)));
+  camera.aspect = w / h;
+  camera.updateProjectionMatrix();
+  renderer.setSize(stacked ? w : w * 2, stacked ? h * 2 : h, false);
+  cabinTarget.setSize(w, h);
+  uniforms.frame.value?.dispose();
+  uniforms.frame.value = new T.FramebufferTexture(w, h);
 };
-new ResizeObserver(onresize).observe(el("left"));
+new ResizeObserver(onresize).observe(view);
 onresize();
 
-const site = el("site"),
-  sky = el("sky"),
-  hour = el("hour");
-for (const key of ["air", "futian", "luohu", "park", "bayview"])
-  site.add(new Option(city.starts[key][4], key));
-let yaw, orbit, tilt, zoom;
-function locate() {
-  const [x, y, z, degrees] = city.starts[site.value];
-  pos.set(x, y, z);
-  yaw = T.MathUtils.degToRad(degrees);
+let yaw, orbit, tilt, zoom, pitch;
+function center() {
   orbit = -0.32;
   tilt = 0.36;
   zoom = 1;
+  look = 0;
+  pitch = -0.19;
+}
+function heading(angle) {
+  yaw = angle;
+  el("bearing").textContent =
+    String((Math.round(T.MathUtils.radToDeg(yaw)) + 360) % 360).padStart(
+      3,
+      "0",
+    ) + "°";
+  center();
+}
+function locate() {
+  const [x, y, z, degrees] = city.starts[site.value];
+  pos.set(x, y, z);
+  heading(rad(degrees));
   el("alt").value = (y - city.height(x, z)).toFixed(1);
 }
 function conditions() {
-  climate(
-    sky.value,
-    { 晴: 6000, 雨: 2400, 雪: 1800, 雾: 900 }[sky.value],
-    +hour.value,
-  );
+  const vis = { 晴: 6000, 雨: 2400, 雪: 1800, 雾: 900 }[sky.value];
+  climate(sky.value, vis, +hour.value);
+  el("conditions").textContent =
+    sky.value + "  " + hour.selectedOptions[0].text + "  " + vis + " m";
+  uniforms.exposure.value = Math.max(0, (sun.intensity - 0.035) / 3.65);
+  el("elevation").value =
+    uniforms.exposure.value > 0
+      ? T.MathUtils.radToDeg(Math.asin(lighting.direction.y)).toFixed(1) + "°"
+      : "夜间";
+  el("face").disabled = uniforms.exposure.value === 0;
 }
+el("face").onclick = () =>
+  heading(Math.atan2(lighting.direction.x, -lighting.direction.z));
 site.onchange = locate;
 sky.onchange = hour.onchange = conditions;
-const sliders = [...document.querySelectorAll("input")];
+function changeView() {
+  const pilot = perspective.value === "pilot";
+  uniforms.inCabin.value = pilot;
+  el("optics").hidden = !pilot;
+  el("hint").textContent = pilot
+    ? "拖动转头 · 双击回正 ｜ 视线中心按绿光估算，材料、眩光与高度均未标定。"
+    : "拖动环绕 · 滚轮缩放 ｜ 舱外不应用舱窗模型。";
+  camera.fov = pilot ? 66 : 60;
+  camera.updateProjectionMatrix();
+  center();
+}
+perspective.onchange = changeView;
+const sliders = [...document.querySelectorAll('input[type="range"]')];
 function effects() {
+  uniforms.glazed.value = glass.value !== "off";
+  uniforms.coefficients.value = tables[glass.value] || tables.clear;
+  el("glare").disabled = !uniforms.glazed.value;
   for (const input of sliders) {
     uniforms[input.id].value = input.valueAsNumber / 100;
     input.previousElementSibling.value = input.value + "%";
   }
 }
+glass.onchange = effects;
 for (const input of sliders) input.oninput = effects;
 el("clear").onclick = () => {
   for (const input of sliders) input.value = input.id === "gain" ? 100 : 0;
+  glass.value = "off";
   effects();
 };
 function reset() {
-  site.selectedIndex = sky.selectedIndex = hour.selectedIndex = 0;
+  site.selectedIndex =
+    sky.selectedIndex =
+    hour.selectedIndex =
+    glass.selectedIndex =
+    perspective.selectedIndex =
+      0;
   for (const input of sliders) input.value = input.defaultValue;
   locate();
   conditions();
+  changeView();
   effects();
 }
 el("reset").onclick = reset;
+view.ondblclick = center;
 view.onpointerdown = (e) => view.setPointerCapture(e.pointerId);
 view.onpointermove = (e) => {
   if (!view.hasPointerCapture(e.pointerId)) return;
-  orbit -= e.movementX * 0.006;
-  tilt = T.MathUtils.clamp(tilt + e.movementY * 0.004, 0.04, 1.25);
+  if (uniforms.inCabin.value) {
+    look = clamp(look + e.movementX * 0.003, -rad(65), rad(65));
+    pitch = clamp(pitch - e.movementY * 0.002, -rad(34), rad(18));
+  } else {
+    orbit -= e.movementX * 0.006;
+    tilt = clamp(tilt + e.movementY * 0.004, 0.04, 1.25);
+  }
 };
 view.onwheel = (e) => {
+  if (uniforms.inCabin.value) return;
   e.preventDefault();
-  zoom = T.MathUtils.clamp(zoom * Math.exp(e.deltaY * 0.001), 0.75, 2);
+  zoom = clamp(zoom * Math.exp(e.deltaY * 0.001), 0.75, 2);
 };
+const rotation = new T.Matrix4(),
+  centerRay = new T.Vector3(),
+  inverseEye = new T.Quaternion();
+let readoutKey;
+function updateOptics() {
+  uniforms.toCabin.value.setFromMatrix4(
+    rotation.makeRotationFromQuaternion(head),
+  );
+  uniforms.sunEye.value
+    .copy(lighting.direction)
+    .applyQuaternion(inverseEye.copy(camera.quaternion).invert());
+  const slope = Math.tan(rad(camera.fov / 2));
+  uniforms.halfFov.value.set(camera.aspect * slope, slope);
+  const c = clamp(
+    incidence(centerRay.set(0, 0, -1).applyQuaternion(head)),
+    0,
+    1,
+  );
+  const key = glass.value + "/" + c;
+  if (key === readoutKey) return;
+  readoutKey = key;
+  const response = panes[glass.value] && slab(c, panes[glass.value]);
+  el("incidence").value = T.MathUtils.radToDeg(Math.acos(c)).toFixed(1) + "°";
+  el("reflectance").value = response
+    ? (response.reflect[1] * 100).toFixed(1) + "%"
+    : "—";
+  el("transmission").value = response
+    ? (response.transmit[1] * 100).toFixed(1) + "%"
+    : "—";
+}
+const originPixel = new T.Vector2();
 let last = 0;
 function animate(now) {
   const dt = Math.min(0.1, (now - last) / 1000);
   last = now;
-  aircraft.update(pos, yaw, 0, 0, dt, true, 1, true, false);
-  camera.position
-    .setFromSphericalCoords(
-      zoom * Math.max(16, 25 / camera.aspect),
-      Math.PI / 2 - tilt,
-      orbit - yaw,
-    )
-    .add(pos);
-  camera.rotation.set(-tilt + 0.13, orbit - yaw, 0, "YXZ");
+  const pilot = uniforms.inCabin.value;
+  aircraft.update(pos, yaw, 0, 0, dt, !pilot, 1, true, false);
+  if (pilot) {
+    head.setFromEuler(new T.Euler(pitch, -look, 0, "YXZ"));
+    camera.rotation.set(0, -yaw, 0, "YXZ");
+    camera.position
+      .set(0, 0.52, -1.5)
+      .applyQuaternion(camera.quaternion)
+      .add(pos);
+    camera.quaternion.multiply(head);
+    updateOptics();
+  } else {
+    camera.position
+      .setFromSphericalCoords(
+        zoom * Math.max(16, 25 / camera.aspect),
+        Math.PI / 2 - tilt,
+        orbit - yaw,
+      )
+      .add(pos);
+    camera.rotation.set(-tilt + 0.13, orbit - yaw, 0, "YXZ");
+  }
+  renderer.setViewport(0, 0, w, h);
   render(dt);
-  source.needsUpdate = true;
+  renderer.copyFramebufferToTexture(originPixel, uniforms.frame.value);
+  if (pilot) {
+    renderer.setRenderTarget(cabinTarget);
+    renderer.setClearColor(0, 0);
+    renderer.clear();
+    cabin.renderCabin(head, activeSwitches(), null, true);
+    renderer.setRenderTarget(null);
+  }
   uniforms.tick.value = (uniforms.tick.value + 1) % 4096;
-  sensor.render(quad, screenCamera);
+  renderer.autoClear = false;
+  for (const right of [false, true]) {
+    uniforms.simulate.value = right;
+    renderer.setViewport(
+      !stacked && right ? w : 0,
+      stacked && !right ? h : 0,
+      w,
+      h,
+    );
+    renderer.render(quad, screenCamera);
+  }
+  renderer.autoClear = true;
   el("state").hidden = !!aircraft.exterior.eve;
   requestAnimationFrame(animate);
 }

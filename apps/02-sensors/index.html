@@ -19,7 +19,11 @@
         <circle cx="18" cy="18" r="3" fill="#54deff" />
       </svg>
       <h1>传感器与环境感知</h1>
-      <small>02 / DEMO</small>
+      <small>02 / DEMO</small
+      ><select id="perspective" aria-label="视角">
+        <option value="pilot">第一人称</option>
+        <option value="chase">舱外跟随</option>
+      </select>
       <label
         >观测点
         <select id="site"></select
@@ -36,7 +40,9 @@
       <label
         >时刻
         <select id="hour">
+          <option value="16.5">16:30</option>
           <option value="14">14:00</option>
+          <option value="12">12:00</option>
           <option value="9">09:00</option>
           <option value="17.75">17:45</option>
           <option value="21">21:00</option>
@@ -46,28 +52,52 @@
     </header>
     <main>
       <section id="left">
-        <b><i>A</i> 三维原画</b>
+        <b><i>A</i> 原始视野</b>
       </section>
       <section id="right">
-        <b><i>B</i> 模拟相机</b>
+        <b><i>B</i> 传感器模拟</b>
       </section>
-      <span id="state">正在加载深圳地图…</span>
+      <span id="state"><span id="notice">正在加载深圳地图…</span></span>
     </main>
+    <nav id="optics">
+      <label
+        >舱窗
+        <select id="glass">
+          <option value="blue">蓝色玻璃</option>
+          <option value="clear">透明玻璃</option>
+          <option value="off">无玻璃效果</option>
+        </select></label
+      >
+      <label for="glare"
+        >眩光 <output></output><input id="glare" type="range" value="65"
+      /></label>
+      <button title="将机头水平转向太阳方位，保持悬停" id="face">
+        迎向阳光
+      </button>
+      <div>太阳高度 <output id="elevation"></output></div>
+      <div>视线入射角 <output id="incidence"></output></div>
+      <div>反射率 <output id="reflectance"></output></div>
+      <div>透射率 <output id="transmission"></output></div>
+    </nav>
     <article>
       <div><strong>模拟离地高度</strong><output id="alt">—</output> m</div>
-      <label for="gain">亮度 <output></output
-        ><input id="gain" type="range" min="30" max="170" value="85"
+      <label for="gain"
+        >亮度 <output></output
+        ><input id="gain" type="range" min="30" max="170" value="100"
       /></label>
-      <label for="noise">噪声 <output></output><input id="noise" type="range" value="24"
+      <label for="noise"
+        >噪声 <output></output><input id="noise" type="range" value="0"
       /></label>
-      <label for="fog">雾强 <output></output><input id="fog" type="range" value="18"
+      <label for="fog"
+        >雾强 <output></output><input id="fog" type="range" value="0"
       /></label>
       <button id="clear">清除效果</button>
     </article>
     <footer>
-      拖动画面环绕 · 滚轮缩放　｜　仅 B
-      应用图像效果，雾为均匀叠色，高度按地形估算，均未经标定。
-      <a href="../01-scene/ASSETS.md" target="_blank"
+      <span id="hint"
+        >拖动转头 · 双击回正 ｜
+        光学值按视线中心绿光估算，材料、眩光与高度均未标定。</span
+      ><a href="../01-scene/ASSETS.md" target="_blank"
         >© OpenStreetMap contributors · ODbL / Mapzen / EveAir · CC BY
         4.0（旋翼拆分）</a
       >
@@ -80,6 +110,14 @@
     <script src="../01-scene/city.js"></script>
     <script src="../01-scene/model.js"></script>
     <script src="../01-scene/aircraft.js"></script>
+    <div hidden>
+      <canvas id="displays" width="1440" height="415"></canvas
+      ><span id="bearing"></span><span id="conditions"></span>
+    </div>
+    <script src="../01-scene/cockpit.js"></script>
+    <script src="../01-scene/pilot.js"></script>
+    <script src="../01-scene/controls.js"></script>
+    <script src="optics.js"></script>
     <script src="sensor.js"></script>
   </body>
 </html>
