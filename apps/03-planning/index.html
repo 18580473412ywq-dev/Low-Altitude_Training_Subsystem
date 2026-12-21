@@ -1,0 +1,239 @@
+<!doctype html>
+<html lang="zh">
+  <meta charset="utf-8" /><title>深圳湾 · 协同巡检</title>
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+    body {
+      margin: 0;
+      background: #091726;
+      color: #e3efff;
+      font: 14px "Microsoft Yahei";
+      display: grid;
+      grid-template: 62px minmax(0, 1fr) 70px / 238px 1fr 232px;
+      height: 100vh;
+    }
+    header,
+    footer,
+    .row {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+    }
+    header,
+    footer {
+      grid-column: 1/-1;
+      padding: 0 20px;
+      background: #102339;
+      border: 1px solid #29435b;
+    }
+    strong {
+      font-size: 20px;
+      letter-spacing: 2px;
+    }
+    b,
+    output {
+      color: #62e6ff;
+    }
+    small,
+    label {
+      color: #9eb6cc;
+    }
+    aside {
+      padding: 16px;
+      overflow: auto;
+    }
+    aside:first-of-type {
+      display: flex;
+      flex-direction: column;
+    }
+    h3 {
+      font-size: 15px;
+      margin: 6px 0 14px;
+    }
+    hr {
+      border: 0;
+      border-top: 1px solid #29435b;
+      margin: 18px 0;
+    }
+    button,
+    input,
+    select {
+      font: inherit;
+      color: inherit;
+      background: #19324b;
+      border: 1px solid #34536d;
+      border-radius: 5px;
+      padding: 8px;
+      cursor: pointer;
+    }
+    button:hover,
+    .active {
+      background: #214b71;
+      border-color: #58caff;
+    }
+    button:disabled,
+    input:disabled,
+    select:disabled {
+      opacity: 0.46;
+      cursor: default;
+    }
+    .primary {
+      background: #137be3;
+      border-color: #359eff;
+      color: white;
+    }
+    button {
+      white-space: nowrap;
+    }
+    aside button,
+    input,
+    select {
+      width: 100%;
+    }
+    #list {
+      overflow: auto;
+      min-height: 90px;
+    }
+    #list button,
+    #fleet button {
+      text-align: left;
+      margin-bottom: 4px;
+      font-size: 13px;
+      padding: 7px;
+      border-left: 4px solid var(--c);
+    }
+    span {
+      float: right;
+    }
+    main {
+      position: relative;
+      overflow: hidden;
+      background: #183450;
+    }
+    canvas,
+    svg,
+    #tags {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+    }
+    svg {
+      width: 100%;
+      height: 100%;
+    }
+    #tags button {
+      position: absolute;
+      pointer-events: auto;
+      transform: translate(-50%, -50%);
+      font: bold 12px monospace;
+      padding: 4px;
+      background: #081827;
+      border: 2px solid currentColor;
+      border-radius: 20px;
+    }
+    #tags .unit {
+      border-radius: 4px;
+      transform: translate(-50%, 10px);
+    }
+    #tags .active {
+      box-shadow: 0 0 0 3px white;
+    }
+    nav,
+    article {
+      position: absolute;
+      padding: 8px;
+      background: #091726df;
+      border-radius: 6px;
+      left: 14px;
+      top: 14px;
+    }
+    article {
+      top: auto;
+      bottom: 12px;
+      font-size: 12px;
+    }
+    label {
+      display: block;
+      margin: 12px 0 5px;
+    }
+    progress {
+      width: 100%;
+      accent-color: #38dfcc;
+    }
+    footer button {
+      min-width: 92px;
+    }
+    output {
+      font: bold 23px monospace;
+    }
+    i {
+      flex: 1;
+    }
+    #detail {
+      line-height: 1.8;
+    }
+    #detail button {
+      margin-top: 15px;
+      color: #ffaaaa;
+    }
+    #fleet {
+      flex-shrink: 0;
+    }
+  </style>
+  <header>
+    <b>◈　SZ / 03</b>　<strong>任务规划与协同控制</strong><small>V0.1</small
+    ><i></i>深圳湾　☀ 晴　14:00　<b>● 离线模拟</b
+    ><button id="preset">恢复深圳湾预设</button>
+  </header>
+  <aside>
+    <h3>机队 <b id="count"></b></h3>
+    <div id="fleet"></div>
+    <div class="row">
+      <button id="add">＋ 四旋翼</button><button id="remove">减一架</button>
+    </div>
+    <hr />
+    <h3>巡检任务 <b id="total"></b></h3>
+    <div id="list"></div>
+  </aside>
+  <main>
+    <svg></svg>
+    <div id="tags"></div>
+    <nav class="row">
+      <button id="home">⌖ 全局</button><button id="plus">＋</button
+      ><button id="minus">－</button>　↑ N
+    </nav>
+    <article>
+      单击新增航点　·　拖动平移　·　滚轮缩放　|　© OpenStreetMap contributors
+    </article>
+  </main>
+  <aside>
+    <h3>巡检进度 <span id="pct"></span></h3>
+    <progress id="bar" max="1"></progress>
+    <p id="summary"></p>
+    <button id="auto" class="primary">自动分配任务</button>
+    <p>
+      <small>保留手动归属，其余按航点顺序轮流分配。重置后可重新编辑。</small>
+    </p>
+    <hr />
+    <div id="detail"></div>
+  </aside>
+  <footer>
+    <b id="state">地图加载中</b>　<output id="clock">00:00</output
+    ><small>模拟时间 · 4×</small><i></i
+    ><button id="start" class="primary" disabled>▶ 开始</button
+    ><button id="pause" disabled>Ⅱ 暂停</button
+    ><button id="reset">↺ 重置</button><i></i
+    ><small>示意机模放大显示 · 无避障</small>
+  </footer>
+  <script src="../01-scene/vendor/three.min.js"></script>
+  <script src="../01-scene/vendor/GLTFLoader.js"></script>
+  <script src="../01-scene/assets/eve.js"></script>
+  <script src="../01-scene/lighting.js"></script>
+  <script src="../01-scene/world.js"></script>
+  <script src="../01-scene/city.js"></script>
+  <script src="../01-scene/model.js"></script>
+  <script src="../01-scene/aircraft.js"></script>
+  <script src="plan.js"></script>
+</html>
