@@ -30,3 +30,10 @@
 - 本目录 node test.cjs 使用 01 的 playwright-core 和离线 Edge 通过，1440×810 加载 Eve，增删点、编辑海拔、保留手动分配、十机全局位置、移除 F10 清除引用、归属无重漏、暂停 450 ms 位置一致、继续完成 15 点及复位通过。直接测试 HTML，未测试默认浏览器关联。
 - 01-scene/node_modules/plancheck 临时副本下分别在 01-scene 运行 node test.cjs、node test-tour.cjs、node test-model.cjs、node test-limits.cjs、node test-city.cjs，在 02-sensors 运行 node test-sensors.cjs，全部退出 0。仅副本的 02 测试改用上级 node_modules 解析 playwright-core。
 - 模拟采用固定晴天、放大机模、50 m/s 匀速直线与 4 倍时间，航点按序轮分，减机移除末架。地图点击按海拔 230 m 平面，编辑范围以深圳湾起点为中心东、北各 ±2 km，无避障、间隔保障或真实动力学，低配性能未测。待确认视角、编辑体验和分配规则，下一步等待评审，未进入 V0.2。
+
+### 2026-12-26 · V0.1 待评审，跨设备试跑交接
+
+- 在远端主分支基线 `f7c81f1` 上建立 `work/03-planning`。新增 [开工指令](START-HERE.md)，列出公开仓库的完整克隆、Windows 演示、依赖安装和反馈格式。
+- 启动入口为 `apps/03-planning/启动规划.cmd`，也可用 Edge 打开同目录的 `index.html`。本次实测通过 Edge 直接加载 HTML，双击启动入口留给接手设备验证。
+- 在基线的独立检出中，从仓库根目录运行 `npm install --prefix apps/01-scene --no-save --no-package-lock playwright-core@1.56.1`，然后在 `apps/03-planning` 运行 `node test.cjs`。实测输出 `[ true, 5, true ]` 和 `PASS`。
+- 用户要求先由对方跑通现有 V0.1 并反馈问题。对方设备结果和评审反馈待收集。下一步按开工指令验证，再据反馈确定改动。
