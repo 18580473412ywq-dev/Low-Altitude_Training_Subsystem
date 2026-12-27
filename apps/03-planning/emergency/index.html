@@ -64,8 +64,16 @@
         <h1 id="introTitle">城市应急派遣</h1>
         <span id="duration">深圳湾　·　训练约 3～5 分钟</span>
       </div>
+      <div id="exercises" role="group" aria-label="选择练习">
+        <button data-exercise="standard" aria-pressed="true">
+          01　基础派遣
+        </button>
+        <button data-exercise="endurance" aria-pressed="false">
+          02　续航约束
+        </button>
+      </div>
       <div class="objective">
-        <h2>你是无人机调度员</h2>
+        <h2 id="role">你是无人机调度员</h2>
         <p>
           派一架无人机侦察深圳湾火情，最晚于
           <strong id="goal">06:00</strong> 回传第一张热成像图。
@@ -76,9 +84,9 @@
           <h2>派遣条件</h2>
           <dl>
             <dt>载荷</dt>
-            <dd>须配备热成像相机，仅有可见光相机的飞机到场也无法交图。</dd>
+            <dd id="payloadRule"></dd>
             <dt>续航</dt>
-            <dd>剩余续航须覆盖去程和返航。</dd>
+            <dd id="rangeRule"></dd>
             <dt>回传时限</dt>
             <dd>首帧以收到第一张图的时刻为准，恰好截止时收到也达标。</dd>
             <dt>巡检影响</dt>
@@ -108,11 +116,12 @@
     </dialog>
     <dialog class="pane" id="review">
       <div class="bar">
-        <h2>派遣复盘</h2>
+        <h2 id="reviewTitle">派遣复盘</h2>
         <button data-close>查看地图</button>
       </div>
       <h1 id="result"></h1>
       <p id="impact"></p>
+      <p id="fuel" hidden></p>
       <h3>决策记录</h3>
       <ol id="events"></ol>
       <div class="bottom">
@@ -131,36 +140,18 @@
             <th>机号</th>
             <th>初始距离</th>
             <th>应急速度</th>
+            <th>载荷</th>
             <th>初始续航</th>
           </tr>
         </thead>
-        <tbody>
-          <tr>
-            <td>A</td>
-            <td>400 m</td>
-            <td>3.33 m/s</td>
-            <td>08:00</td>
-          </tr>
-          <tr>
-            <td>B</td>
-            <td>900 m</td>
-            <td>5 m/s</td>
-            <td>12:00</td>
-          </tr>
-          <tr>
-            <td>C</td>
-            <td>1020 m</td>
-            <td>3.4 m/s</td>
-            <td>16:00</td>
-          </tr>
-        </tbody>
+        <tbody id="parameters"></tbody>
       </table>
       <p>
         B 巡检速度 2.5 m/s，改派后按任务设定预计巡检延误 3
         分钟。返航按火点到各自起降点计算，B 以巡检起点为返航点。
       </p>
       <p>
-        飞行一秒消耗一秒续航，待命不耗电。时刻以分秒显示。未考虑避障、风场、能耗变化、设备预热及传输延迟。首帧用回传事件表示。
+        飞行一秒消耗一秒续航，待命不耗电。本练习不计安全储备。时刻以分秒显示。未考虑避障、风场、能耗变化、设备预热及传输延迟。首帧用回传事件表示。
       </p>
       <button class="primary" data-close>知道了</button>
     </dialog>

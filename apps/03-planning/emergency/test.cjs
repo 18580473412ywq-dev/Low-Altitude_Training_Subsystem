@@ -5,46 +5,57 @@ const path = require("node:path");
 const m = require("./lesson.js");
 assert.ok(m.timely(240, 240));
 assert.equal(m.timely(241, 240), false);
-for (const [first, second, due] of [
-  ["C", "B", 210],
-  ["C", "C", 300],
-  ["B", "B", 180],
-  ["B", "C", 360],
-]) {
-  const s = m.start();
-  m.accept(s);
-  assert.equal(m.confirm(s, "A"), false);
-  assert.equal(m.estimate(s, "A").arrival, 120);
-  assert.equal(m.estimate(s, "B").needed, 360);
-  assert.equal(m.estimate(s, "C").needed, 600);
-  assert.ok(m.confirm(s, first));
-  m.step(s, 600);
-  assert.equal(s.time, 60);
-  assert.equal(s.deadline, 240);
-  assert.equal(m.estimate(s, second).eta, due);
-  const before = m.ids.map((id) => m.position(s, id));
-  m.confirm(s, second);
-  assert.deepEqual(
-    m.ids.map((id) => m.position(s, id)),
-    before,
-  );
-  m.step(s, 60);
-  if (first !== second)
-    assert.deepEqual(m.position(s, first), m.units[first].home);
-  m.step(s, 600);
-  assert.equal(s.time, due);
-  assert.equal(s.events.length, 5);
-  assert.equal(s.events[0].note, "接受任务，截止 06:00");
-  assert.ok(s.events.every(({ note }) => note.length <= 24));
-  assert.ok(
-    s.events
-      .at(-1)
-      .note.startsWith((first === second ? "维持 " : "改派 ") + second),
-  );
-  assert.deepEqual(m.position(s, second), m.fire);
-}
+for (const exercise of ["standard", "endurance"])
+  for (const [first, second, due] of [
+    ["C", "B", 210],
+    ["C", "C", 300],
+    ["B", "B", 180],
+    ["B", "C", 360],
+  ]) {
+    const s = m.start(exercise);
+    const extra = exercise === "endurance";
+    assert.equal(m.unit(s, "A").thermal, extra);
+    assert.equal(m.estimate(s, "A").reserve, extra ? -30 : 240);
+    assert.equal(m.estimate(s, "B").reserve, extra ? 30 : 360);
+    assert.equal(m.estimate(s, "C").reserve, extra ? 0 : 360);
+    m.accept(s);
+    assert.equal(m.confirm(s, "A"), false);
+    assert.equal(m.estimate(s, "A").arrival, 120);
+    assert.equal(m.estimate(s, "B").needed, 360);
+    assert.equal(m.estimate(s, "C").needed, 600);
+    assert.ok(m.confirm(s, first));
+    m.step(s, 600);
+    assert.equal(s.time, 60);
+    assert.equal(s.deadline, 240);
+    assert.equal(m.estimate(s, second).eta, due);
+    const before = m.ids.map((id) => m.position(s, id));
+    m.confirm(s, second);
+    assert.deepEqual(
+      m.ids.map((id) => m.position(s, id)),
+      before,
+    );
+    m.step(s, 60);
+    if (first !== second)
+      assert.deepEqual(m.position(s, first), m.units[first].home);
+    m.step(s, 600);
+    assert.equal(s.time, due);
+    if (extra)
+      assert.equal(
+        m.estimate(s, second).reserve,
+        first === "B" && second === "B" ? 30 : 0,
+      );
+    assert.equal(s.events.length, 5);
+    assert.equal(s.events[0].note, "接受任务，截止 06:00");
+    assert.ok(s.events.every(({ note }) => note.length <= 24));
+    assert.ok(
+      s.events
+        .at(-1)
+        .note.startsWith((first === second ? "维持 " : "改派 ") + second),
+    );
+    assert.deepEqual(m.position(s, second), m.fire);
+  }
 console.log(
-  "PASS: four branches, exact deadline, range and continuous positions",
+  "PASS: two exercises x four branches, exact deadline, range and continuous positions",
 );
 (async () => {
   const browser = await chromium.launch({
@@ -143,7 +154,9 @@ console.log(
           (width === 1280 && stage === "brief") ||
           (width === 1920 && stage === "pick") ||
           (width === 1440 && stage === "update") ||
-          (width === 1366 && stage === "review")
+          (width === 1366 && stage === "review") ||
+          (width === 1280 && stage === "endurance") ||
+          (width === 1440 && stage === "reserve")
         )
           await shot(stage);
         if (issues.length) console.log(stage, width, height, issues);
@@ -273,6 +286,78 @@ console.log(
     );
     await click('a[href="emergency/index.html"]');
     await p.waitForSelector("#brief[open]");
+    await p.waitForSelector("#accept:enabled");
+    await click('[data-exercise="endurance"]');
+    await click("#params");
+    assert.match(await read("parameters"), /03:30[\s\S]*06:30[\s\S]*10:00/);
+    await click("#assumptions button");
+    await click("#accept");
+    await unit("A");
+    assert.match(
+      await read("cards"),
+      /热成像[\s\S]*03:30 \/ 04:00[\s\S]*续航不足/,
+    );
+    assert.match(await read("message"), /02:00.*返航缺 30 秒/);
+    await go();
+    assert.equal((await data()).state.time, 0);
+    assert.equal((await data()).state.first, null);
+    assert.match(await read("message"), /未派出/);
+    await checkLayout("endurance");
+    await p.setViewportSize({ width: 1280, height: 720 });
+    await unit("C");
+    assert.match(await read("preview"), /刚好够往返/);
+    await go();
+    await go();
+    const saved = await data();
+    await click("#help");
+    assert.ok(await p.isHidden("#exercises"));
+    await click("#accept");
+    await unit("A");
+    await go();
+    assert.equal((await data()).state.time, 60);
+    assert.equal((await data()).state.first, "C");
+    await unit("B");
+    assert.match(await read("preview"), /刚好够往返/);
+    await checkLayout("reserve");
+    await p.setViewportSize({ width: 1366, height: 768 });
+    await go();
+    await go();
+    assert.match(await read("events"), /A 未派出，往返缺 30 秒/);
+    assert.match(await read("fuel"), /剩余 03:00.*需 03:00.*余量 00:00/);
+    assert.match(await read("result"), /提前 00:30/);
+    await click("#retry");
+    assert.deepEqual(await data(), saved);
+    await go();
+    await go();
+    assert.match(await read("fuel"), /剩余 05:00.*需 05:00.*余量 00:00/);
+    await click("#restart");
+    assert.ok(
+      await p.isVisible("[data-exercise=endurance][aria-pressed=true]"),
+    );
+    await click("#accept");
+    await unit("B");
+    await go();
+    await go();
+    await go();
+    await go();
+    assert.match(await read("fuel"), /余量 00:30/);
+    await shot("fuel");
+    await click("#retry");
+    await unit("C");
+    await go();
+    await go();
+    assert.match(await read("result"), /超时 02:00/);
+    await click("#restart");
+    await click('[data-exercise="standard"]');
+    await click("#accept");
+    await unit("A");
+    assert.match(await read("message"), /可见光/);
+    assert.equal((await data()).state.events.length, 1);
+    await p.goto(pathToFileURL(target).href + "?exercise=endurance");
+    await p.waitForSelector("#accept:enabled");
+    assert.ok(
+      await p.isVisible("[data-exercise=endurance][aria-pressed=true]"),
+    );
     assert.deepEqual(errors, []);
     console.log(
       "PASS: offline Edge, both launch targets, guide and pause, A rejection, all decisions, retry, reset, original patrol round trip",

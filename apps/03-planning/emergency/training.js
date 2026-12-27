@@ -3,7 +3,9 @@ const clock = (seconds) =>
   [Math.floor(seconds / 60), Math.floor(seconds % 60)]
     .map((x) => String(x).padStart(2, "0"))
     .join(":");
-let state = mission.start(),
+const exerciseButtons = document.querySelectorAll("[data-exercise]");
+const initial = new URLSearchParams(location.search).get("exercise");
+let state = mission.start(initial === "endurance" ? "endurance" : "standard"),
   selection = null,
   snapshot = null,
   notice = "",
@@ -30,28 +32,29 @@ function drawMap() {
   if (ready) view.draw(state, selection);
 }
 function updateCard(id) {
-  const unit = mission.units[id],
+  const unit = mission.unit(state, id),
     calc = mission.estimate(state, id);
   const active = id === mission.owner(state);
   const ok = calc.eligible && mission.timely(calc.eta, state.deadline);
   const node = cards[id];
   node.setAttribute("aria-pressed", selection === id);
-  const impact =
-    id === "A"
-      ? "—"
-      : id === "B"
-        ? "延误 3 分钟"
-        : mission.interrupted(state)
-          ? "已中断"
-          : "无影响";
+  const impact = !calc.eligible
+    ? "—"
+    : id === "B"
+      ? "延误 3 分钟"
+      : mission.interrupted(state)
+        ? "已中断"
+        : "无影响";
   const status = active ? "执行中" : mission.status(state, id);
   const arrival =
     calc.eta === null
       ? '<span class="bad">无法回传</span>'
-      : `<span class="eta ${ok ? "ok" : "warn"}">${clock(calc.eta)}</span>`;
+      : !calc.eligible
+        ? '<span class="bad">续航不足</span>'
+        : `<span class="eta ${ok ? "ok" : "warn"}">${clock(calc.eta)}</span>`;
   node.innerHTML = `<span class="unit"><span class="id">${id}</span>${status}</span>
  <span>${unit.thermal ? "热成像" : "仅可见光"}</span>
- <span class="range">${clock(calc.remaining)} / ${clock(calc.needed)}</span>
+ <span class="range ${calc.reserve < 0 ? "bad" : ""}">${clock(calc.remaining)} / ${clock(calc.needed)}</span>
  ${arrival}<span>${impact}</span>`;
 }
 function decision() {
@@ -65,7 +68,10 @@ function decision() {
   if (!selection)
     return {
       title,
-      message: "点机标或表格中的一行，预览航线和回传时刻。",
+      message:
+        state.exercise === "endurance"
+          ? "点选最近的 A 机，核对往返续航。"
+          : "点机标或表格中的一行，预览航线和回传时刻。",
       preview: "都能按时回传时，优先让 B 继续巡检。",
       action: "请选择飞行器",
     };
@@ -75,15 +81,19 @@ function decision() {
     ? change + " " + selection + " 机"
     : "确认派遣 " + selection + " 机";
   if (!calc.eligible) {
-    const reason = mission.units[selection].thermal
-      ? "剩余续航不够往返。"
-      : "A 机 " +
-        clock(calc.arrival) +
-        " 可到场，但只有可见光相机，无法交付热成像。";
+    const reason =
+      calc.reserve < 0
+        ? `${selection} 机 ${clock(calc.arrival)} 能到场，返航缺 ${-calc.reserve} 秒。`
+        : "A 机 " +
+          clock(calc.arrival) +
+          " 可到场，但只有可见光相机，无法交付热成像。";
     return {
       title: notice ? "请重新选机" : "检查派遣条件",
       message: notice || reason,
-      preview: "点击 B 或 C，比较热成像回传时刻。",
+      preview:
+        calc.reserve < 0
+          ? `剩余 ${clock(calc.remaining)}，往返需 ${clock(calc.needed)}。请选择 B 或 C。`
+          : "点击 B 或 C，比较热成像回传时刻。",
       action: notice ? "请更换飞行器" : action,
       warning: true,
     };
@@ -97,7 +107,7 @@ function decision() {
         : "超时 " + clock(-margin);
   const message =
     selection + " 机 " + clock(calc.eta) + " 回传，" + timing + "。";
-  const preview = update
+  const consequence = update
     ? active === selection
       ? margin < 0
         ? "点其他机预览改派，也可维持原机观察超时结果。"
@@ -111,7 +121,12 @@ function decision() {
   return {
     title,
     message,
-    preview,
+    preview:
+      state.exercise === "endurance"
+        ? (calc.reserve === 0
+            ? "续航刚好够往返。"
+            : "往返余量 " + clock(calc.reserve) + "。") + consequence
+        : consequence,
     action: action + (margin < 0 ? "（超时）" : ""),
     warning: margin < 0,
   };
@@ -152,6 +167,46 @@ function tracking() {
     action: ended ? "查看复盘" : outbound ? "快进至复核" : "快进至回传",
   };
 }
+function setBrief() {
+  const extra = state.exercise === "endurance";
+  el("exercises").hidden = state.stage !== "brief";
+  for (const button of exerciseButtons)
+    button.setAttribute(
+      "aria-pressed",
+      button.dataset.exercise === state.exercise,
+    );
+  el("role").textContent = extra
+    ? "无人机调度员 · 核对返航余量"
+    : "你是无人机调度员";
+  el("payloadRule").textContent = extra
+    ? "三架飞机均配备热成像相机。"
+    : "须配备热成像相机，仅有可见光相机的飞机到场也无法交图。";
+  el("rangeRule").textContent = extra
+    ? "剩余续航须覆盖往返，本练习允许余量为零。"
+    : "剩余续航须覆盖去程和返航。";
+  el("parameters").replaceChildren(
+    ...mission.ids.map((id) => {
+      const u = mission.unit(state, id);
+      const row = document.createElement("tr");
+      for (const value of [
+        id,
+        Math.round(Math.hypot(...u.home)) + " m",
+        Number(u.speed.toFixed(2)) + " m/s",
+        u.thermal ? "热成像" : "可见光",
+        clock(u.endurance),
+      ])
+        row.insertCell().textContent = value;
+      return row;
+    }),
+  );
+}
+for (const button of exerciseButtons)
+  button.onclick = () => {
+    if (state.stage !== "brief" || state.exercise === button.dataset.exercise)
+      return;
+    state = mission.start(button.dataset.exercise);
+    refresh();
+  };
 function refresh() {
   const s = state;
   const intro = s.stage === "brief",
@@ -169,6 +224,7 @@ function refresh() {
     ? "深圳湾　·　训练约 3～5 分钟"
     : "操作规则　·　已暂停计时";
   if (intro) {
+    setBrief();
     if (!el("brief").open) el("brief").showModal();
     return;
   }
@@ -178,13 +234,15 @@ function refresh() {
   el("clock").textContent = clock(s.time);
   el("deadline").textContent = clock(s.deadline);
   el("old").hidden = !update;
-  el("phase").textContent = {
-    pick: "首次派遣 · 暂停",
-    outbound: "执行中",
-    update: "现场更新 · 暂停",
-    final: "执行中",
-    done: "任务结束",
-  }[s.stage];
+  el("phase").textContent =
+    (s.exercise === "endurance" ? "续航约束 · " : "") +
+    {
+      pick: "首次派遣 · 暂停",
+      outbound: "执行中",
+      update: "现场更新 · 暂停",
+      final: "执行中",
+      done: "任务结束",
+    }[s.stage];
   const hint = picking ? decision() : tracking();
   if (picking) mission.ids.forEach(updateCard);
   const stage = done ? 3 : s.first && !outbound ? 2 : 1;
@@ -229,6 +287,17 @@ function showReview() {
     (mission.interrupted(state)
       ? "巡检曾中断，预计延误 3 分钟"
       : "巡检持续执行，未延误");
+  const extra = state.exercise === "endurance";
+  el("reviewTitle").textContent = extra ? "续航约束 · 派遣复盘" : "派遣复盘";
+  el("fuel").hidden = !extra;
+  if (extra) {
+    const { remaining, returnTime, reserve } = mission.estimate(
+      state,
+      mission.owner(state),
+    );
+    el("fuel").textContent =
+      `到场剩余 ${clock(remaining)}　返航需 ${clock(returnTime)}　余量 ${clock(reserve)}`;
+  }
   el("events").replaceChildren(
     ...state.events.map(({ time, note }) => {
       const li = document.createElement("li"),
@@ -252,13 +321,16 @@ el("accept").onclick = () => {
   if (state.stage === "brief") mission.accept(state);
   refresh();
 };
-el("help").onclick = () => el("brief").showModal();
+el("help").onclick = () => {
+  setBrief();
+  el("brief").showModal();
+};
 el("go").onclick = () => {
   if (state.stage === "done") return showReview();
   if (mission.flying(state)) return advance(state.due - state.time);
   if (!mission.confirm(state, selection)) {
-    notice = mission.units[selection].thermal
-      ? "续航不足，未派出。"
+    notice = mission.unit(state, selection).thermal
+      ? `${selection} 机未派出，返航缺 ${-mission.estimate(state, selection).reserve} 秒。`
       : "A 机缺少热成像载荷，未派出。";
   } else {
     notice = "";
@@ -268,7 +340,7 @@ el("go").onclick = () => {
 };
 function resetTraining() {
   el("review").close();
-  state = mission.start();
+  state = mission.start(state.exercise);
   selection = snapshot = null;
   notice = "";
   refresh();

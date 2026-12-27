@@ -686,3 +686,24 @@ table {
     font-size: 11px;
   }
 }
+
+#exercises {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 0.52rem;
+  margin-top: 0.82rem;
+}
+#exercises button[aria-pressed="true"] {
+  background: linear-gradient(145deg, #168ff4, #0966d9);
+  border-color: #7ad9ff;
+}
+#fuel {
+  padding: 0.62rem 0.85rem;
+  background: #092742a8;
+  color: var(--cyan);
+  border-radius: 0.5rem;
+  margin-bottom: 0.9rem;
+}
+.range.bad {
+  font-weight: bold;
+}

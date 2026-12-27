@@ -6,6 +6,16 @@ const mission = (() => {
     B: { home: [-720, -540], speed: 5, endurance: 720, thermal: true },
     C: { home: [900, 480], speed: 3.4, endurance: 960, thermal: true },
   };
+  // Both exercises share the same geometry, patrol and emergency speeds.
+  const fleets = {
+    standard: units,
+    endurance: {
+      A: { ...units.A, thermal: true, endurance: 210 },
+      B: { ...units.B, endurance: 390 },
+      C: { ...units.C, endurance: 600 },
+    },
+  };
+  const unit = (s, id) => fleets[s.exercise][id];
   const ids = Object.keys(units);
   const patrol = [units.B.home, [-360, -270], [-360, -540], units.B.home];
   const dist = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
@@ -24,8 +34,9 @@ const mission = (() => {
     }
     return patrol.at(-1);
   }
-  function start() {
+  function start(exercise = "standard") {
     return {
+      exercise,
       stage: "brief",
       time: 0,
       deadline: 360,
@@ -42,7 +53,6 @@ const mission = (() => {
   const changed = (s) => s.second && s.first !== s.second;
   function position(s, id) {
     const base = units[id].home;
-    if (id === "A") return base;
     if (changed(s) && id === s.first) {
       if (id === "B" && s.time >= 120) return patrolPosition(s.time - 120);
       const turn = interpolate(
@@ -62,12 +72,12 @@ const mission = (() => {
   function status(s, id) {
     if (id === owner(s)) return s.stage === "done" ? "已回传" : "赴火场";
     if (changed(s) && id === s.first && s.time < 120)
-      return id === "C" ? "返回待命点" : "返回巡检线";
+      return id === "B" ? "返回巡检线" : "返回待命点";
     if (id === "B") return "巡检中";
     return "空闲";
   }
   function estimate(s, id) {
-    const u = units[id],
+    const u = unit(s, id),
       here = position(s, id);
     const arrival = Math.round(s.time + dist(here, fire) / u.speed);
     const eta = u.thermal ? arrival : null;
@@ -77,9 +87,9 @@ const mission = (() => {
     const spent =
       id === "B"
         ? s.time
-        : id === "C" && owner(s) === "C"
+        : owner(s) === id
           ? s.time - (changed(s) ? 60 : 0)
-          : id === "C" && s.first === "C"
+          : s.first === id
             ? Math.min(s.time, 120)
             : 0;
     const remaining = Math.round(u.endurance - spent);
@@ -88,6 +98,8 @@ const mission = (() => {
       eta,
       remaining,
       needed,
+      reserve: remaining - needed,
+      returnTime: Math.round(dist(fire, u.home) / u.speed),
       eligible: u.thermal && remaining >= needed,
     };
   }
@@ -102,11 +114,13 @@ const mission = (() => {
   }
   function confirm(s, id) {
     if (!deciding(s) || !ids.includes(id)) return false;
-    const { eligible, eta } = estimate(s, id);
+    const { eligible, eta, reserve } = estimate(s, id);
     if (!eligible) {
       log(
         s,
-        id + " 未派出，" + (units[id].thermal ? "续航不足" : "缺少热成像"),
+        id +
+          " 未派出，" +
+          (reserve < 0 ? "往返缺 " + -reserve + " 秒" : "缺少热成像"),
       );
       return false;
     }
@@ -164,6 +178,7 @@ const mission = (() => {
     step,
     timely,
     units,
+    unit,
     ids,
     patrol,
     fire,
