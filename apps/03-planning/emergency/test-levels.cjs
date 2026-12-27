@@ -40,6 +40,7 @@ const { chromium } = require("../../01-scene/node_modules/playwright-core");
         0,
       );
       assert.equal(await read("clock"), "00:00");
+      assert.match(await read("number"), /已分配\s*0\s*\/\s*2/);
       assert.ok(await p.isDisabled("#go"));
       assert.equal(
         await p
@@ -50,11 +51,14 @@ const { chromium } = require("../../01-scene/node_modules/playwright-core");
     }
 
     async function finish(first, last, score) {
+      assert.match(await read("number"), /已分配\s*2\s*\/\s*2/);
       await go(); // Confirm the last outstanding assignment.
+      assert.match(await read("number"), /已回传\s*0\s*\/\s*2/);
       assert.equal(await p.locator("[data-kind=active]").count(), 2);
       await go();
       assert.equal((await get()).stage, "report");
       assert.equal((await get()).time, first);
+      assert.match(await read("number"), /已回传\s*1\s*\/\s*2/);
       await go();
       await go();
       await p.waitForSelector("#review[open]");
@@ -74,6 +78,19 @@ const { chromium } = require("../../01-scene/node_modules/playwright-core");
       }
       assert.match(await read("decisions"), /00:00/);
       assert.match(await read("impact"), /重叠|冲突|占用/);
+      if (Object.values(s.plan).includes("B")) {
+        assert.match(await read("impact"), /预设/);
+        assert.match(await read("impact"), /不计分|未计分|不扣分/);
+      }
+    }
+
+    async function ungradedPlan() {
+      assert.doesNotMatch(await read("desk"), /超时|提前|均可按时|建议|推荐/);
+      assert.equal(
+        await p.locator("#choices .ok, #choices .warn, #go.caution").count(),
+        0,
+      );
+      assert.equal(await read("go"), "提交方案");
     }
 
     await p.goto(url);
@@ -109,6 +126,10 @@ const { chromium } = require("../../01-scene/node_modules/playwright-core");
       assert.ok(await p.isVisible(".fire:not(.water)"));
       assert.match(await read("dualDeadline"), /04:00/);
       assert.ok(await p.isDisabled("#go"));
+      const occupied = await p.innerText(".occupied");
+      assert.match(occupied, /释放|可用/);
+      assert.match(occupied, road === "B" ? /01:36/ : /02:30/);
+      assert.match(await read("preview"), /不(?:能|可|得|允许)?等|不得延后/);
       if (road === "B") {
         await check("advanced-compact", 960, 540);
         assert.ok(await p.isVisible("#phase"));
@@ -117,6 +138,13 @@ const { chromium } = require("../../01-scene/node_modules/playwright-core");
         assert.deepEqual((await get()).plan, { fire: null, road: "B" });
       }
       await choose("fire", fire);
+      if (road === "B") {
+        // Also reject a locked choice after a valid second assignment.
+        await choose("fire", "B");
+        assert.deepEqual((await get()).plan, { fire, road });
+        if (/返回|恢复/.test(await read("go"))) await go();
+        assert.ok(await p.isEnabled("#go"));
+      }
       assert.equal(await p.locator("[data-kind=active]").count(), 1);
       assert.equal(await p.locator("[data-kind=preview]").count(), 1);
       if (road === "A") await check("advanced-pick", 1024, 640);
@@ -126,11 +154,16 @@ const { chromium } = require("../../01-scene/node_modules/playwright-core");
       assert.match(await read("decisions"), /01:00/);
       if (road === "B") {
         assert.match(await read("events"), /01:36[\s\S]*06:00[\s\S]*超时/);
-        assert.match(
-          await read("decisions"),
-          /备选 A 机 02:30[\s\S]*占用至 01:36[\s\S]*无其他可用机/,
-        );
-        assert.match(await read("fuel"), /54 秒[\s\S]*只能派 C/);
+        const decisions = await p.locator("#decisions li").allInnerTexts();
+        assert.match(decisions[0], /A.*02:30/s);
+        assert.match(decisions[0], /01:36/);
+        assert.doesNotMatch(decisions[0], /火情|06:00|03:30/);
+        assert.match(decisions[1], /B/);
+        assert.match(decisions[1], /积水|占用|执行/);
+        const comparison = await read("fuel");
+        for (const fact of [/54\s*秒|00:54/, /06:00/, /03:30/])
+          assert.match(comparison, fact);
+        await check("advanced-review-compact", 960, 540);
         await check("advanced-review", 1280, 720);
         await click("#retry");
       } else {
@@ -143,6 +176,7 @@ const { chromium } = require("../../01-scene/node_modules/playwright-core");
 
     await click("#restart");
     await click("button[data-level=exam]");
+    assert.equal((await get()).variant, 1);
     await check("exam-brief", 1024, 640);
     const brief = await read("brief");
     for (const criterion of [/03:00/, /01:30/, /载荷/, /重叠|冲突|占用/])
@@ -164,13 +198,8 @@ const { chromium } = require("../../01-scene/node_modules/playwright-core");
       await choose("road", road);
       // Show estimated times without grading the plan before submission.
       assert.match(await read("choices"), /02:50|04:28/);
-      assert.doesNotMatch(await read("desk"), /超时|提前|均可按时|建议/);
-      assert.equal(
-        await p.locator("#choices .ok, #choices .warn, #go.caution").count(),
-        0,
-      );
+      await ungradedPlan();
       if (score === 2) await check("exam-plan", 1280, 720);
-      assert.equal(await read("go"), "提交方案");
       await finish(first, last, score);
       if (score < 2) {
         assert.match(await read("events"), /超时/);
@@ -180,9 +209,38 @@ const { chromium } = require("../../01-scene/node_modules/playwright-core");
         await check("exam-pass", 1024, 640);
       }
     }
+    assert.match(await read("retry"), /同题/);
+    await click("#nextVariant");
+    assert.equal((await get()).stage, "brief");
+    assert.match(await read("dualGoal"), /02:40[\s\S]*02:10/);
+    await click("#accept");
+    await fresh("exam");
+    assert.equal((await get()).variant, 2);
+    assert.match(await read("dualDeadline"), /02:40/);
+    assert.match(await read("dualDeadline"), /02:10/);
+    assert.doesNotMatch(await read("dualDeadline"), /03:00|01:30/);
+    await choose("fire", "B");
+    await choose("road", "A");
+    await ungradedPlan();
+    await check("exam-variant", 1440, 900);
+    await finish(120, 150, 2);
+    assert.match(await read("events"), /02:00[\s\S]*02:30/);
+    await click("#retry");
+    await fresh("exam");
+    assert.equal((await get()).variant, 2);
+    assert.match(await read("dualDeadline"), /02:40/);
+    // Copying the optimal plan from the first exam is now one point short.
+    await choose("fire", "C");
+    await choose("road", "B");
+    await ungradedPlan();
+    await finish(109, 344, 1);
     await click("#restart");
     assert.equal((await get()).level, "exam");
+    assert.equal((await get()).variant, 2);
     assert.equal(await p.locator("#decisions li, #events li").count(), 0);
+    await click("#briefVariant");
+    assert.equal((await get()).variant, 1);
+    assert.match(await read("dualGoal"), /03:00[\s\S]*01:30/);
     await click("button[data-level=basic]");
     await click("#accept");
     await fresh("basic");
@@ -191,9 +249,26 @@ const { chromium } = require("../../01-scene/node_modules/playwright-core");
     await p.goto(url + "?exercise=multi&level=exam");
     await p.waitForSelector("#accept:enabled");
     assert.equal((await get()).level, "exam");
+    assert.equal((await get()).variant, 1);
+    await p.goto(url + "?exercise=multi&level=exam&variant=2");
+    await p.waitForSelector("#accept:enabled");
+    assert.equal((await get()).variant, 2);
+    assert.match(await read("dualGoal"), /02:40[\s\S]*02:10/);
+    await click("#accept");
+    await fresh("exam");
+    await click("#help");
+    assert.ok(await p.isHidden("#briefVariant"));
+    await click("#accept");
+    await choose("fire", "C");
+    await choose("road", "B");
+    await ungradedPlan();
+    await click("#reset");
+    assert.equal((await get()).variant, 2);
+    await click("#accept");
+    await fresh("exam");
     assert.deepEqual(errors, []);
     console.log(
-      "PASS: independent exam, conflict, all scores, retry and level switch",
+      "PASS: both exam variants, conflict, all scores, same-question retry, switch and direct entry",
     );
   } finally {
     await browser.close();

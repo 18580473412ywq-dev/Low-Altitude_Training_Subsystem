@@ -872,6 +872,30 @@ body.dual .singleOnly {
   color: var(--cyan);
   border-color: var(--cyan);
 }
+#levels #briefVariant {
+  margin-left: auto;
+}
+.dual #number {
+  font-size: 0.94rem;
+  white-space: nowrap;
+}
+.dual #preview {
+  white-space: pre-line;
+}
+#backupRule {
+  font-size: 0.84rem;
+  font-weight: 400;
+  color: var(--text);
+  margin-left: 0.65rem;
+}
+@media (max-height: 600px) {
+  .dual #review :is(h1, #impact, #fuel, #events, #decisionLog h3) {
+    margin-block: 0.32rem;
+  }
+  .dual #review li {
+    padding-block: 0.3rem;
+  }
+}
 @media (max-height: 760px) {
   .dual #brief .objective {
     margin: 0.65rem 0 0.8rem;

@@ -6,12 +6,16 @@ const clock = (seconds) =>
 const exerciseButtons = document.querySelectorAll("[data-exercise]");
 const levelButtons = document.querySelectorAll("[data-level]");
 const initial = new URLSearchParams(location.search);
-const createLesson = (key, level) =>
+const createLesson = (key, level, variant) =>
   key === "multi"
-    ? dual.start(level)
+    ? dual.start(level, variant)
     : mission.start(key === "endurance" ? "endurance" : "standard");
 const isDual = () => state.exercise === "multi";
-let state = createLesson(initial.get("exercise"), initial.get("level")),
+let state = createLesson(
+    initial.get("exercise"),
+    initial.get("level"),
+    initial.get("variant"),
+  ),
   selection = null,
   snapshot = null,
   notice = "",
@@ -227,7 +231,10 @@ function setBrief() {
 for (const button of levelButtons)
   button.onclick = () => {
     if (state.stage !== "brief" || !isDual()) return;
-    state = dual.start(button.dataset.level);
+    state = dual.start(
+      button.dataset.level,
+      state.level === button.dataset.level ? state.variant : 1,
+    );
     refresh();
   };
 for (const button of exerciseButtons)
@@ -252,7 +259,14 @@ function refresh() {
     : "深圳湾火情侦察";
   el("singleDeadline").hidden = multi;
   el("dualDeadline").hidden = !multi;
-  el("retry").textContent = multi ? "重新分配" : "从 01:00 重试";
+  const exam = multi && s.level === "exam";
+  el("retry").textContent = exam
+    ? "同题重试"
+    : multi
+      ? "重新分配"
+      : "从 01:00 重试";
+  el("briefVariant").hidden = !exam || !intro;
+  el("nextVariant").hidden = !exam;
   el("recordHeading").textContent = multi ? "分项成绩" : "决策记录";
   el("accept").disabled = !ready;
   el("accept").textContent = !ready
@@ -386,9 +400,9 @@ el("go").onclick = () => {
   }
   refresh();
 };
-function resetTraining(retry = false) {
+function resetTraining(retry = false, variant = state.variant) {
   el("review").close();
-  state = createLesson(state.exercise, state.level);
+  state = createLesson(state.exercise, state.level, variant);
   selection = snapshot = null;
   notice = "";
   for (const id of [
@@ -406,6 +420,14 @@ function resetTraining(retry = false) {
   if (!retry) drawMap();
 }
 el("restart").onclick = el("reset").onclick = () => resetTraining();
+el("nextVariant").onclick = el("briefVariant").onclick = () => {
+  if (
+    isDual() &&
+    state.level === "exam" &&
+    ["brief", "done"].includes(state.stage)
+  )
+    resetTraining(false, 3 - state.variant);
+};
 el("retry").onclick = () => {
   if (isDual()) return resetTraining(true);
   el("review").close();

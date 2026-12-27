@@ -4,6 +4,32 @@ const dual = require("./dual.js");
 const mission = require("./lesson.js");
 
 assert.deepEqual(dual.start("unknown"), dual.start("basic"));
+for (const [level, variant, expected] of [
+  ["basic", 1, ["BA:150,180:2", "CA:150,300:1", "CB:96,300:1"]],
+  ["advanced", 1, ["BA:150,210:2", "CA:150,360:1", "CB:96,360:1"]],
+  ["exam", 1, ["CB:72,170:2", "CA:170,174:1", "BA:174,268:0"]],
+  ["exam", 2, ["BA:120,150:2", "CA:120,344:1", "CB:109,344:1"]],
+]) {
+  const s = dual.start(level, variant);
+  dual.accept(s);
+  assert.deepEqual(dual.comparisons(s), []);
+  const options = dual.comparisons({ ...s, stage: "done" });
+  assert.deepEqual(
+    options.map(
+      (o) =>
+        o.plan.fire +
+        o.plan.road +
+        ":" +
+        o.reports.map((r) => r.time).join(",") +
+        ":" +
+        dual.assess(o).score,
+    ),
+    expected,
+  );
+}
+console.log(
+  "PASS: nine original plans and three variant plans replayed after completion",
+);
 for (const [road, fire, first, last, score] of [
   ["B", "C", 96, 360, 1],
   ["A", "B", 150, 210, 2],
@@ -41,6 +67,9 @@ for (const [road, fire, first, last, score] of [
     assert.deepEqual(origin, mission.patrolPosition(60));
     assert.equal(estimate.needed, 330);
     assert.equal(estimate.remaining, 660);
+    assert.equal(estimate.distance, 750);
+    assert.equal(estimate.duration, 150);
+    assert.equal(estimate.eta, 210);
   }
   assert.equal(dual.assign(s, "fire", fire), "");
   assert.deepEqual(dual.position(s, fire), origin);

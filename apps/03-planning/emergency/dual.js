@@ -31,18 +31,23 @@ const dual = ((base) => {
       road: { ...jobs.road, point: [-720, -180], deadline: 90 },
     },
   };
+  const secondExam = {
+    fire: { ...jobs.fire, point: [-120, -90], deadline: 160 },
+    road: { ...jobs.road, point: [-640, 0], deadline: 130 },
+  };
   const keys = Object.keys(jobs);
-  const job = (s, key) => levels[s.level][key];
+  const job = (s, key) => (s.variant === 2 ? secondExam : levels[s.level])[key];
   const available = (s) =>
     Object.keys(levels[s.level]).filter((k) => job(s, k).release <= s.time);
   const assigned = (s, id) => keys.find((key) => s.plan[key] === id);
   const flight = (s, key) => s.flights.find((f) => f.key === key);
   const report = (s, key) => s.reports.find((r) => r.key === key);
-  function start(level = "basic") {
+  function start(level = "basic", variant = 1) {
     if (!Object.hasOwn(levels, level)) level = "basic";
     return {
       exercise: "multi",
       level,
+      variant: level === "exam" && Number(variant) === 2 ? 2 : 1,
       stage: "brief",
       time: 0,
       focus: level === "advanced" ? "road" : "fire",
@@ -81,6 +86,8 @@ const dual = ((base) => {
     else if (remaining < needed) issue = "续航不足";
     return {
       origin,
+      distance: Math.round(travel * u.speed),
+      duration: Math.round(travel),
       eta,
       remaining,
       needed,
@@ -131,7 +138,12 @@ const dual = ((base) => {
         const backup = alternative
           ? { id: alternative, eta: estimate(s, key, alternative).eta }
           : null;
-        return { key, id, start: s.time, origin, eta, backup };
+        const busy = base.ids.find(
+          (other) =>
+            other !== id && estimate(s, key, other).issue.startsWith("已分配"),
+        );
+        const blocked = busy ? { id: busy, key: assigned(s, busy) } : null;
+        return { key, id, start: s.time, origin, eta, backup, blocked };
       });
     if (overlaps([...s.flights, ...batch])) return false;
     s.flights.push(...batch);
@@ -179,6 +191,33 @@ const dual = ((base) => {
     const conflict = overlaps(s.flights);
     return { score, conflict, passed: score === keys.length && !conflict };
   }
+  // Re-run feasible alternatives after the exercise. Never add later events
+  // to the dispatch snapshots or reveal them to the learner before release.
+  function comparisons(s) {
+    if (s.stage !== "done") return [];
+    const results = [];
+    for (const road of base.ids) {
+      for (const fire of base.ids) {
+        const trial = start(s.level, s.variant);
+        accept(trial);
+        if (assign(trial, "road", road)) continue;
+        if (!available(trial).includes("fire")) {
+          execute(trial);
+          step(trial, Infinity);
+        }
+        if (assign(trial, "fire", fire) || !execute(trial)) continue;
+        step(trial, Infinity);
+        if (trial.stage === "report") {
+          trial.stage = "run";
+          step(trial, Infinity);
+        }
+        results.push(trial);
+      }
+    }
+    return results.sort(
+      (a, b) => assess(b).score - assess(a).score || a.time - b.time,
+    );
+  }
   return {
     jobs,
     keys,
@@ -198,6 +237,7 @@ const dual = ((base) => {
     step,
     position,
     assess,
+    comparisons,
   };
 })(typeof module === "undefined" ? mission : require("./lesson.js"));
 if (typeof module !== "undefined") module.exports = dual;

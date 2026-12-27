@@ -1,11 +1,12 @@
 // Shared stage controls, map, clock and review dialog live in training.js.
 const pairUI = (() => {
   const names = { basic: "基础训练", advanced: "进阶训练", exam: "独立考核" };
-  const levelName = () => names[state.level];
+  const levelName = () =>
+    names[state.level] + (state.level === "exam" ? " " + state.variant : "");
   const task = (key) => dual.job(state, key);
   const patrol = () =>
     dual.assigned(state, "B")
-      ? "B 机暂停巡检，预计延误 3 分钟。"
+      ? "B 暂停巡检，预设延误 3 分钟，不计分。"
       : "B 机继续巡检。";
 
   function describe(id) {
@@ -46,7 +47,7 @@ const pairUI = (() => {
         ? [
             ["先派积水任务", "比较回传速度，考虑是否保留双载荷机。"],
             ["等待新任务", `${release} 停表。已派出的飞机在回传前不能再用。`],
-            ["再次分配", "根据新地点、时限和可用飞机确认下一次派遣。"],
+            ["再次分配", "立即另派可用飞机，不能等待首派机释放。"],
             ["复盘与重试", "按时回传一项得 1 分。换一种首派方案再试。"],
           ]
         : [
@@ -95,7 +96,7 @@ const pairUI = (() => {
         title.disabled = true;
         const occupied = document.createElement("div");
         occupied.className = "occupied";
-        occupied.innerHTML = `<b>${f.id} 机执行中</b><span>${clock(f.start)} 出发</span><span>预计 ${clock(f.eta)} 回传</span>`;
+        occupied.innerHTML = `<b>${f.id} 机执行中</b><span>${clock(f.start)} 出发</span><span>${clock(f.eta)} 回传并释放</span>`;
         row.append(occupied);
       } else {
         for (const id of mission.ids) {
@@ -152,7 +153,7 @@ const pairUI = (() => {
         : advanced && !first
           ? "新任务　街区火情"
           : "选择" + focus.short + "执行机";
-    el("number").textContent = count + " / 2";
+    el("number").textContent = "已分配 " + count + "/2";
     el("progress").style.width = count * 50 + "%";
 
     let message = complete ? summary : "每行选一架飞机，时间为预计回传时刻。";
@@ -166,21 +167,22 @@ const pairUI = (() => {
       else preview = "请核对载荷与往返续航。";
     } else if (exam) {
       preview = "提交后两机同时出发，不能改派。";
+    } else if (advanced && !first) {
+      message = complete ? summary : "新任务需热成像，请选可用飞机。";
+      preview = late.length
+        ? "预计火情超时。可确认执行并查看影响。"
+        : complete
+          ? "确认后继续计时。"
+          : "须立即派遣，不能等待首派机释放。";
     } else if (late.length) {
       preview =
         `预计${task(late[0]).short}超时，` +
-        (advanced && state.plan.road === "B"
-          ? "B 机仍在执行积水任务。"
+        (state.plan.road === "B"
+          ? "先把积水改给 A，再把火情改给 B。"
           : "可换机或确认执行。");
     } else if (first) {
       message = complete ? summary : "先处理道路积水，比较 A、B 的回传时刻。";
       preview = `${clock(task("fire").release)} 将收到新任务，首派后不能改派。`;
-    } else if (advanced) {
-      if (!complete)
-        message = `${state.plan.road} 机正飞往积水现场，请另派一架侦察火情。`;
-      preview = complete
-        ? "两项均可按时回传，确认后继续计时。"
-        : "预计回传时刻已按当前位置更新。";
     } else if (complete) {
       preview = "两项均可按时回传，确认后同时出发。";
     } else if (count === 0) {
@@ -188,6 +190,29 @@ const pairUI = (() => {
     } else if (state.plan.fire === "B") {
       preview = "积水行选 A 机，准时回传也能得分。";
     }
+    if (advanced && !first) {
+      if (notice) preview = "首派已锁定，不能等待。请选择可用飞机。";
+      const current = dual.estimate(state, "fire", "B");
+      if (!current.issue) {
+        message =
+          notice ||
+          `B 距火点 ${current.distance} m，去程 ${clock(current.duration)}，${clock(current.eta)} 回传。`;
+        if (!notice)
+          preview =
+            `剩余 ${clock(current.remaining)} / 往返 ${clock(current.needed)}。\n` +
+            (complete
+              ? late.length
+                ? "所选方案预计超时。"
+                : "确认两项分配。"
+              : "立即选机，不能等待。");
+      }
+    }
+    if (
+      state.level === "basic" &&
+      state.plan.road === "B" &&
+      notice.includes("已分配给积水")
+    )
+      preview = "先把积水改给 A，再把火情改给 B。";
     el("message").textContent = message;
     el("message").className = notice ? "warn" : "";
     el("preview").textContent = preview;
@@ -243,7 +268,7 @@ const pairUI = (() => {
     const next = dual.nextEvent(s);
     const incoming = next?.type === "release";
     el("watch").innerHTML = s.flights.map(lane).join("");
-    el("number").textContent = count + " / 2";
+    el("number").textContent = "已回传 " + count + "/2";
     el("step").textContent = done
       ? "两项回传完成"
       : paused
@@ -306,27 +331,34 @@ const pairUI = (() => {
     resume();
     refresh();
   }
-  function feedback(passed) {
-    const fire = dual.flight(state, "fire");
-    const road = dual.flight(state, "road");
-    const fireDue = task("fire").deadline;
+  function feedback() {
+    const options = dual.comparisons(state);
+    const best = options[0];
+    const arrival = (s, key) => dual.report(s, key).time;
     if (state.level === "advanced") {
-      if (road.id === "B")
-        return `首派 B 比 A 快 ${road.backup.eta - road.eta} 秒。火情下发时 B 仍在执行积水任务，只能派 C，热像超时 ${clock(fire.eta - fireDue)}。`;
-      if (fire.id === "C")
-        return `首派 A 保留了 B。火情下发时 B 可在 ${clock(fire.backup.eta)} 回传。选择 C 让巡检继续，但热像超时 ${clock(fire.eta - fireDue)}。`;
-      return `首派 A 仍能准时拍回积水。火情下发时 B 可从巡检位置出发，热像提前 ${fireDue - fire.eta} 秒回传。`;
+      const other = options.find((s) => s.plan.road !== best.plan.road);
+      const gain = arrival(best, "road") - arrival(other, "road");
+      const contrast = (s) => {
+        const report = dual.report(s, "fire");
+        return `${report.id} 机 ${clock(report.time)} 回传火情，${report.onTime ? "达标" : "超时"}`;
+      };
+      const note =
+        state.plan.road === best.plan.road && state.plan.fire !== best.plan.fire
+          ? `本次保留了 ${best.plan.fire}，但未派它。 `
+          : "";
+      return `${note}首派 ${other.plan.road} 拍积水快 ${gain} 秒，但火情下发时仍被占用。${contrast(other)}。首派 ${best.plan.road} 则可让 ${contrast(best)}。`;
     }
-    if (state.level === "exam") {
-      if (passed)
-        return "C 负责火情，B 负责积水。两机分开执行，均在截止前回传。";
-      return fire.id === "B"
-        ? `B 赴火场需要 ${clock(fire.eta)}，同时占用了唯一能按时交付积水照片的飞机。`
-        : `C 按时传回热像。A 到积水现场需要 ${clock(road.eta)}，超过 ${clock(task("road").deadline)} 的时限。`;
-    }
-    return passed
-      ? "B 机按时完成火情侦察，A 机恰好在积水截止时回传。"
-      : `C 机 ${clock(fire.eta)} 到火场，超过 ${clock(fireDue)}。可改用 B 机侦察火情，A 机拍摄积水。`;
+    const summary = (s) =>
+      dual.keys
+        .map(
+          (key) =>
+            `${task(key).short} ${s.plan[key]} ${clock(arrival(s, key))}`,
+        )
+        .join("、");
+    const other = dual.assess(state).passed
+      ? options.find((s) => !dual.assess(s).passed)
+      : best;
+    return `若改为${summary(other)}，可得 ${dual.assess(other).score} 分。与本次相差 ${Math.abs(dual.assess(state).score - dual.assess(other).score)} 分。`;
   }
   function review() {
     const { score, conflict, passed } = dual.assess(state);
@@ -343,7 +375,7 @@ const pairUI = (() => {
     el("fuel").hidden = false;
     el("fuel").textContent = conflict
       ? "同一架飞机的执行时段重叠，整关未达标。"
-      : feedback(passed);
+      : "事后对照　" + feedback();
     el("events").innerHTML = state.reports
       .map((r) => {
         const job = task(r.key),
@@ -357,13 +389,20 @@ const pairUI = (() => {
         <b class="${r.onTime ? "ok" : "bad"}">${timing}　${r.onTime ? 1 : 0} 分</b></li>`;
       })
       .join("");
+    const backups = state.flights.map((f) => f.backup?.id).filter(Boolean);
+    el("backupRule").textContent =
+      new Set(backups).size < backups.length
+        ? "备选仅供单项替换，不能同时改用同一架机"
+        : "";
     el("decisions").innerHTML = state.flights
       .map((f) => {
         const end = dual.report(state, f.key).time;
         const action = f.key === "fire" ? "侦察火情" : "拍摄积水";
         const alternative = f.backup
           ? `备选 ${f.backup.id} 机 ${clock(f.backup.eta)}`
-          : "无其他可用机";
+          : f.blocked
+            ? `${f.blocked.id} 已派${task(f.blocked.key).short}`
+            : "无其他可用机";
         return `<li><time>${clock(f.start)}</time><span>派 ${f.id} 机${action}</span>
         <span>${alternative}</span><span>占用至 ${clock(end)}</span></li>`;
       })

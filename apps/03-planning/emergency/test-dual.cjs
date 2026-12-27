@@ -163,6 +163,7 @@ console.log(
     assert.equal(await p.locator("[data-kind=active]").count(), 0);
     await choose("fire", "C");
     await choose("road", "B");
+    assert.match(await read("preview"), /积水.*A.*火情.*B/);
     await go();
     await go();
     assert.equal((await get()).time, 96);
@@ -183,6 +184,7 @@ console.log(
     await go();
     await go();
     assert.match(await read("impact"), /继续巡检/);
+    assert.match(await read("backupRule"), /单项替换/);
     await click("#restart");
     await click("#accept");
     await choose("fire", "B");

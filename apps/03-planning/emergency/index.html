@@ -84,6 +84,7 @@
         <button data-level="basic">基础训练</button>
         <button data-level="advanced">进阶训练</button>
         <button data-level="exam">独立考核</button>
+        <button id="briefVariant" hidden>换题</button>
       </div>
       <div class="objective">
         <h2 id="role">你是无人机调度员</h2>
@@ -144,12 +145,13 @@
       <h3 id="recordHeading">决策记录</h3>
       <ol id="events"></ol>
       <div class="dualOnly" id="decisionLog">
-        <h3>决策记录</h3>
+        <h3>当时的选择 <small id="backupRule"></small></h3>
         <ol id="decisions"></ol>
       </div>
       <div class="bottom">
         <button id="restart">重新接受任务</button
-        ><button class="primary" id="retry">从 01:00 重试</button>
+        ><button id="nextVariant" hidden>换题</button>
+        <button class="primary" id="retry">从 01:00 重试</button>
       </div>
     </dialog>
     <dialog class="pane" id="assumptions">
@@ -170,8 +172,8 @@
         <tbody id="parameters"></tbody>
       </table>
       <p>
-        B 巡检速度 2.5 m/s，改派后按任务设定预计巡检延误 3
-        分钟。返航按现场到各自起降点计算，B 以巡检起点为返航点。
+        B 巡检速度 2.5 m/s，调走后的巡检延误按教学预设估算为 3
+        分钟，不计分。返航按现场到各自起降点计算，B 以巡检起点为返航点。
       </p>
       <p>
         飞行一秒消耗一秒续航，待命不耗电。本练习不计安全储备。时刻以分秒显示。未考虑避障、风场、能耗变化、设备预热及传输延迟。首帧用回传事件表示。
