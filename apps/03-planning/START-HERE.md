@@ -1,51 +1,48 @@
-# 03 任务规划与协同控制 V0.1 接手试跑
+# 03 调度员训练开发交接
 
-本轮在另一台 Windows 设备上跑通 V0.1，反馈可复现的问题。试跑报告发回委托人，后续开发以评审反馈为准。
+本轮从 V0.3 开始开发。先验证现有 Demo，随即完成界面整改和多任务三层样关，交付待评审版本。旧版只试跑 V0.1 的任务已结束。
 
-## 获取完整仓库
+## 取得代码
 
-在 Windows PowerShell 中执行。GitHub 已开放读取，完整克隆会获取远端分支和 03 所需的 01 共用资源。
+Windows PowerShell 在空目录执行以下命令。
 
 ```powershell
 git clone --branch work/03-planning https://github.com/18580473412ywq-dev/Low-Altitude_Training_Subsystem.git
 Set-Location Low-Altitude_Training_Subsystem
-git branch -r
-git status --short
-git log -5 --oneline
 ```
 
-先读根目录的 `AGENTS.md`、`README.md` 和本目录的 `HANDOFF.md`。如果本机已有这个仓库且工作区干净，可在原仓库中运行 `git fetch origin`，再用 `git switch --track origin/work/03-planning` 首次切换到交接分支。
-
-## 在 Windows 跑通 Demo
-
-1. 保持仓库目录结构，双击 `apps/03-planning/启动规划.cmd`。也可用 Microsoft Edge 打开同目录的 `index.html`。
-2. 确认深圳湾三维地图、EveAir 机模和默认 5 架飞行器、15 个航点已加载。试一下缩放、拖动和「全局」视角。
-3. 增机到 10 架，再减一架。新增航点，将它手动分配给 F03 并调整海拔。运行自动分配，检查手动归属仍在，航点归属没有重复或遗漏。
-4. 恢复深圳湾预设并开始。暂停时观察飞行器位置是否保持，继续到 15 个航点全部完成，再重置。检查位置和进度复位，任务方案仍可编辑。
-5. V0.1 使用匀速直线和轮流分配进行模拟。按上述流程评审操作和显示效果，避障及真实动力学留待后续版本。
-
-## 自动化测试
-
-需要 Node.js、npm 和已安装的 Microsoft Edge。先在仓库根目录安装测试依赖，再进入 03 运行。
+已有旧版时先检查 git status --short。工作区干净且 origin 指向上述仓库时执行以下命令。有本地改动或分支分叉时请另选空目录克隆，保留原工作。
 
 ```powershell
-npm install --prefix apps/01-scene --no-save --no-package-lock playwright-core@1.56.1
-Push-Location apps/03-planning
-node test.cjs
+git fetch origin
+git switch work/03-planning
+git pull --ff-only origin work/03-planning
+```
+
+读根目录 AGENTS.md、README.md、本目录 [HANDOFF.md](HANDOFF.md) 最新记录、[路线图](docs/ROADMAP.md) 和 [V0.3 演示](docs/V0.3.md)。运行 git status --short、git log -5 --oneline、git log --oneline -- apps/03-planning。交接分支上的 V0.3 和路线图提交分别为 0812679、5abcd94。根 README 的首周表和早期交接记录供追溯。
+
+## 首轮开发与验收
+
+双击本目录「启动规划.cmd」或「启动应急.cmd」，进入「03 多任务调度」。保留相邻 01-scene 的离线资源。学员在深圳三维总控台调度机队，按决策时已知信息复盘。改动限定在 apps/03-planning，沿用 emergency 目录下的页面、时钟与任务逻辑。
+
+1. 单独提交 V0.3 界面整改。顶栏显示「时间 00:00」「任务分配」，移除阶段旁的分隔点与暂停字样，分配期间仍停表。左下列头用「任务」，两张事件卡去掉侧边色条，底色表示选中。事件名独占一行，下行如「热成像　截止 04:00」。两个截止时间均可读。对照原版截图检查小窗口下的遮挡和按钮操作。
+2. 再单独交付可选择的基础、进阶、考核样关。基础沿用同时到达的火情与积水，带学员完成分配。B 派火情、A 派积水应得 2 分，积水 02:30 准时也算达标。
+3. 进阶让两起事件错时到达。让先派双载荷机和保留双载荷机产生可比较的后果，按时间记录占用和回传。验证两种选择，复盘说明哪项决定影响后续任务。
+4. 考核更换位置和时限，开场展示目标、可用数据和达标条件，学员独立决定。两项均按时回传且同机执行时段无重叠才达标。提交后逐项展示结果和关键决策，可重试。用可达标、超时、重复占用和重试清空状态的用例验证。新增数值作为教学参数写入交接，待评审确认。
+
+保留「接受任务」「重新接受任务」「操作规则」及精简决策记录。保留原巡检、基础派遣和续航约束。V0.1～V0.7 每版均按路线图设置三层训练。首轮评审后再推广到其他版本，后续依次为任务恢复、集中起降排序、街区通行和综合评估。
+
+## 回归与交付
+
+需要 Node.js、npm 和 Edge。从仓库根目录执行。最后一项在依赖目录输出巡检截图，避免覆盖仓库中的样图。
+
+```powershell
+npm.cmd install --prefix apps/01-scene --no-save --no-package-lock playwright-core@1.56.1
+node apps/03-planning/emergency/test-dual.cjs
+node apps/03-planning/emergency/test.cjs
+Push-Location apps/01-scene/node_modules
+node ../../03-planning/test.cjs
 Pop-Location
 ```
 
-预期终端输出 `[ true, 5, true ]` 和 `PASS`。测试会更新本地的 `bay.jpg`、`flight.jpg`。按需留作反馈截图即可。
-
-## 反馈给委托人
-
-本轮只交一份试跑报告，保留当前 Demo 供评审。用下面的格式逐项记录，遇到阻塞时同时附上报错原文或截图。
-
-```text
-环境：Windows / Edge / Node.js 版本
-测试提交：git rev-parse --short HEAD
-手动试跑：启动 / 5～10 架 / 航点编辑和分配 / 暂停继续 / 完成重置，各项通过或失败
-自动化：PASS 或失败步骤与报错
-问题：每项写复现步骤、预期、实际、是否阻塞试跑
-体验建议：如有，列最影响操作的 1～3 项
-```
+开发前后记录结果。按 AGENTS.md 更新 HANDOFF.md，附启动方式、一分钟演示、整改前后截图、测试命令与实测、模拟限制及待确认项。每个可运行版本单独提交，标题用 demo(scene): 简述。核对分支与远端，有写权限时推送 work/03-planning 并回传提交号。只有读取权限时，记下开发前的提交号，用 git format-patch --binary 开发前提交号..HEAD 导出补丁交回。主分支由委托人集成。

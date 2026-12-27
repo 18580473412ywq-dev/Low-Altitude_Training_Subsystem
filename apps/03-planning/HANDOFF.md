@@ -1,6 +1,6 @@
 # 03 任务规划与协同控制子系统
 
-> 这个窗口负责任务规划与协同控制子系统。请先读根目录 AGENTS.md、README.md 和 apps/03-planning/HANDOFF.md，检查 Git 和当前进度。先完成网页 Demo V0.1，提交实测记录后交给用户评审。
+> 当前从 [开发交接](START-HERE.md) 进入 V0.3 整改和三层样关开发。下方按时间保留历次交接。
 
 ## Demo V0.1 范围
 
@@ -92,3 +92,9 @@
 
 - 用户要求各版补充进阶训练和考核关，精简截图红框内的标注与卡片样式，本轮仅更新规划。[累计路线](docs/ROADMAP.md)已列出七版的基础、进阶、考核任务及达标依据，并记录 V0.3 的四处界面验收项。
 - 本轮仅修改 Markdown，未启动 Demo 或运行程序测试。现有可运行版本仍为 V0.3。各关具体数值待评审，下一步按用户确认的优先级落实样关和界面修改。
+
+### 2026-12-27 · 跨设备开发交接，V0.3 待评审
+
+- 用户要求按最新规划转交开发。交接分支从 247ade2 依次引入 03 的六次提交，V0.3 为 0812679，路线图为 5abcd94。原主线历史编号见上文。更新 [开工指令](START-HERE.md)，首轮建议先整改界面再交付 V0.3 三层样关。
+- 双击启动规划.cmd 或启动应急.cmd，选择 03 多任务调度。仓库根目录运行 npm.cmd install --prefix apps/01-scene --no-save --no-package-lock playwright-core@1.56.1、node apps/03-planning/emergency/test-dual.cjs、node apps/03-planning/emergency/test.cjs，在 apps/01-scene/node_modules 运行 node ../../03-planning/test.cjs。三个测试均退出 0，覆盖双事件、应急两练习、离线入口及原巡检。系统默认浏览器关联待接手设备验证。
+- 仿真限制同 V0.3。界面整改和新增样关待接手方实现，教学参数及评审反馈待收集。
