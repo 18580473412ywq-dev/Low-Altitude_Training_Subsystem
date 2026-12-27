@@ -78,77 +78,21 @@ console.log(
     const choose = (key, id) =>
       click('[data-job="' + key + '"] [data-plane="' + id + '"]');
     const get = () => p.evaluate(() => state);
-    async function check(stage, width, height) {
-      await p.setViewportSize({ width, height });
-      await p.waitForTimeout(450);
-      if (process.argv.includes("--shots"))
-        await p.screenshot({
-          path: path.join(__dirname, "multi-" + stage + ".jpg"),
-          quality: 90,
-        });
-      const issues = await p.evaluate(() => {
-        const sel = document.querySelector("dialog[open]")
-          ? "dialog[open],dialog[open] button,dialog[open] .guide,dialog[open] a"
-          : "header,header button,#coach,#pairs,#desk,#desk button,.fire span,.pin,.home,.lane,.legend";
-        const bad = [];
-        for (const n of document.querySelectorAll(sel)) {
-          if (!n.getClientRects().length) continue;
-          const r = n.getBoundingClientRect();
-          if (
-            n.scrollWidth > n.clientWidth + 2 ||
-            n.scrollHeight > n.clientHeight + 2 ||
-            r.left < 0 ||
-            r.right > innerWidth ||
-            r.top < 0 ||
-            r.bottom > innerHeight
-          )
-            bad.push(n.id || n.textContent);
-          if (
-            n.matches("button,a") &&
-            !n.contains(
-              document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2),
-            )
-          )
-            bad.push("covered " + n.textContent);
-          if (
-            n.matches(".fire span,.pin,.home") &&
-            (r.bottom >
-              document.querySelector("#desk").getBoundingClientRect().top ||
-              r.top <
-                document.querySelector("header").getBoundingClientRect().bottom)
-          )
-            bad.push("map occlusion " + n.innerText);
-        }
-        if (!document.querySelector("dialog[open]")) {
-          for (const label of document.querySelectorAll(".fire span")) {
-            const a = label.getBoundingClientRect();
-            for (const pin of document.querySelectorAll(".pin")) {
-              const b = pin.getBoundingClientRect();
-              if (
-                a.right > b.left &&
-                a.left < b.right &&
-                a.bottom > b.top &&
-                a.top < b.bottom
-              )
-                bad.push("label hit " + pin.innerText);
-            }
-          }
-        }
-        return bad;
-      });
-      assert.deepEqual(issues, [], stage + " " + JSON.stringify(issues));
-    }
+    const check = require("./check-layout.cjs")(p);
     const url = pathToFileURL(path.join(__dirname, "index.html")).href;
     await p.goto(url);
     await p.waitForSelector("#accept:enabled");
     await click("[data-exercise=multi]");
-    await check("brief", 1280, 720);
+    await check("multi-brief", 1280, 720);
     await click("#params");
     assert.match(await read("parameters"), /双载荷/);
     await click("#assumptions button");
     await click("#accept");
     assert.equal(await read("phase"), "任务分配");
-    assert.match(await p.innerText(".timing div:first-child"), /^时间\s+00:00$/);
+    assert.match(
+      await p.innerText(".timing div:first-child"),
+      /^时间\s+00:00$/,
+    );
     assert.equal(await p.innerText(".pairHead span:first-child"), "任务");
     for (const [key, text] of [
       ["fire", "热成像　截止 04:00"],
@@ -156,12 +100,17 @@ console.log(
     ]) {
       const title = p.locator(`[data-job=${key}] .jobTitle`);
       assert.equal(await title.locator("span").innerText(), text);
-      assert.ok(await title.evaluate((n) => {
-        const css = getComputedStyle(n);
-        return css.borderLeft === css.borderRight &&
-          n.querySelector("span").getClientRects().length === 1 &&
-          n.querySelector("span").offsetHeight < parseFloat(css.lineHeight) * 1.5;
-      }));
+      assert.ok(
+        await title.evaluate((n) => {
+          const css = getComputedStyle(n);
+          return (
+            css.borderLeft === css.borderRight &&
+            n.querySelector("span").getClientRects().length === 1 &&
+            n.querySelector("span").offsetHeight <
+              parseFloat(css.lineHeight) * 1.5
+          );
+        }),
+      );
     }
     assert.ok(await p.isDisabled("#go"));
     await choose("fire", "A");
@@ -181,9 +130,9 @@ console.log(
     await go();
     assert.equal((await get()).stage, "pick");
     assert.deepEqual((await get()).plan, { fire: "B", road: "A" });
-    await check("compact", 1024, 640);
+    await check("multi-compact", 1024, 640);
     assert.equal((await get()).time, 0);
-    await check("plan", 1440, 900);
+    await check("multi-plan", 1440, 900);
     await p.selectOption("#rate", "12");
     await go();
     assert.equal(await p.locator("[data-kind=active]").count(), 2);
@@ -198,7 +147,7 @@ console.log(
     assert.equal((await get()).time, 150);
     assert.match(await read("watch"), /已按时回传/);
     assert.equal(await p.locator(".delivered").count(), 1);
-    await check("first", 1366, 768);
+    await check("multi-first", 1366, 768);
     await go();
     await p.waitForSelector("#review[open]");
     assert.match(await read("result"), /2 \/ 2/);
@@ -206,7 +155,7 @@ console.log(
       await read("events"),
       /02:30[\s\S]*准时[\s\S]*03:00[\s\S]*提前 01:00/,
     );
-    await check("pass", 1440, 900);
+    await check("multi-pass", 1440, 900);
     await click("#retry");
     assert.equal((await get()).time, 0);
     assert.equal((await get()).reports.length, 0);
@@ -223,7 +172,7 @@ console.log(
     await go();
     assert.match(await read("result"), /1 \/ 2/);
     assert.match(await read("events"), /01:36[\s\S]*05:00[\s\S]*超时 01:00/);
-    await check("partial", 1280, 720);
+    await check("multi-partial", 1280, 720);
     await click("#review [data-close]");
     await go();
     await click("#retry");
@@ -251,7 +200,7 @@ console.log(
     await p.waitForSelector("#accept:enabled");
     assert.equal((await get()).exercise, "multi");
     await click("#accept");
-    await check("empty", 1920, 1080);
+    await check("multi-empty", 1920, 1080);
     assert.deepEqual(errors, []);
     console.log(
       "PASS: offline Edge, plan, conflict, execution, feedback, retry, reset, old exercise and direct entry",

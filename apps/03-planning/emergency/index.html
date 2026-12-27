@@ -28,10 +28,7 @@
           首帧截止 <s id="old" hidden>06:00 →</s>
           <strong id="deadline">06:00</strong>
         </div>
-        <div id="dualDeadline" hidden>
-          回传截止　火情 <strong class="warn">04:00</strong> 积水
-          <strong class="warn">02:30</strong>
-        </div>
+        <div id="dualDeadline" hidden></div>
       </div>
       <nav>
         <select aria-label="仿真倍速" id="rate">
@@ -83,17 +80,18 @@
           03　多任务调度
         </button>
       </div>
+      <div id="levels" role="group" aria-label="多任务调度层级" hidden>
+        <button data-level="basic">基础训练</button>
+        <button data-level="advanced">进阶训练</button>
+        <button data-level="exam">独立考核</button>
+      </div>
       <div class="objective">
         <h2 id="role">你是无人机调度员</h2>
         <p class="singleOnly">
           派一架无人机侦察深圳湾火情，最晚于
           <strong id="goal">06:00</strong> 回传第一张热成像图。
         </p>
-        <p class="dualOnly">
-          两机同时出发。火情热成像最晚
-          <strong>04:00</strong> 回传，道路积水可见光照片最晚
-          <strong>02:30</strong> 回传。
-        </p>
+        <p class="dualOnly" id="dualGoal"></p>
       </div>
       <div class="guide">
         <section>
@@ -110,11 +108,11 @@
               调走 B 机会使巡检延误 3 分钟，多机达标时优先保留巡检。
             </dd>
             <dt class="dualOnly">任务占用</dt>
-            <dd class="dualOnly">一机一项任务，调走 B 会暂停巡检。</dd>
+            <dd class="dualOnly">同机执行时段不得重叠，调走 B 会暂停巡检。</dd>
           </dl>
         </section>
         <section>
-          <h2>操作步骤</h2>
+          <h2 id="guideTitle">操作步骤</h2>
           <ol class="singleOnly">
             <li><b>接受任务</b>点击机标或表格行，预览黄色虚线航线。</li>
             <li><b>确认派遣</b>核对回传时刻，点击确认后开始计时。</li>
@@ -124,12 +122,7 @@
             </li>
             <li><b>复盘与重试</b>首帧回传后自动复盘，可从 01:00 重试。</li>
           </ol>
-          <ol class="dualOnly">
-            <li><b>接受任务</b>每行对应一项事件，机号下方为预计回传时刻。</li>
-            <li><b>分配飞机</b>点选每行的执行机，再点已选机可取消分配。</li>
-            <li><b>确认执行</b>两项就绪后同时起飞，第一张图传回时暂停。</li>
-            <li><b>继续与复盘</b>继续执行至两项回传，按时完成一项得 1 分。</li>
-          </ol>
+          <ol class="dualOnly" id="dualGuide"></ol>
         </section>
       </div>
       <div class="bottom">
@@ -150,6 +143,10 @@
       <p id="fuel" hidden></p>
       <h3 id="recordHeading">决策记录</h3>
       <ol id="events"></ol>
+      <div class="dualOnly" id="decisionLog">
+        <h3>决策记录</h3>
+        <ol id="decisions"></ol>
+      </div>
       <div class="bottom">
         <button id="restart">重新接受任务</button
         ><button class="primary" id="retry">从 01:00 重试</button>

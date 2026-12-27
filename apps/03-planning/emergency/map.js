@@ -63,21 +63,24 @@ const view = (() => {
     }
     const multi = s.exercise === "multi";
     road.hidden = !multi;
-    if (multi) place(road, dual.jobs.road.point);
+    fire.hidden = multi && !dual.available(s).includes("fire");
+    if (multi) place(road, dual.job(s, "road").point);
     const active = mission.owner(s);
     const patrolActive = multi
-      ? s.stage === "pick" || !dual.assigned(s, "B")
+      ? !s.flights.some((f) => f.id === "B")
       : mission.status(s, "B") === "巡检中";
     if (patrolActive) line("B", mission.patrol, "patrol");
     for (const id of mission.ids) {
       const task = multi && dual.assigned(s, id);
       const here = multi ? dual.position(s, id) : mission.position(s, id);
-      if (task)
+      if (task) {
+        const flight = dual.flight(s, task);
         line(
           id,
-          [mission.units[id].home, dual.jobs[task].point],
-          s.stage === "pick" ? "preview" : "active",
+          [flight?.origin ?? here, dual.job(s, task).point],
+          flight ? "active" : "preview",
         );
+      }
       buttons[id].classList.toggle(
         "delivered",
         Boolean(task && dual.report(s, task)),
@@ -122,7 +125,8 @@ const view = (() => {
           "preview",
         );
     }
-    place(fire, mission.fire);
+    if (!fire.hidden)
+      place(fire, multi ? dual.job(s, "fire").point : mission.fire);
     routes.innerHTML = paths.join("");
   }
   function resize() {

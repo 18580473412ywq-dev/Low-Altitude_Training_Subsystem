@@ -1,6 +1,6 @@
 # 03 任务规划与协同控制子系统
 
-> 当前从 [开发交接](START-HERE.md) 进入 V0.3 整改和三层样关开发。下方按时间保留历次交接。
+> V0.3 界面整改和三层样关已交付待评审。见 [一分钟演示和教员核对表](docs/V0.3.md)。下方按时间保留历次交接。
 
 ## Demo V0.1 范围
 
@@ -105,3 +105,40 @@
 - 双击 [启动规划.cmd](启动规划.cmd) 或 [启动应急.cmd](启动应急.cmd)，选「03 多任务调度」并接受任务。火情选 B、积水选 A，核对 [1024×640 原版](emergency/multi-before.jpg) 和 [整改后](emergency/multi-compact.jpg)。点确认执行、快进、继续执行、快进，02:30 与 03:00 回传得 2 分。
 - 仓库根目录以 Node 24、npm 10 执行 `npm.cmd install --prefix apps/01-scene --no-save --no-package-lock playwright-core@1.56.1`。开发前 `node apps/03-planning/emergency/test-dual.cjs`、`node apps/03-planning/emergency/test.cjs` 及在 `apps/01-scene/node_modules` 执行的 `node ../../03-planning/test.cjs` 均退出 0。整改后重跑第一项退出 0，增加顶栏与任务卡文字、边框、分行、小窗口遮挡及停表断言。人工查看离线 Edge 同一方案的两张实测截图，按钮可操作，两个截止均可读。
 - 使用本地三维地图与模拟回传，未验证系统默认浏览器。尚无本次整改后反馈。下一步按开工指令交付三层样关。
+
+### 2026-12-27 · V0.3 基础、进阶、独立考核样关，待评审
+
+接续界面整改 `3e4b800`。根据本轮开工要求在同一简报加入三个层级。保留 01 基础派遣、02 续航约束、原巡检及两条离线启动入口。只修改 03，未改共享场景。重新分配保留层级，清空计划、派遣记录、航迹、回传、成绩和时钟。重新接受任务返回选关。
+
+**启动与一分钟演示**
+
+保留相邻 01-scene，双击 [启动规划.cmd](启动规划.cmd) 或 [启动应急.cmd](启动应急.cmd)，选「03 多任务调度」。也可用 Edge 离线打开 [基础](emergency/index.html?exercise=multi&level=basic)、[进阶](emergency/index.html?exercise=multi&level=advanced)、[考核](emergency/index.html?exercise=multi&level=exam)。[界面整改前](emergency/multi-before.jpg) / [整改后](emergency/multi-compact.jpg)。
+
+1. 基础接受任务，火情 B、积水 A，确认、快进、继续、快进，核对 [02:30 准时和 03:00 提前回传](emergency/multi-pass.jpg)。
+2. 重新接受任务切进阶，先派 B 拍积水，快进到 [01:00 新任务](emergency/advanced-compact.jpg)，再派 C 侦察火情，快进至 [1 分复盘](emergency/advanced-review.jpg)。重新分配后改用 [先 A 后 B](emergency/advanced-pick.jpg) 对比 2 分。
+3. 在 [独立考核](emergency/exam-brief.jpg) 自行选机并提交。提交前只提供载荷、时限、可用性和预计回传数据，提交后核对 [成绩、时段与当时备选机](emergency/exam-pass.jpg)。详见 [九种可执行方案](docs/V0.3.md)。
+
+**教学参数与规则**
+
+- 基础、进阶均为火情热像截止 04:00，积水可见光截止 02:30。进阶 00:00 仅公开积水，01:00 才公开火情、位置和时限，自动停表。先派 A 时 B 从巡检位置 (−600, −450) 出发，剩余续航 11:00，往返需 05:30，03:30 回传。先派 B 虽能将积水回传提前至 01:36，但 01:00 尚被占用，C 的热像要到 06:00 才回传。
+- 考核同时下发。相对原火点，按东、南米计，火情移到 (390, 208)，截止 03:00，积水移到 (−720, −180)，截止 01:30。火情 C、积水 B 分别 02:50 和 01:12 回传得 2 分。沿用基础答案会两项超时。
+- 每项首帧不晚于截止得 1 分，考核还须同机执行时段无重叠。提交前拦截重复占用，复盘独立检查从派遣到回传的时段。先后时段首尾相接不算重叠。每次确认保留当时机位、预计回传和可用备选，复盘中按实际回传顺序列出时差及分数。
+
+**实测**
+
+仓库根目录使用 [开工指令](START-HERE.md) 的 Node、Edge 与 playwright-core 1.56.1。以下五项均退出 0。
+
+```powershell
+node apps/03-planning/emergency/test-dispatch.cjs
+node apps/03-planning/emergency/test-dual.cjs --shots
+node apps/03-planning/emergency/test-levels.cjs --shots
+node apps/03-planning/emergency/test.cjs
+Push-Location apps/01-scene/node_modules
+node ../../03-planning/test.cjs
+Pop-Location
+```
+
+- 模型验证错时下发、机位连续、巡检耗电、锁定首派、重叠与相接时段。离线 Edge 覆盖基础三方案、进阶两种首派、考核 0/1/2 分、冲突拦截、规则停表、地图预览、重试和切关。进阶 A 后派 C 另有模型用例。原单任务八种组合、两个启动脚本指向的页面及巡检回归通过。
+- 人工检查选关、地图、首项、复盘截图。对进阶简报、首派、二次选择、首项及复盘另作七档窗口检查，修复 960×540 的阶段隐藏及起降点遮挡，复测通过。实际运行「启动规划.cmd」，系统默认夸克打开页面，点击 03、接受任务、地图 B、表格 A，双虚线可见，分配时保持 00:00，重置返回选关。「启动应急.cmd」与其目标相同，未另用夸克启动。
+- 仍为教学模拟，首帧到场即回传，直线匀速，返航仅计续航预算，B 巡检延误固定提示 3 分钟。未接真实链路、避障、恢复或成绩持久化，未测手机。以上新增地点、时限与难度待评审，尚无本版反馈。下一步根据评审调整 V0.3，再推进后续版本。
+- 当前 GitHub 连接只有读取权限，本地保留两次提交。从 `dcb4013` 导出含截图的 Git 补丁，主分支由委托人集成。

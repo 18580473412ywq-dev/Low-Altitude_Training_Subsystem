@@ -1,6 +1,6 @@
 # 03 调度员训练开发交接
 
-本轮从 V0.3 开始开发。先验证现有 Demo，随即完成界面整改和多任务三层样关，交付待评审版本。旧版只试跑 V0.1 的任务已结束。
+V0.3 界面整改和多任务三层样关已完成，待评审。先看 [最新交接](HANDOFF.md) 与 [三层演示](docs/V0.3.md)。收到反馈后继续，V0.4 尚未开工。下文保留本轮开发依据。
 
 ## 取得代码
 
@@ -38,7 +38,9 @@ git pull --ff-only origin work/03-planning
 
 ```powershell
 npm.cmd install --prefix apps/01-scene --no-save --no-package-lock playwright-core@1.56.1
+node apps/03-planning/emergency/test-dispatch.cjs
 node apps/03-planning/emergency/test-dual.cjs
+node apps/03-planning/emergency/test-levels.cjs
 node apps/03-planning/emergency/test.cjs
 Push-Location apps/01-scene/node_modules
 node ../../03-planning/test.cjs
