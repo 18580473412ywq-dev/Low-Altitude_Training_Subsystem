@@ -67,7 +67,7 @@ function decision() {
       title,
       message: "点机标或表格中的一行，预览航线和回传时刻。",
       preview: "都能按时回传时，优先让 B 继续巡检。",
-      action: "请先选择飞行器",
+      action: "请选择飞行器",
     };
   const calc = mission.estimate(state, selection);
   const change = selection === active ? "维持" : "改派";
@@ -162,12 +162,12 @@ function refresh() {
   el("accept").textContent = !ready
     ? "正在载入地图…"
     : intro
-      ? "接单，开始训练"
+      ? "接受任务"
       : "返回当前任务";
   el("goal").textContent = clock(s.deadline);
   el("duration").textContent = intro
     ? "深圳湾　·　训练约 3～5 分钟"
-    : "玩法说明　·　已暂停计时";
+    : "操作规则　·　已暂停计时";
   if (intro) {
     if (!el("brief").open) el("brief").showModal();
     return;

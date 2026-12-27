@@ -33,6 +33,14 @@ for (const [first, second, due] of [
     assert.deepEqual(m.position(s, first), m.units[first].home);
   m.step(s, 600);
   assert.equal(s.time, due);
+  assert.equal(s.events.length, 5);
+  assert.equal(s.events[0].note, "接受任务，截止 06:00");
+  assert.ok(s.events.every(({ note }) => note.length <= 24));
+  assert.ok(
+    s.events
+      .at(-1)
+      .note.startsWith((first === second ? "维持 " : "改派 ") + second),
+  );
   assert.deepEqual(m.position(s, second), m.fire);
 }
 console.log(
@@ -160,12 +168,21 @@ console.log(
       assert.ok(await p.evaluate(() => document.activeElement.id === "accept"));
       console.log(name, "->", relative);
     }
+    assert.equal(await read("accept"), "接受任务");
+    assert.equal(await read("restart"), "重新接受任务");
+    assert.deepEqual(await p.locator("#brief dt").allTextContents(), [
+      "载荷",
+      "续航",
+      "回传时限",
+      "巡检影响",
+    ]);
     await checkLayout("brief");
     await p.setViewportSize({ width: 1366, height: 768 });
     await click("#params");
     await click("#assumptions button");
     await click("#accept");
     await checkLayout("pick");
+    assert.equal(await read("help"), "操作规则");
     await p.setViewportSize({ width: 1280, height: 720 });
     await p.selectOption("#rate", "12");
     await click('.pin[aria-label="选择 A 机"]');
@@ -188,6 +205,7 @@ console.log(
     assert.equal(checkpoint.state.time, 60);
     assert.match(await read("message"), /超时 01:00/);
     await click("#help");
+    assert.match(await read("duration"), /操作规则/);
     assert.equal(await read("goal"), "04:00");
     await p.keyboard.press("Escape");
     await unit("B");
@@ -207,7 +225,7 @@ console.log(
     await p.waitForSelector("#review[open]", { timeout: 22000 });
     assert.match(await read("result"), /提前 00:30/);
     assert.match(await read("impact"), /03:30.*延误 3/);
-    assert.match(await read("events"), /优先方案/);
+    assert.match(await read("events"), /派出 C，预计 05:00，巡检继续/);
     await checkLayout("review");
     await p.setViewportSize({ width: 1366, height: 768 });
     await click("#retry");
@@ -218,8 +236,9 @@ console.log(
     await go();
     assert.match(await read("result"), /超时 01:00/);
     assert.match(await read("impact"), /05:00.*未延误/);
-    assert.match(await read("events"), /优先方案/);
-    assert.doesNotMatch(await read("events"), /暂停巡检/);
+    assert.match(await read("events"), /派出 C，预计 05:00，巡检继续/);
+    assert.match(await read("events"), /维持 C，备选 B/);
+    assert.doesNotMatch(await read("events"), /改派 B|巡检暂停/);
     await click("#restart");
     await click("#accept");
     await unit("B");

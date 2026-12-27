@@ -98,7 +98,7 @@ const mission = (() => {
   function accept(s) {
     if (s.stage !== "brief") return;
     s.stage = "pick";
-    log(s, "接单，首帧回传截止 06:00。");
+    log(s, "接受任务，截止 06:00");
   }
   function confirm(s, id) {
     if (!deciding(s) || !ids.includes(id)) return false;
@@ -106,11 +106,7 @@ const mission = (() => {
     if (!eligible) {
       log(
         s,
-        id +
-          " 机未派出，" +
-          (units[id].thermal
-            ? "往返续航不足。"
-            : "仅有可见光，无法回传热成像。"),
+        id + " 未派出，" + (units[id].thermal ? "续航不足" : "缺少热成像"),
       );
       return false;
     }
@@ -119,8 +115,8 @@ const mission = (() => {
       log(
         s,
         id === "C"
-          ? "首派 C，预计 05:00。按当时的 06:00 截止，按时且保留巡检，是优先方案。"
-          : "首派 B，预计 03:00。满足当时的 06:00 截止，但 C 也能按时且不影响巡检。",
+          ? "派出 C，预计 05:00，巡检继续"
+          : "派出 B，巡检暂停，C 也能按时",
       );
       s.stage = "outbound";
     } else {
@@ -129,11 +125,11 @@ const mission = (() => {
         s,
         id === "B"
           ? id === s.first
-            ? "维持 B，03:00 仍达标，无需改派。"
-            : "改派 B，03:30 能达标。暂停巡检，C 返回待命点。"
+            ? "维持 B，仍能按时回传"
+            : "改派 B 以赶上新时限，C 返航"
           : id === s.first
-            ? "维持 C，预计 05:00，超过新截止。此时改派 B 可在 03:30 回传。"
-            : "改派 C，预计 06:00，超过新截止。维持 B 本可达标，且巡检已中断。",
+            ? "维持 C，备选 B 可在 03:30 回传"
+            : "改派 C，B 原可按时回传",
       );
       s.stage = "final";
     }
@@ -148,10 +144,9 @@ const mission = (() => {
     if (s.stage === "outbound") {
       s.stage = "update";
       s.deadline = 240;
-      log(s, "现场更新，截止由 06:00 提前至 04:00，暂停复核。");
+      log(s, "截止提前至 04:00");
     } else {
       s.stage = "done";
-      log(s, owner(s) + " 机首帧热成像已回传，训练结束。");
     }
   }
   return {
