@@ -1,0 +1,174 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>城市应急派遣 · 深圳湾</title>
+    <link rel="stylesheet" href="scene.css" />
+  </head>
+  <body>
+    <header>
+      <div class="brand">
+        <svg viewBox="0 0 40 40" width="38" height="38" aria-hidden="true">
+          <circle
+            cx="20"
+            cy="20"
+            r="16"
+            fill="none"
+            stroke="#248ea6"
+            stroke-width="2"
+          />
+          <path d="M20 2L34 34 20 25 6 34Z" fill="#53e5f2" />
+          <path d="M20 2V25L34 34Z" fill="#1895df" />
+        </svg>
+        <div>
+          <small>深圳湾　/　协同控制训练　03</small>
+          <h1>城市应急派遣</h1>
+        </div>
+      </div>
+      <div class="instrument">
+        <small>仿真时间</small><strong id="clock">00:00</strong>
+      </div>
+      <div class="instrument">
+        <small>当前阶段</small><b id="phase">任务简报</b>
+      </div>
+      <div class="instrument">
+        <small>首帧截止</small><strong id="deadline">06:00</strong>
+      </div>
+      <a href="../index.html">巡检规划 ↗</a>
+    </header>
+    <div class="layout">
+      <aside class="left">
+        <div class="heading">
+          <h2>任务单</h2>
+          <span class="urgent">紧急</span>
+        </div>
+        <section class="incident">
+          <small>消防侦察　/　SZ-017</small>
+          <h3>街区火情</h3>
+          <p>派出一架飞行器，向现场指挥员回传首帧热成像，确认热源位置。</p>
+          <div id="limit"></div>
+          <div class="row">执行机 <b id="owner"></b></div>
+        </section>
+        <section>
+          <div class="heading">
+            <h3>滨岸巡检</h3>
+            <small>原任务</small>
+          </div>
+          <p>B 机沿岸巡检，可临时中断。</p>
+          <div id="patrol"></div>
+        </section>
+        <h3>调派规则</h3>
+        <ol class="rules">
+          <li>具备热成像能力，剩余续航须覆盖去程和返航。</li>
+          <li>首帧不晚于截止时刻，刚好准时也达标。</li>
+          <li>若都能达标，优先让原巡检持续执行。</li>
+        </ol>
+        <button id="params">模拟参数与假设　ⓘ</button>
+      </aside>
+      <main id="map" aria-label="深圳湾三维态势图">
+        <div class="maphead">
+          <span><i></i> 深圳湾　/　三维态势</span><span>↑ 北</span>
+        </div>
+        <svg id="paths" aria-hidden="true"></svg>
+        <div id="pins"></div>
+        <div id="mapnote" hidden></div>
+        <div class="legend">
+          <span class="sample"></span>生效<span class="sample preview"></span
+          >预览<span class="sample patrol"></span>巡检<span class="base">H</span
+          >起降点
+        </div>
+        <small class="credit">训练模拟　·　© OpenStreetMap contributors</small>
+      </main>
+      <aside class="right">
+        <div class="heading">
+          <h2>机队对比</h2>
+          <small>03 架</small>
+        </div>
+        <p class="hint">续航显示剩余与所需时间，含返航。</p>
+        <div id="cards"></div>
+        <div id="preview" role="status"></div>
+      </aside>
+    </div>
+    <footer>
+      <div class="instructions">
+        <small id="step"></small>
+        <div id="message" role="status"></div>
+      </div>
+      <div class="actions">
+        <select aria-label="仿真倍速" id="rate">
+          <option value="2">2× 速度</option>
+          <option value="6">6× 速度</option>
+          <option value="12">12× 速度</option>
+        </select>
+        <button id="reset">全关重置</button>
+        <button id="go" disabled>加载地图…</button>
+      </div>
+    </footer>
+    <dialog id="review">
+      <div class="heading">
+        <small>决策复盘　/　模拟首帧已收到</small
+        ><button data-close>查看地图</button>
+      </div>
+      <h2 id="result"></h2>
+      <div id="impact"></div>
+      <h3>决策时间线</h3>
+      <ol id="events"></ol>
+      <div class="actions">
+        <button id="retry">从 01:00 重试</button
+        ><button class="primary" id="restart">重新接单</button>
+      </div>
+    </dialog>
+    <dialog id="assumptions">
+      <h2>模拟参数与假设</h2>
+      <p>
+        深圳湾虚拟火点，固定晴天。用水平直线距离估算，到场即回传。位置和机型参数仅用于训练。
+      </p>
+      <table>
+        <thead>
+          <tr>
+            <th>机号</th>
+            <th>初始距离</th>
+            <th>应急速度</th>
+            <th>初始续航</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>A</td>
+            <td>400 m</td>
+            <td>3.33 m/s</td>
+            <td>08:00</td>
+          </tr>
+          <tr>
+            <td>B</td>
+            <td>900 m</td>
+            <td>5 m/s</td>
+            <td>12:00</td>
+          </tr>
+          <tr>
+            <td>C</td>
+            <td>1020 m</td>
+            <td>3.4 m/s</td>
+            <td>16:00</td>
+          </tr>
+        </tbody>
+      </table>
+      <p>
+        B 巡检速度 2.5 m/s，改派后按任务设定预计巡检延误 3
+        分钟。返航按火点到各自起降点计算，B 以巡检起点为返航点。
+      </p>
+      <p>
+        飞行一秒消耗一秒续航，待命不耗电。时刻以分秒显示。未考虑避障、风场、能耗变化、设备预热及传输延迟。首帧用回传事件表示。
+      </p>
+      <button class="primary" data-close>知道了</button>
+    </dialog>
+    <script src="../../01-scene/vendor/three.min.js"></script>
+    <script src="../../01-scene/lighting.js"></script>
+    <script src="../../01-scene/world.js"></script>
+    <script src="../../01-scene/city.js"></script>
+    <script src="lesson.js"></script>
+    <script src="map.js"></script>
+    <script src="training.js"></script>
+  </body>
+</html>

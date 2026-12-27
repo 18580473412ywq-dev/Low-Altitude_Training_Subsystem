@@ -1,0 +1,130 @@
+// Adapter for 01's offline Three.js world. Camera stays fixed between decisions.
+const pos = new T.Vector3(-6440, 200, 3020);
+const aircraft = { group: new T.Group() };
+ring.visible = false;
+const view = (() => {
+  const map = document.querySelector("#map");
+  map.prepend(renderer.domElement);
+  const pins = document.querySelector("#pins"),
+    routes = document.querySelector("#paths");
+  const buttons = {},
+    pads = {};
+  function marker(tag, cls, text) {
+    const node = document.createElement(tag);
+    node.className = cls;
+    node.innerHTML = text;
+    pins.append(node);
+    return node;
+  }
+  for (const id of mission.ids) {
+    pads[id] = marker("div", "home", "H");
+    pads[id].title = id + " 机起降点";
+    const icon =
+      '<svg viewBox="0 0 24 24" aria-hidden="true"><path stroke="currentColor" stroke-width="3" d="M5 5L19 19M19 5L5 19"/><g stroke="currentColor" fill="#092036" stroke-width="2">' +
+      [5, 19]
+        .flatMap((x) =>
+          [5, 19].map((y) => '<circle cx="' + x + '" cy="' + y + '" r="4"/>'),
+        )
+        .join("") +
+      "</g></svg>";
+    buttons[id] = marker("button", "pin", icon + id);
+    buttons[id].setAttribute("aria-label", "选择 " + id + " 机");
+    buttons[id].onclick = () => selectUnit(id);
+  }
+  const fire = marker("div", "fire", "<span>火情现场</span>");
+  function xy([east, south]) {
+    const p = new T.Vector3(pos.x + east, pos.y, pos.z + south).project(camera);
+    return [
+      ((1 + p.x) * map.clientWidth) / 2,
+      ((1 - p.y) * map.clientHeight) / 2,
+    ];
+  }
+  function place(node, point) {
+    const [x, y] = xy(point);
+    node.style.left = x + "px";
+    node.style.top = y + "px";
+  }
+  function draw(s, selection) {
+    const paths = [];
+    function line(id, points, kind) {
+      const d = points.map((p) => xy(p).join(" ")).join(" L");
+      const color = {
+        preview: "#ffe385",
+        active: "#5decff",
+        return: "#5decff",
+        patrol: "#60efbb",
+      }[kind];
+      const dash = kind === "preview" ? 'stroke-dasharray="9 7"' : "";
+      paths.push(
+        `<g fill="none" stroke-linejoin="round" data-kind="${kind}" data-id="${id}" ${dash}><path d="M${d}" stroke="#102338" stroke-opacity=".82" stroke-width="6"/><path d="M${d}" stroke="${color}" stroke-width="3"/></g>`,
+      );
+    }
+    const active = mission.owner(s);
+    const patrolActive = mission.status(s, "B") === "巡检中";
+    if (patrolActive) line("B", mission.patrol, "patrol");
+    for (const id of mission.ids) {
+      const here = mission.position(s, id);
+      place(pads[id], mission.units[id].home);
+      place(buttons[id], here);
+      const originScreen = xy(mission.units[id].home),
+        currentScreen = xy(here);
+      const close =
+        Math.abs(originScreen[0] - currentScreen[0]) < 40 &&
+        Math.abs(originScreen[1] - currentScreen[1]) < 28;
+      pads[id].style.marginTop = close ? "28px" : "0";
+      buttons[id].setAttribute("aria-pressed", id === selection);
+      buttons[id].disabled = !mission.deciding(s);
+      if (active === id) {
+        const origin = mission.changed(s)
+          ? mission.position({ ...s, second: null, time: 60 }, id)
+          : mission.units[id].home;
+        line(id, [origin, mission.fire], "active");
+      }
+      if (mission.changed(s) && s.first === id && s.time < 120)
+        line(id, [here, mission.units[id].home], "return");
+    }
+    if (mission.deciding(s) && selection && selection !== active) {
+      line(
+        selection,
+        [mission.position(s, selection), mission.fire],
+        "preview",
+      );
+      if (active && mission.estimate(s, selection).eligible)
+        line(
+          active,
+          [mission.position(s, active), mission.units[active].home],
+          "preview",
+        );
+    }
+    place(fire, mission.fire);
+    routes.innerHTML = paths.join("");
+  }
+  function resize() {
+    resizeScene(map.clientWidth, map.clientHeight);
+    const range = Math.max(1770, 2210 / camera.aspect);
+    camera.position
+      .copy(pos)
+      .add(new T.Vector3(0, range * 0.897, range * 0.442));
+    camera.lookAt(pos);
+    camera.updateMatrixWorld();
+    render(0);
+  }
+  async function load(redraw) {
+    await city.load("../../01-scene/assets/shenzhen.js");
+    climate("晴", 10000, 14);
+    resize();
+    new ResizeObserver(() => {
+      resize();
+      redraw();
+    }).observe(map);
+    // Finish loading city tiles even when the decision clock is stopped.
+    function finishTiles() {
+      if (!city.pending) return;
+      city.update(pos);
+      if (city.pending) requestAnimationFrame(finishTiles);
+      else render(0);
+    }
+    requestAnimationFrame(finishTiles);
+  }
+  return { load, draw };
+})();
