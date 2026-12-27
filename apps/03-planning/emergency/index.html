@@ -6,120 +6,144 @@
     <title>城市应急派遣 · 深圳湾</title>
     <link rel="stylesheet" href="scene.css" />
   </head>
-  <body>
-    <header>
-      <div class="brand">
-        <svg viewBox="0 0 40 40" width="38" height="38" aria-hidden="true">
-          <circle
-            cx="20"
-            cy="20"
-            r="16"
-            fill="none"
-            stroke="#248ea6"
-            stroke-width="2"
-          />
-          <path d="M20 2L34 34 20 25 6 34Z" fill="#53e5f2" />
-          <path d="M20 2V25L34 34Z" fill="#1895df" />
-        </svg>
+  <body data-stage="brief">
+    <main id="map" aria-label="深圳湾三维态势图">
+      <svg id="paths" aria-hidden="true"></svg>
+      <div id="pins"></div>
+      <div class="legend">
+        <span class="sample"></span>执行<span class="sample preview"></span
+        >预览<span class="sample patrol"></span>巡检<span class="base">H</span
+        >起降点
+      </div>
+      <small class="credit">模拟场景 · © OpenStreetMap contributors</small>
+    </main>
+    <header class="pane">
+      <div class="identity">
+        <h1>深圳湾火情侦察</h1>
+        <span id="phase"></span>
+      </div>
+      <div class="timing">
+        <div>仿真时间 <strong id="clock">00:00</strong></div>
         <div>
-          <small>深圳湾　/　协同控制训练　03</small>
-          <h1>城市应急派遣</h1>
+          首帧截止 <s id="old" hidden>06:00 →</s>
+          <strong id="deadline">06:00</strong>
         </div>
       </div>
-      <div class="instrument">
-        <small>仿真时间</small><strong id="clock">00:00</strong>
-      </div>
-      <div class="instrument">
-        <small>当前阶段</small><b id="phase">任务简报</b>
-      </div>
-      <div class="instrument">
-        <small>首帧截止</small><strong id="deadline">06:00</strong>
-      </div>
-      <a href="../index.html">巡检规划 ↗</a>
-    </header>
-    <div class="layout">
-      <aside class="left">
-        <div class="heading">
-          <h2>任务单</h2>
-          <span class="urgent">紧急</span>
-        </div>
-        <section class="incident">
-          <small>消防侦察　/　SZ-017</small>
-          <h3>街区火情</h3>
-          <p>派出一架飞行器，向现场指挥员回传首帧热成像，确认热源位置。</p>
-          <div id="limit"></div>
-          <div class="row">执行机 <b id="owner"></b></div>
-        </section>
-        <section>
-          <div class="heading">
-            <h3>滨岸巡检</h3>
-            <small>原任务</small>
-          </div>
-          <p>B 机沿岸巡检，可临时中断。</p>
-          <div id="patrol"></div>
-        </section>
-        <h3>调派规则</h3>
-        <ol class="rules">
-          <li>具备热成像能力，剩余续航须覆盖去程和返航。</li>
-          <li>首帧不晚于截止时刻，刚好准时也达标。</li>
-          <li>若都能达标，优先让原巡检持续执行。</li>
-        </ol>
-        <button id="params">模拟参数与假设　ⓘ</button>
-      </aside>
-      <main id="map" aria-label="深圳湾三维态势图">
-        <div class="maphead">
-          <span><i></i> 深圳湾　/　三维态势</span><span>↑ 北</span>
-        </div>
-        <svg id="paths" aria-hidden="true"></svg>
-        <div id="pins"></div>
-        <div id="mapnote" hidden></div>
-        <div class="legend">
-          <span class="sample"></span>生效<span class="sample preview"></span
-          >预览<span class="sample patrol"></span>巡检<span class="base">H</span
-          >起降点
-        </div>
-        <small class="credit">训练模拟　·　© OpenStreetMap contributors</small>
-      </main>
-      <aside class="right">
-        <div class="heading">
-          <h2>机队对比</h2>
-          <small>03 架</small>
-        </div>
-        <p class="hint">续航显示剩余与所需时间，含返航。</p>
-        <div id="cards"></div>
-        <div id="preview" role="status"></div>
-      </aside>
-    </div>
-    <footer>
-      <div class="instructions">
-        <small id="step"></small>
-        <div id="message" role="status"></div>
-      </div>
-      <div class="actions">
+      <nav>
         <select aria-label="仿真倍速" id="rate">
           <option value="2">2× 速度</option>
           <option value="6">6× 速度</option>
           <option value="12">12× 速度</option>
         </select>
-        <button id="reset">全关重置</button>
-        <button id="go" disabled>加载地图…</button>
+        <button id="help">玩法说明</button><button id="reset">重置</button>
+      </nav>
+    </header>
+    <div id="desk">
+      <section id="comparison" class="pane">
+        <div class="columns headings">
+          <span>候选机</span><span>载荷</span><span>续航 · 剩余 / 往返</span
+          ><span>首帧回传</span><span>巡检影响</span>
+        </div>
+        <div id="cards"></div>
+      </section>
+      <section class="pane" id="coach">
+        <div class="bar">
+          <h2 id="step"></h2>
+          <b id="number"></b>
+        </div>
+        <div class="track"><div id="progress"></div></div>
+        <div role="status">
+          <p id="message"></p>
+          <p id="preview"></p>
+        </div>
+        <button id="go" class="primary"></button>
+      </section>
+    </div>
+    <dialog class="pane" id="brief" aria-labelledby="introTitle">
+      <div class="bar">
+        <h1 id="introTitle">城市应急派遣</h1>
+        <span id="duration">深圳湾　·　训练约 3～5 分钟</span>
       </div>
-    </footer>
-    <dialog id="review">
-      <div class="heading">
-        <small>决策复盘　/　模拟首帧已收到</small
-        ><button data-close>查看地图</button>
+      <div class="objective">
+        <h2>你是无人机调度员</h2>
+        <p>
+          深圳湾街区发生火情。派一架无人机，让指挥员最晚于
+          <strong id="goal">06:00</strong> 收到第一张热成像图。<b
+            >准时收到也达标。</b
+          >
+        </p>
       </div>
-      <h2 id="result"></h2>
-      <div id="impact"></div>
-      <h3>决策时间线</h3>
-      <ol id="events"></ol>
-      <div class="actions">
-        <button id="retry">从 01:00 重试</button
-        ><button class="primary" id="restart">重新接单</button>
+      <div class="guide">
+        <section>
+          <h2>怎样选机</h2>
+          <dl>
+            <dt>先看载荷</dt>
+            <dd>
+              要带热成像相机。A 机只有可见光相机，即使 02:00
+              到场，也无法传回热成像图。
+            </dd>
+            <dt>再看续航</dt>
+            <dd>
+              剩余续航要够飞到火点再返回。例如剩余 8 分钟，往返需要 6
+              分钟，余量为 2 分钟。
+            </dd>
+            <dt>比较首帧回传时刻</dt>
+            <dd>
+              看收到第一张图的时刻（分∶秒）。例如 01:00 派出，飞 2
+              分钟后回传，首帧时刻为 03:00。
+            </dd>
+            <dt>都能按时，再保巡检</dt>
+            <dd>
+              调走 B 机会让滨岸巡检延误 3 分钟。若另一架也能按时交图，优先让 B
+              继续巡检。
+            </dd>
+          </dl>
+        </section>
+        <section>
+          <h2>怎样操作</h2>
+          <ol>
+            <li>
+              <b>接单，点选一架飞机</b
+              >点地图机标或机队表格中的一行，预览黄色虚线航线。选机时暂停计时。
+            </li>
+            <li>
+              <b>确认派遣</b
+              >核对回传时刻和巡检影响，点击确认。实线表示航线生效，时钟开始走动。
+            </li>
+            <li>
+              <b>截止变化时重新比较</b>01:00
+              自动暂停。原机能按时交图，可点「维持」。也可另选一架，点「改派」。
+            </li>
+            <li>
+              <b>看复盘，再试一次</b>收到首帧后自动复盘。点「从 01:00
+              重试」，换个决定比较结果。
+            </li>
+          </ol>
+        </section>
+      </div>
+      <div class="bottom">
+        <a href="../index.html">巡检规划 ↗</a
+        ><button id="params">模拟参数</button
+        ><button class="primary" id="accept" autofocus disabled>
+          正在载入地图…
+        </button>
       </div>
     </dialog>
-    <dialog id="assumptions">
+    <dialog class="pane" id="review">
+      <div class="bar">
+        <h2>派遣复盘</h2>
+        <button data-close>查看地图</button>
+      </div>
+      <h1 id="result"></h1>
+      <p id="impact"></p>
+      <h3>决策记录</h3>
+      <ol id="events"></ol>
+      <div class="bottom">
+        <button id="restart">重新接单</button
+        ><button class="primary" id="retry">从 01:00 重试</button>
+      </div>
+    </dialog>
+    <dialog class="pane" id="assumptions">
       <h2>模拟参数与假设</h2>
       <p>
         深圳湾虚拟火点，固定晴天。用水平直线距离估算，到场即回传。位置和机型参数仅用于训练。

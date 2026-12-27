@@ -66,7 +66,7 @@ console.log(
         state,
         positions: mission.ids.map((id) => mission.position(state, id)),
       }));
-    const skip = () => p.evaluate(() => advance(600));
+
     const shot = async (name) => {
       if (process.argv.includes("--shots"))
         await p.screenshot({
@@ -74,96 +74,172 @@ console.log(
           quality: 91,
         });
     };
-    await p.goto(pathToFileURL(path.join(__dirname, "index.html")).href);
-    await p.waitForFunction(() => ready && city.pending === 0);
-    await shot("brief");
-    for (const [width, height] of [
+
+    const sizes = [
       [1280, 720],
       [1366, 768],
       [1440, 900],
-    ]) {
-      await p.setViewportSize({ width, height });
-      await p.waitForTimeout(300);
-      const overflow = await p.evaluate(() =>
-        [...document.querySelectorAll("body,aside")].map((n) => [
-          n.scrollWidth - n.clientWidth,
-          n.scrollHeight - n.clientHeight,
-        ]),
-      );
-      console.log(width, height, overflow);
-      assert.ok(overflow.flat().every((x) => x <= 1));
+      [1920, 1080],
+      [2457, 1378],
+    ];
+    async function checkLayout(stage) {
+      for (const [width, height] of sizes) {
+        await p.setViewportSize({ width, height });
+        await p.waitForTimeout(330);
+        const issues = await p.evaluate(() => {
+          const bad = [];
+          const selectors = document.querySelector("dialog[open]")
+            ? "dialog[open],dialog[open] button,dialog[open] .guide,dialog[open] a"
+            : "header,#desk,#coach,header button,.columns, #go, .pin,.fire,.home,.legend";
+          for (const n of document.querySelectorAll(selectors)) {
+            if (!n.getClientRects().length) continue;
+            const r = n.getBoundingClientRect();
+            if (
+              (!n.matches(".fire") && n.scrollWidth > n.clientWidth + 2) ||
+              n.scrollHeight > n.clientHeight + 2 ||
+              r.left < 0 ||
+              r.top < 0 ||
+              r.bottom > innerHeight ||
+              r.right > innerWidth
+            )
+              bad.push([
+                n.id || n.className,
+                n.scrollWidth - n.clientWidth,
+                n.scrollHeight - n.clientHeight,
+                r.top,
+                r.bottom,
+              ]);
+            if (
+              n.matches(".pin,.home,.fire") &&
+              (r.top <
+                document.querySelector("header").getBoundingClientRect()
+                  .bottom ||
+                r.bottom >
+                  document.querySelector("#desk").getBoundingClientRect().top)
+            )
+              bad.push("map overlaps panel");
+            if (
+              n.matches("button,a") &&
+              !n.contains(
+                document.elementFromPoint(
+                  r.left + r.width / 2,
+                  r.top + r.height / 2,
+                ),
+              )
+            )
+              bad.push("covered " + n.outerHTML.slice(0, 70));
+          }
+          return bad;
+        });
+        if (
+          (width === 1280 && stage === "brief") ||
+          (width === 1920 && stage === "pick") ||
+          (width === 1440 && stage === "update") ||
+          (width === 1366 && stage === "review")
+        )
+          await shot(stage);
+        if (issues.length) console.log(stage, width, height, issues);
+        assert.deepEqual(issues, []);
+      }
+      console.log(stage, "layout OK");
     }
+    const fs = require("node:fs");
+    const target = path.join(__dirname, "index.html");
+    for (const name of ["启动应急.cmd", "启动规划.cmd"]) {
+      const command = fs
+        .readFileSync(path.join(__dirname, "..", name), "ascii")
+        .trim();
+      const relative = command.match(/^@start "" "%~dp0([^"]+)"$/)[1];
+      const file = path.resolve(__dirname, "..", relative);
+      assert.equal(file, target);
+      await p.goto(pathToFileURL(file).href);
+      await p.waitForFunction(
+        () => typeof ready !== "undefined" && ready && city.pending === 0,
+      );
+      assert.ok(await p.isVisible("#brief"));
+      assert.ok(await p.evaluate(() => document.activeElement.id === "accept"));
+      console.log(name, "->", relative);
+    }
+    await checkLayout("brief");
+    await p.setViewportSize({ width: 1366, height: 768 });
     await click("#params");
     await click("#assumptions button");
+    await click("#accept");
+    await checkLayout("pick");
+    await p.setViewportSize({ width: 1280, height: 720 });
     await p.selectOption("#rate", "12");
-    await go();
     await click('.pin[aria-label="选择 A 机"]');
-    assert.match(await read("cards"), /02:00/);
+    assert.match(await read("message"), /02:00/);
     await go();
     assert.match(await read("message"), /缺少热成像/);
     assert.equal((await data()).state.time, 0);
     assert.equal((await data()).state.first, null);
     await unit("C");
     assert.equal(await p.locator("[data-kind=preview]").count(), 1);
-    assert.match(await read("preview"), /05:00/);
+    assert.match(await read("message"), /05:00/);
     await go();
+    await click("#help");
+    const paused = await data();
+    await p.waitForTimeout(450);
+    assert.deepEqual(await data(), paused);
+    await click("#accept");
     await p.waitForFunction(() => state.stage === "update");
     const checkpoint = await data();
     assert.equal(checkpoint.state.time, 60);
-    assert.match(await read("preview"), /超时 01:00/);
+    assert.match(await read("message"), /超时 01:00/);
+    await click("#help");
+    assert.equal(await read("goal"), "04:00");
+    await p.keyboard.press("Escape");
     await unit("B");
     assert.equal(await p.locator("[data-kind=preview]").count(), 2);
-    assert.match(await read("preview"), /03:30/);
+    assert.match(await read("message"), /03:30/);
     assert.match(await read("cards"), /05:30/);
-    await p.waitForTimeout(400);
+    await checkLayout("update");
     assert.deepEqual(await data(), checkpoint);
-    await shot("update");
-    await p.setViewportSize({ width: 1280, height: 720 });
-    assert.ok(
-      await p.evaluate(() =>
-        [...document.querySelectorAll("aside")].every(
-          (n) => n.scrollHeight <= n.clientHeight,
-        ),
-      ),
-    );
     await p.setViewportSize({ width: 1440, height: 900 });
     await go();
-    assert.match(await read("patrol"), /暂停/);
-    assert.match(await read("cards"), /返回待命点[\s\S]*若现在派出/);
+    assert.match(await read("message"), /巡检暂停/);
+    assert.match(await read("message"), /返回待命点/);
     assert.equal(await p.locator("[data-kind=return][data-id=C]").count(), 1);
     assert.equal(await p.locator("[data-kind=active][data-id=B]").count(), 1);
-    await p.waitForTimeout(900);
+    await p.waitForTimeout(850);
     await shot("flight");
-    await p.waitForSelector("#review[open]", { timeout: 20000 });
+    await p.waitForSelector("#review[open]", { timeout: 22000 });
     assert.match(await read("result"), /提前 00:30/);
     assert.match(await read("impact"), /03:30.*延误 3/);
     assert.match(await read("events"), /优先方案/);
-    await shot("review");
+    await checkLayout("review");
+    await p.setViewportSize({ width: 1366, height: 768 });
     await click("#retry");
     assert.deepEqual(await data(), checkpoint);
     assert.equal(await p.locator("[data-kind=return]").count(), 0);
     assert.match(await read("go"), /维持 C/);
     await go();
-    await skip();
+    await go();
     assert.match(await read("result"), /超时 01:00/);
     assert.match(await read("impact"), /05:00.*未延误/);
     assert.match(await read("events"), /优先方案/);
     assert.doesNotMatch(await read("events"), /暂停巡检/);
     await click("#restart");
-    await go();
+    await click("#accept");
     await unit("B");
     await go();
-    await skip();
-    assert.match(await read("preview"), /03:00/);
     await go();
-    await skip();
+    assert.match(await read("message"), /03:00/);
+    await go();
+    await go();
     assert.match(await read("result"), /提前 01:00/);
     assert.match(await read("impact"), /03:00.*延误 3/);
     assert.match(await read("events"), /C 也能按时/);
     await click("#retry");
+    await unit("C");
+    await go();
+    await go();
+    assert.match(await read("result"), /超时 02:00/);
+    await click("#retry");
     await click("#reset");
     assert.deepEqual((await data()).state, m.start());
-    await go();
+    await click("#accept");
     await unit("C");
     await go();
     await click("#reset");
@@ -176,9 +252,11 @@ console.log(
         n === 5 &&
         points.length === 15,
     );
+    await click('a[href="emergency/index.html"]');
+    await p.waitForSelector("#brief[open]");
     assert.deepEqual(errors, []);
     console.log(
-      "PASS: offline Edge, A rejection, C to B, retry, keep C, keep B, reset, original patrol",
+      "PASS: offline Edge, both launch targets, guide and pause, A rejection, all decisions, retry, reset, original patrol round trip",
     );
   } finally {
     await browser.close();

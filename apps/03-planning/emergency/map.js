@@ -69,9 +69,14 @@ const view = (() => {
       const originScreen = xy(mission.units[id].home),
         currentScreen = xy(here);
       const close =
-        Math.abs(originScreen[0] - currentScreen[0]) < 40 &&
-        Math.abs(originScreen[1] - currentScreen[1]) < 28;
-      pads[id].style.marginTop = close ? "28px" : "0";
+        Math.abs(originScreen[0] - currentScreen[0]) <
+          buttons[id].offsetWidth * 0.75 &&
+        Math.abs(originScreen[1] - currentScreen[1]) < buttons[id].offsetHeight;
+      pads[id].style.marginTop = close
+        ? originScreen[1] < currentScreen[1]
+          ? "-2.05rem"
+          : "2.05rem"
+        : "0";
       buttons[id].setAttribute("aria-pressed", id === selection);
       buttons[id].disabled = !mission.deciding(s);
       if (active === id) {
@@ -101,7 +106,17 @@ const view = (() => {
   }
   function resize() {
     resizeScene(map.clientWidth, map.clientHeight);
-    const range = Math.max(1770, 2210 / camera.aspect);
+    const w = map.clientWidth,
+      h = map.clientHeight;
+    const header = document.querySelector("header").getBoundingClientRect();
+    const desk = document.querySelector("#desk").getBoundingClientRect();
+    document.body.style.setProperty("--desk-h", desk.height + "px");
+    const top = header.bottom + 5,
+      bottom = desk.height ? desk.top - 30 : h;
+    const usableHeight = Math.max(160, bottom - top);
+    // Centre the simulation in the free map area, keeping the whole background visible.
+    camera.setViewOffset(w, h, 0, (h - top - bottom) / 2, w, h);
+    const range = Math.max((1390 * h) / usableHeight, 2190 / camera.aspect);
     camera.position
       .copy(pos)
       .add(new T.Vector3(0, range * 0.897, range * 0.442));
@@ -113,10 +128,16 @@ const view = (() => {
     await city.load("../../01-scene/assets/shenzhen.js");
     climate("晴", 10000, 14);
     resize();
-    new ResizeObserver(() => {
+    const observer = new ResizeObserver(() => {
       resize();
       redraw();
-    }).observe(map);
+    });
+    for (const panel of [
+      map,
+      document.querySelector("header"),
+      document.querySelector("#desk"),
+    ])
+      observer.observe(panel);
     // Finish loading city tiles even when the decision clock is stopped.
     function finishTiles() {
       if (!city.pending) return;
