@@ -1,6 +1,6 @@
 # 03 任务规划与协同控制子系统
 
-> V0.3 界面整改和三层样关已交付待评审。见 [一分钟演示和教员核对表](docs/V0.3.md)。下方按时间保留历次交接。
+> 最新为 V0.4 突发事件与任务恢复三层 Demo，待评审。见 [一分钟演示和教员核对表](docs/V0.4.md) 及 [V0.3 评审优化](docs/V0.3.md)。下方按时间保留历次交接。
 
 ## Demo V0.1 范围
 
@@ -149,3 +149,33 @@ Pop-Location
 - 双击「启动规划.cmd」或「启动应急.cmd」选 03。按 [评审演示](docs/V0.3.md) 比较进阶两种首派，查看 [960×540 事后对照](emergency/advanced-review-compact.jpg)。当时的备选仅供单项替换，同时展示被占用的原因，事后对照按模型重跑。考核点「换题」或「同题重试」。[题 2](emergency/exam-variant.jpg) 改用火点 (−120, −90) 截止 02:40，积水 (−640, 0) 截止 02:10，B 火情 02:30、A 积水 02:00 为唯一满分。与原题最优组合不同。
 - 仓库根目录执行 `node apps/03-planning/emergency/test-dispatch.cjs`、`node apps/03-planning/emergency/test-dual.cjs --shots`、`node apps/03-planning/emergency/test-levels.cjs --shots`、`node apps/03-planning/emergency/test.cjs`，并在 `apps/01-scene/node_modules` 执行 `node ../../03-planning/test.cjs`，五项均退出 0。九种原方案及三种新方案时刻和计分通过，离线 Edge 验证切题、清空、锁定恢复和早期练习。人工检查进阶小窗口、实时数据和 1440×900 变式。
 - 参数仅供教学，仍按直线飞行和到场回传。尚无本轮优化后反馈，按用户要求直接进入 V0.4 三层 Demo。
+
+### 2026-12-27 · V0.4 突发事件与任务恢复，待评审
+
+在 V0.3 评审优化 `ce7c4ef` 上继续。用户要求在同一简报新增三层练习，训练学员在改派后完成接替和恢复。保留原三项练习、三维巡检和两个离线入口，改动只在 03。复核反馈已落实，复盘扣除回传后悬停耗电，区分已抵达断点和已确认续巡，V0.3 考核演示也已改成「同题重试」和「换题」。
+
+**一分钟验收**　双击 [启动规划.cmd](启动规划.cmd) 或 [启动应急.cmd](启动应急.cmd)，选「04 任务恢复」基础训练。接受后快进至 [01:00 中断](emergency/recovery-stop.jpg)，立即改派 B，快进至 03:30 回传。点 B 检查[续巡缺 12 秒](emergency/recovery-battery.jpg)，再派 A 飞到断点。快进到 05:30，点「确认从断点续巡」，观察 [P2 之后的航线](emergency/recovery-resuming.jpg)，快进至 [11:42 复盘](emergency/recovery-pass.jpg)。到断点直接交卷应显示[未确认续巡](emergency/recovery-unconfirmed.jpg)且不达标。
+
+**教学参数与结果**　B 原计划 07:12 巡完，已巡 P1 后在 (−600, −450) 中断，下一点 P2，原机余 11:00。按航段计算机位、占用、耗电及直返预算，恢复时不得重巡 P1。分开检查热像时限、巡点与交接、占用和续航、巡检时限，4 分达标。详见[八条时间线和判据](docs/V0.4.md)。
+
+- 进阶 03:30 回传，等到 04:30 再派 A，12:42 巡完，早于 13:00，B 悬停 01:00 后[返航余 04:30](emergency/recovery-wait-review.jpg)。立即派 C 要到 14:42。释放当秒可接替，等待后可更换接替机。
+- 考核换火点和占用条件，03:45 回传恰好准时。[立即派 C](emergency/recovery-exam-pass.jpg) 于 14:57 巡完，早于 15:00。等到 07:30 再派 A 要到 15:42，B 悬停 03:45 后[返航余 01:15](emergency/recovery-exam-wait.jpg)。未恢复时只报已中断多久，不推算完工延误。
+
+**回归实测**　仓库根目录按 [环境说明](START-HERE.md) 准备依赖。以下七项均退出 0。`--shots` 用于刷新评审图，日常验证可省略。
+
+```powershell
+node apps/03-planning/emergency/test-dispatch.cjs
+node apps/03-planning/emergency/test-dual.cjs --shots
+node apps/03-planning/emergency/test-levels.cjs --shots
+node apps/03-planning/emergency/test.cjs
+Push-Location apps/01-scene/node_modules
+node ../../03-planning/test.cjs
+Pop-Location
+node apps/03-planning/emergency/test-recovery.cjs
+node apps/03-planning/emergency/test-recovery-ui.cjs --shots --realtime
+```
+
+- 原巡检、单任务、双任务及考核变式回归通过。恢复模型验证八条时间线，0.37 秒步进与快进结果一致，覆盖超时、重叠拒绝、释放与回传同秒、边界接替、未恢复、漏点、重复点和清空。
+- Edge 离线实测地图和表格选机、查规则停表、恢复与提前交卷、重试、重置及切关。检查 960×540、1280×720、1366×768 等尺寸的截图。基础关按 12 倍速完整走时与快进后的状态一致。
+- [限制与下一步](docs/V0.4.md)　直线教学仿真，到场即回传。接替机巡完后只校验返航预算，未模拟降落、避障或真实电池安全储备。无跨会话成绩记录。尚无本次修订后的验收结论，待评审难度、考核时限与操作负担。V0.5 及以后只保留路线。
+- GitHub 连接只读，远端仍为 `dcb4013`。保留本地提交，交付从该点开始的完整补丁和从 `e5f7fcc` 开始的本轮增量补丁，按现有基点二选一。

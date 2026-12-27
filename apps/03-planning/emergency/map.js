@@ -33,6 +33,7 @@ const view = (() => {
   }
   const fire = marker("div", "fire", "<span>火情现场</span>");
   const road = marker("div", "fire water", "<span>道路积水</span>");
+  let recoveryLayer;
   road.hidden = true;
   function xy([east, south]) {
     const p = new T.Vector3(pos.x + east, pos.y, pos.z + south).project(camera);
@@ -55,11 +56,28 @@ const view = (() => {
         active: "#5decff",
         return: "#5decff",
         patrol: "#60efbb",
+        visited: "#60efbb",
+        pending: "#e4edf9",
+        busy: "#d7a7ff",
       }[kind];
-      const dash = kind === "preview" ? 'stroke-dasharray="9 7"' : "";
+      const dash =
+        kind === "preview"
+          ? 'stroke-dasharray="9 7"'
+          : kind === "pending"
+            ? 'stroke-dasharray="4 4"'
+            : "";
       paths.push(
         `<g fill="none" stroke-linejoin="round" data-kind="${kind}" data-id="${id}" ${dash}><path d="M${d}" stroke="#102338" stroke-opacity=".82" stroke-width="6"/><path d="M${d}" stroke="${color}" stroke-width="3"/></g>`,
       );
+    }
+    const restoring = s.exercise === "recovery";
+    map.classList.toggle("recovery-map", restoring);
+    if (restoring) {
+      road.hidden = true;
+      recoveryLayer ??= createRecoveryMap({ marker, xy, place, fire, buttons });
+      recoveryLayer(s, selection, line, paths);
+      routes.innerHTML = paths.join("");
+      return;
     }
     const multi = s.exercise === "multi";
     road.hidden = !multi;

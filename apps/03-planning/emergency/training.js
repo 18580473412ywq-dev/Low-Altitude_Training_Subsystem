@@ -7,10 +7,14 @@ const exerciseButtons = document.querySelectorAll("[data-exercise]");
 const levelButtons = document.querySelectorAll("[data-level]");
 const initial = new URLSearchParams(location.search);
 const createLesson = (key, level, variant) =>
-  key === "multi"
-    ? dual.start(level, variant)
-    : mission.start(key === "endurance" ? "endurance" : "standard");
+  key === "recovery"
+    ? recovery.start(level)
+    : key === "multi"
+      ? dual.start(level, variant)
+      : mission.start(key === "endurance" ? "endurance" : "standard");
 const isDual = () => state.exercise === "multi";
+const isRecovery = () => state.exercise === "recovery";
+const engine = () => (isRecovery() ? recovery : isDual() ? dual : mission);
 let state = createLesson(
     initial.get("exercise"),
     initial.get("level"),
@@ -33,6 +37,7 @@ for (const id of mission.ids) {
   el("cards").append(card);
 }
 function selectUnit(id) {
+  if (isRecovery()) return recoveryUI.select(id);
   if (!mission.deciding(state)) return;
   if (isDual()) return pairUI.assign(state.focus, id);
   selection = id;
@@ -181,13 +186,16 @@ function tracking() {
 function setBrief() {
   const extra = state.exercise === "endurance";
   el("exercises").hidden = state.stage !== "brief";
-  el("levels").hidden = !isDual() || state.stage !== "brief";
+  el("levels").hidden = !(isDual() || isRecovery()) || state.stage !== "brief";
   el("guideTitle").textContent = "操作步骤";
   for (const button of exerciseButtons)
     button.setAttribute(
       "aria-pressed",
       button.dataset.exercise === state.exercise,
     );
+  el("recoveryParams").hidden = !isRecovery();
+  if (isRecovery()) return recoveryUI.brief();
+  el("occupancyRule").textContent = "同机执行时段不得重叠，调走 B 会暂停巡检。";
   el("role").textContent = extra
     ? "无人机调度员 · 核对返航余量"
     : "你是无人机调度员";
@@ -230,8 +238,9 @@ function setBrief() {
 }
 for (const button of levelButtons)
   button.onclick = () => {
-    if (state.stage !== "brief" || !isDual()) return;
-    state = dual.start(
+    if (state.stage !== "brief" || !(isDual() || isRecovery())) return;
+    state = createLesson(
+      state.exercise,
       button.dataset.level,
       state.level === button.dataset.level ? state.variant : 1,
     );
@@ -249,32 +258,44 @@ function refresh() {
   const intro = s.stage === "brief",
     picking = mission.deciding(s);
   document.body.dataset.stage = s.stage;
-  const multi = isDual();
-  document.body.classList.toggle("dual", multi);
-  document.body.classList.toggle("tracking", !multi && !picking && !intro);
-  el("comparison").hidden = multi;
+  const multi = isDual(),
+    restoring = isRecovery();
+  document.body.classList.toggle("dual", multi || restoring);
+  document.body.classList.toggle("recovery", restoring);
+  document.body.classList.toggle(
+    "tracking",
+    !multi && !restoring && !picking && !intro,
+  );
+  el("comparison").hidden = multi || restoring;
   el("pairs").hidden = !multi;
-  el("scenario").textContent = multi
-    ? "多任务调度　" + pairUI.levelName()
-    : "深圳湾火情侦察";
-  el("singleDeadline").hidden = multi;
-  el("dualDeadline").hidden = !multi;
-  const exam = multi && s.level === "exam";
-  el("retry").textContent = exam
-    ? "同题重试"
+  el("restoreDesk").hidden = !restoring;
+  el("scenario").textContent = restoring
+    ? "任务恢复　" + pairUI.levelName()
     : multi
-      ? "重新分配"
-      : "从 01:00 重试";
+      ? "多任务调度　" + pairUI.levelName()
+      : "深圳湾火情侦察";
+  el("singleDeadline").hidden = multi || restoring;
+  el("dualDeadline").hidden = !multi && !restoring;
+  const exam = multi && s.level === "exam";
+  el("retry").textContent = restoring
+    ? "重新练习"
+    : exam
+      ? "同题重试"
+      : multi
+        ? "重新分配"
+        : "从 01:00 重试";
   el("briefVariant").hidden = !exam || !intro;
   el("nextVariant").hidden = !exam;
-  el("recordHeading").textContent = multi ? "分项成绩" : "决策记录";
+  el("recordHeading").textContent =
+    multi || restoring ? "分项成绩" : "决策记录";
+  el("decisionTitle").textContent = restoring ? "任务时间线" : "当时的选择";
   el("accept").disabled = !ready;
   el("accept").textContent = !ready
     ? "正在载入地图…"
     : intro
       ? "接受任务"
       : "返回当前任务";
-  if (!multi) el("goal").textContent = clock(s.deadline);
+  if (!multi && !restoring) el("goal").textContent = clock(s.deadline);
   el("duration").textContent = intro
     ? "深圳湾　·　训练约 3～5 分钟"
     : "操作规则　·　已暂停计时";
@@ -287,8 +308,8 @@ function refresh() {
     done = s.stage === "done",
     update = s.stage === "update";
   el("clock").textContent = clock(s.time);
-  if (multi) {
-    pairUI.refreshPanel();
+  if (multi || restoring) {
+    (restoring ? recoveryUI : pairUI).refreshPanel();
     drawMap();
     return;
   }
@@ -329,6 +350,7 @@ function refresh() {
   drawMap();
 }
 function showReview() {
+  if (isRecovery()) return recoveryUI.review();
   if (isDual()) return pairUI.review();
   const margin = state.deadline - state.time;
   el("result").className = margin >= 0 ? "ok" : "bad";
@@ -379,7 +401,7 @@ el("brief").oncancel = (e) => {
 el("brief").onclose = resume;
 el("accept").onclick = () => {
   el("brief").close();
-  if (state.stage === "brief") (isDual() ? dual : mission).accept(state);
+  if (state.stage === "brief") engine().accept(state);
   refresh();
 };
 el("help").onclick = () => {
@@ -388,6 +410,7 @@ el("help").onclick = () => {
 };
 el("go").onclick = () => {
   if (state.stage === "done") return showReview();
+  if (isRecovery()) return recoveryUI.act();
   if (isDual()) return pairUI.act();
   if (mission.flying(state)) return advance(state.due - state.time);
   if (!mission.confirm(state, selection)) {
@@ -413,9 +436,13 @@ function resetTraining(retry = false, variant = state.variant) {
     "fuel",
     "choices",
     "watch",
+    "restoreChoices",
+    "visitStrip",
+    "backupRule",
   ])
     el(id).replaceChildren();
-  if (retry) dual.accept(state);
+  if (retry) engine().accept(state);
+  resume();
   refresh();
   if (!retry) drawMap();
 }
@@ -429,7 +456,7 @@ el("nextVariant").onclick = el("briefVariant").onclick = () => {
     resetTraining(false, 3 - state.variant);
 };
 el("retry").onclick = () => {
-  if (isDual()) return resetTraining(true);
+  if (isDual() || isRecovery()) return resetTraining(true);
   el("review").close();
   state = structuredClone(snapshot);
   selection = state.first;
@@ -439,13 +466,15 @@ el("retry").onclick = () => {
 for (const button of document.querySelectorAll("[data-close]"))
   button.onclick = () => button.closest("dialog").close();
 el("params").onclick = () => el("assumptions").showModal();
-const flying = () => (isDual() ? state.stage === "run" : mission.flying(state));
+const flying = () =>
+  isDual() ? state.stage === "run" : engine().flying(state);
 function advance(seconds) {
   if (!flying() || el("brief").open) return;
   const before = state.stage,
     second = Math.floor(state.time);
-  (isDual() ? dual : mission).step(state, seconds);
+  engine().step(state, seconds);
   if (before !== state.stage) {
+    if (isRecovery()) selection = null;
     if (state.stage === "update") snapshot = structuredClone(state);
     refresh();
     if (state.stage === "done") showReview();

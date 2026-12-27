@@ -1,0 +1,174 @@
+/* Four exercises share one brief; the recovery panel uses the same coach. */
+#exercises {
+  grid-template-columns: repeat(4, 1fr);
+}
+#exercises button {
+  padding-inline: 0.2rem;
+}
+.recovery .normalParams {
+  display: none;
+}
+#restoreDesk {
+  padding: 0.75rem 1rem;
+  display: grid;
+  grid-template-rows: auto 1fr;
+  gap: 0.55rem;
+}
+#restoreDesk > .bar {
+  min-height: 1.88rem;
+}
+#patrolOwner {
+  white-space: nowrap;
+  font-size: 1.03rem;
+}
+#visitStrip {
+  display: flex;
+  gap: 0.6rem;
+  flex: 1;
+  justify-content: center;
+}
+#visitStrip span {
+  font: bold 1rem/1.6 Consolas;
+  border-radius: 0.36rem;
+  min-width: 3.45rem;
+  text-align: center;
+  background: #061b3266;
+  color: var(--text);
+}
+#visitStrip .visited {
+  background: #155451;
+  color: var(--mint);
+}
+#visitStrip .next {
+  color: var(--gold);
+  outline: 1px solid var(--gold);
+}
+#abandon {
+  font-size: 0.87rem;
+  padding: 0.18rem 0.63rem;
+}
+#restoreChoices {
+  display: grid;
+  gap: 0.24rem;
+}
+.responses {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.65rem;
+}
+.responses button {
+  display: grid;
+  align-content: center;
+  gap: 0.24rem;
+  justify-items: start;
+  text-align: left;
+  padding: 0.55rem 1.1rem;
+}
+.responses span {
+  font-weight: 400;
+  color: var(--text);
+}
+.responses strong {
+  color: white;
+  font-size: 1.22rem;
+}
+#restoreDesk button[aria-pressed="true"] {
+  background: #0768af;
+  border-color: var(--cyan);
+}
+.reliefRow {
+  display: grid;
+  grid-template-columns: 0.8fr 1.32fr 1.12fr 1fr 1fr;
+  align-items: center;
+  text-align: center;
+  padding: 0.26rem 0.5rem;
+  font-variant-numeric: tabular-nums;
+}
+.reliefHead {
+  font-size: 0.88rem;
+  color: var(--text);
+  padding-block: 0;
+}
+.reliefRow b,
+.patrolStatus b {
+  color: var(--cyan);
+}
+.patrolStatus {
+  display: grid;
+  align-content: space-evenly;
+  gap: 0.6rem;
+  color: var(--text);
+}
+.patrolStatus div {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 0.46rem;
+}
+.patrolStatus div span {
+  padding: 0.45rem 0.1rem;
+  text-align: center;
+  background: #061b3266;
+  border-radius: 0.4rem;
+}
+.recovery #events strong {
+  min-width: 5rem;
+}
+.recovery #decisions li {
+  grid-template-columns: 4.2rem auto;
+}
+.recovery #decisions span:last-child {
+  text-align: left;
+}
+.recovery #review {
+  width: min(49rem, 95vw);
+}
+.recovery #review :is(#decisions li, #events li) {
+  padding-block: 0.32rem;
+}
+.recovery #review :is(h1, #events, #decisionLog h3, #fuel, .bottom) {
+  margin-block: 0.52rem 0;
+}
+@media (max-height: 700px), (max-width: 1050px) {
+  #restoreDesk {
+    padding: 0.58rem 0.76rem;
+    gap: 0.32rem;
+  }
+  .reliefRow {
+    padding-block: 0.16rem;
+  }
+  .recovery #coach {
+    gap: 0.38rem;
+  }
+  .recovery #step {
+    font-size: 1.15rem;
+  }
+  .recovery #review :is(h1, #events, #decisionLog h3, #fuel, .bottom) {
+    margin-block: 0.33rem 0;
+  }
+  .recovery #review h1 {
+    font-size: 1.46rem;
+  }
+  .recovery #review :is(#decisions li, #events li) {
+    padding-block: 0.2rem;
+  }
+  .recovery #impact {
+    margin: 0.24rem 0;
+  }
+  .recovery #fuel {
+    padding: 0.4rem 0.72rem;
+  }
+}
+@media (max-width: 700px) {
+  #exercises {
+    grid-template-columns: 1fr 1fr;
+  }
+  #visitStrip {
+    gap: 0.22rem;
+  }
+  #visitStrip span {
+    min-width: 2.4rem;
+  }
+  #restoreDesk > .bar {
+    flex-wrap: wrap;
+  }
+}

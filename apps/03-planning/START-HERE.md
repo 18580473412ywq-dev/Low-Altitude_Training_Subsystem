@@ -1,6 +1,6 @@
 # 03 调度员训练开发交接
 
-V0.3 界面整改和多任务三层样关已完成，待评审。先看 [最新交接](HANDOFF.md) 与 [三层演示](docs/V0.3.md)。收到反馈后继续，V0.4 尚未开工。下文保留本轮开发依据。
+已完成 [V0.3 多任务评审优化](docs/V0.3.md)，新增 [V0.4 突发事件与任务恢复](docs/V0.4.md) 三层 Demo，待评审。双击「启动规划.cmd」，简报选「04 任务恢复」。先看 [最新交接](HANDOFF.md) 和 V0.4 一分钟演示。V0.5 以后保留规划，下文保留首轮开发依据。
 
 ## 取得代码
 
@@ -19,7 +19,7 @@ git switch work/03-planning
 git pull --ff-only origin work/03-planning
 ```
 
-读根目录 AGENTS.md、README.md、本目录 [HANDOFF.md](HANDOFF.md) 最新记录、[路线图](docs/ROADMAP.md) 和 [V0.3 演示](docs/V0.3.md)。运行 git status --short、git log -5 --oneline、git log --oneline -- apps/03-planning。交接分支上的 V0.3 和路线图提交分别为 0812679、5abcd94。根 README 的首周表和早期交接记录供追溯。
+读根目录 AGENTS.md、README.md、本目录 [HANDOFF.md](HANDOFF.md) 最新记录、[路线图](docs/ROADMAP.md)、[V0.3 演示](docs/V0.3.md) 和 [V0.4 演示](docs/V0.4.md)。运行 git status --short、git log -5 --oneline、git log --oneline -- apps/03-planning。若远端仍在 dcb4013，请在干净的对应基点用 git am 应用交付的完整补丁。已有 e5f7fcc 时只应用该点以后的增量补丁。根 README 的首周表和早期交接记录供追溯。
 
 ## 首轮开发与验收
 
@@ -41,6 +41,8 @@ npm.cmd install --prefix apps/01-scene --no-save --no-package-lock playwright-co
 node apps/03-planning/emergency/test-dispatch.cjs
 node apps/03-planning/emergency/test-dual.cjs
 node apps/03-planning/emergency/test-levels.cjs
+node apps/03-planning/emergency/test-recovery.cjs
+node apps/03-planning/emergency/test-recovery-ui.cjs --realtime
 node apps/03-planning/emergency/test.cjs
 Push-Location apps/01-scene/node_modules
 node ../../03-planning/test.cjs

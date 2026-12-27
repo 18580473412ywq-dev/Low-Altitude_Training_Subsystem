@@ -1,0 +1,59 @@
+#map:not(.recovery-map) .recovery-only,
+#map.recovery-map > .legend,
+#map.recovery-map .home {
+  display: none;
+}
+.recovery-map .legend {
+  gap: 0.42rem;
+  font-size: 0.81rem;
+}
+.recovery-map .sample.pending {
+  border-top: 2px dashed #e4edf9;
+}
+.recovery-map .sample.busy {
+  border-color: #d7a7ff;
+}
+.recovery-map .patrol-point,
+.recovery-map .breakpoint {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  white-space: nowrap;
+  font:
+    bold 0.92rem/1.3 Consolas,
+    "Microsoft YaHei UI",
+    sans-serif;
+  padding: 0.08rem 0.34rem;
+  border: 1px solid #e4edf9;
+  background: #243950;
+  color: white;
+  border-radius: 0.36rem;
+  box-shadow: 0 2px 5px #03142980;
+}
+.recovery-map .patrol-point.visited {
+  color: #acffde;
+  border-color: #60efbb;
+  background: #0d473e;
+}
+.recovery-map .patrol-point.visited::before {
+  content: "✓ ";
+}
+.recovery-map .breakpoint {
+  color: #261900;
+  background: #ffc46d;
+  border-color: #fff0c9;
+  padding-inline: 0.55rem;
+}
+.recovery-map .pin {
+  padding: 0.29rem 0.52rem;
+  gap: 0.32rem;
+  font-size: 1.05rem;
+}
+.recovery-map .pin svg {
+  width: 1.05rem;
+  height: 1.05rem;
+}
+.recovery-map .fire span {
+  left: 2.2rem;
+  bottom: 1.15rem;
+  transform: none;
+}

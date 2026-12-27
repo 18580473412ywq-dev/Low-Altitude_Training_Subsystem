@@ -2,7 +2,8 @@
 const pairUI = (() => {
   const names = { basic: "基础训练", advanced: "进阶训练", exam: "独立考核" };
   const levelName = () =>
-    names[state.level] + (state.level === "exam" ? " " + state.variant : "");
+    names[state.level] +
+    (state.level === "exam" && state.variant ? " " + state.variant : "");
   const task = (key) => dual.job(state, key);
   const patrol = () =>
     dual.assigned(state, "B")

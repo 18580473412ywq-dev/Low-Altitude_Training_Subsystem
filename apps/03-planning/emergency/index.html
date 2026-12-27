@@ -5,6 +5,8 @@
     <meta name="viewport" content="width=device-width,initial-scale=1" />
     <title>城市应急派遣 · 深圳湾</title>
     <link rel="stylesheet" href="scene.css" />
+    <link rel="stylesheet" href="recovery.css" />
+    <link rel="stylesheet" href="recovery-map.css" />
   </head>
   <body data-stage="brief">
     <main id="map" aria-label="深圳湾三维态势图">
@@ -51,6 +53,14 @@
         <div id="choices"></div>
         <div id="watch" hidden></div>
       </section>
+      <section id="restoreDesk" class="pane" aria-label="巡检和接替" hidden>
+        <div class="bar">
+          <b id="patrolOwner"></b>
+          <div id="visitStrip" aria-label="巡检记录"></div>
+          <button id="abandon" hidden>结束并交卷</button>
+        </div>
+        <div id="restoreChoices"></div>
+      </section>
       <section class="pane" id="coach">
         <div class="bar">
           <h2 id="step"></h2>
@@ -79,8 +89,11 @@
         <button data-exercise="multi" aria-pressed="false">
           03　多任务调度
         </button>
+        <button data-exercise="recovery" aria-pressed="false">
+          04　任务恢复
+        </button>
       </div>
-      <div id="levels" role="group" aria-label="多任务调度层级" hidden>
+      <div id="levels" role="group" aria-label="训练层级" hidden>
         <button data-level="basic">基础训练</button>
         <button data-level="advanced">进阶训练</button>
         <button data-level="exam">独立考核</button>
@@ -109,7 +122,7 @@
               调走 B 机会使巡检延误 3 分钟，多机达标时优先保留巡检。
             </dd>
             <dt class="dualOnly">任务占用</dt>
-            <dd class="dualOnly">同机执行时段不得重叠，调走 B 会暂停巡检。</dd>
+            <dd class="dualOnly" id="occupancyRule"></dd>
           </dl>
         </section>
         <section>
@@ -145,7 +158,10 @@
       <h3 id="recordHeading">决策记录</h3>
       <ol id="events"></ol>
       <div class="dualOnly" id="decisionLog">
-        <h3>当时的选择 <small id="backupRule"></small></h3>
+        <h3>
+          <span id="decisionTitle">当时的选择</span>
+          <small id="backupRule"></small>
+        </h3>
         <ol id="decisions"></ol>
       </div>
       <div class="bottom">
@@ -171,13 +187,14 @@
         </thead>
         <tbody id="parameters"></tbody>
       </table>
-      <p>
+      <p class="normalParams">
         B 巡检速度 2.5 m/s，调走后的巡检延误按教学预设估算为 3
         分钟，不计分。返航按现场到各自起降点计算，B 以巡检起点为返航点。
       </p>
-      <p>
+      <p class="normalParams">
         飞行一秒消耗一秒续航，待命不耗电。本练习不计安全储备。时刻以分秒显示。未考虑避障、风场、能耗变化、设备预热及传输延迟。首帧用回传事件表示。
       </p>
+      <p id="recoveryParams" hidden></p>
       <button class="primary" data-close>知道了</button>
     </dialog>
     <script src="../../01-scene/vendor/three.min.js"></script>
@@ -186,8 +203,11 @@
     <script src="../../01-scene/city.js"></script>
     <script src="lesson.js"></script>
     <script src="dual.js"></script>
+    <script src="recovery.js"></script>
+    <script src="recovery-map.js"></script>
     <script src="map.js"></script>
     <script src="dual-ui.js"></script>
+    <script src="recovery-ui.js"></script>
     <script src="training.js"></script>
   </body>
 </html>
