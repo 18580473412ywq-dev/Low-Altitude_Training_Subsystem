@@ -18,7 +18,7 @@ const pairUI = (() => {
     const head = document.createElement("div");
     head.className = "pairRow pairHead";
     head.innerHTML =
-      "<span>事件 · 截止</span>" +
+      "<span>任务</span>" +
       mission.ids
         .map((id) => `<span><b>${id}</b>　${describe(id)}</span>`)
         .join("");
@@ -29,8 +29,8 @@ const pairUI = (() => {
       row.className = "pairRow";
       row.dataset.job = key;
       const title = document.createElement("button");
-      title.className = "jobTitle " + key + "Title";
-      title.innerHTML = `<b>${job.name}</b><span>${job.payload} · ${clock(job.deadline)}</span>`;
+      title.className = "jobTitle";
+      title.innerHTML = `<b>${job.name}</b><span>${job.payload}　截止 ${clock(job.deadline)}</span>`;
       title.onclick = () => chooseRow(key);
       row.append(title);
       for (const id of mission.ids) {
@@ -119,9 +119,9 @@ const pairUI = (() => {
             ? "已按时回传"
             : "已超时回传"
           : s.time >= job.deadline
-            ? "已超时 · 飞行中"
+            ? "已超时，飞行中"
             : "飞行中";
-        return `<div class="lane"><div class="bar"><b>${job.name} · ${id} 机</b><span>${job.payload}　截止 ${clock(job.deadline)}</span><span>${received ? "实际" : "预计"} ${clock(received?.time ?? eta)}</span><b class="${received?.onTime ? "ok" : status.includes("超时") ? "bad" : ""}">${status}</b></div><div class="track"><div style="width:${Math.min(100, (s.time / eta) * 100)}%"></div></div></div>`;
+        return `<div class="lane"><div class="bar"><b>${job.name}　${id} 机</b><span>${job.payload}　截止 ${clock(job.deadline)}</span><span>${received ? "实际" : "预计"} ${clock(received?.time ?? eta)}</span><b class="${received?.onTime ? "ok" : status.includes("超时") ? "bad" : ""}">${status}</b></div><div class="track"><div style="width:${Math.min(100, (s.time / eta) * 100)}%"></div></div></div>`;
       })
       .join("");
     el("number").textContent = count + " / 2";
@@ -151,9 +151,9 @@ const pairUI = (() => {
   function refreshPanel() {
     const picking = state.stage === "pick";
     el("phase").textContent = {
-      pick: "任务分配 · 暂停",
+      pick: "任务分配",
       run: "执行中",
-      report: "首项回传 · 暂停",
+      report: "首项回传",
       done: "任务结束",
     }[state.stage];
     el("choices").hidden = !picking;

@@ -147,6 +147,22 @@ console.log(
     assert.match(await read("parameters"), /双载荷/);
     await click("#assumptions button");
     await click("#accept");
+    assert.equal(await read("phase"), "任务分配");
+    assert.match(await p.innerText(".timing div:first-child"), /^时间\s+00:00$/);
+    assert.equal(await p.innerText(".pairHead span:first-child"), "任务");
+    for (const [key, text] of [
+      ["fire", "热成像　截止 04:00"],
+      ["road", "可见光　截止 02:30"],
+    ]) {
+      const title = p.locator(`[data-job=${key}] .jobTitle`);
+      assert.equal(await title.locator("span").innerText(), text);
+      assert.ok(await title.evaluate((n) => {
+        const css = getComputedStyle(n);
+        return css.borderLeft === css.borderRight &&
+          n.querySelector("span").getClientRects().length === 1 &&
+          n.querySelector("span").offsetHeight < parseFloat(css.lineHeight) * 1.5;
+      }));
+    }
     assert.ok(await p.isDisabled("#go"));
     await choose("fire", "A");
     assert.match(await read("message"), /热成像/);
@@ -165,6 +181,8 @@ console.log(
     await go();
     assert.equal((await get()).stage, "pick");
     assert.deepEqual((await get()).plan, { fire: "B", road: "A" });
+    await check("compact", 1024, 640);
+    assert.equal((await get()).time, 0);
     await check("plan", 1440, 900);
     await p.selectOption("#rate", "12");
     await go();

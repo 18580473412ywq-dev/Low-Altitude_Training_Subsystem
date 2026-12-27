@@ -743,7 +743,7 @@ body.dual .singleOnly {
 .pairRow .jobTitle {
   text-align: left;
   padding-left: 0.72rem;
-  line-height: 1.4;
+  line-height: 1.5;
 }
 .jobTitle b,
 .jobTitle span {
@@ -757,19 +757,19 @@ body.dual .singleOnly {
 .pairHead {
   text-align: center;
 }
+.pairHead > :first-child {
+  text-align: left;
+  padding-left: 0.72rem;
+}
+.jobTitle span {
+  font-weight: 400;
+}
 .pairHead b {
   color: var(--cyan);
   font: 700 1.15rem Consolas;
 }
 .focused .jobTitle {
-  border-color: var(--cyan);
-  background: #2078a063;
-}
-.pairRow .fireTitle {
-  border-left: 0.27rem solid var(--red);
-}
-.pairRow .roadTitle {
-  border-left: 0.27rem solid #55ceff;
+  background: #146797;
 }
 .pairRow .blocked {
   color: #b4c9dc;

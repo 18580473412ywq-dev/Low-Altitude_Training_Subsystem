@@ -98,3 +98,10 @@
 - 用户要求按最新规划转交开发。交接分支从 247ade2 依次引入 03 的六次提交，V0.3 为 0812679，路线图为 5abcd94。原主线历史编号见上文。更新 [开工指令](START-HERE.md)，首轮建议先整改界面再交付 V0.3 三层样关。
 - 双击启动规划.cmd 或启动应急.cmd，选择 03 多任务调度。仓库根目录运行 npm.cmd install --prefix apps/01-scene --no-save --no-package-lock playwright-core@1.56.1、node apps/03-planning/emergency/test-dual.cjs、node apps/03-planning/emergency/test.cjs，在 apps/01-scene/node_modules 运行 node ../../03-planning/test.cjs。三个测试均退出 0，覆盖双事件、应急两练习、离线入口及原巡检。系统默认浏览器关联待接手设备验证。
 - 仿真限制同 V0.3。界面整改和新增样关待接手方实现，教学参数及评审反馈待收集。
+
+### 2026-12-27 · V0.3 调度界面整改，待评审
+
+- 从 `work/03-planning` 的 `dcb4013` 干净检出开始。按反馈简化顶栏为「时间」「任务分配」，保留分配和首项回传停表。任务列左对齐，用底色区分当前行，去掉两条彩边，载荷与截止时间放在第二行。未改仿真模型。
+- 双击 [启动规划.cmd](启动规划.cmd) 或 [启动应急.cmd](启动应急.cmd)，选「03 多任务调度」并接受任务。火情选 B、积水选 A，核对 [1024×640 原版](emergency/multi-before.jpg) 和 [整改后](emergency/multi-compact.jpg)。点确认执行、快进、继续执行、快进，02:30 与 03:00 回传得 2 分。
+- 仓库根目录以 Node 24、npm 10 执行 `npm.cmd install --prefix apps/01-scene --no-save --no-package-lock playwright-core@1.56.1`。开发前 `node apps/03-planning/emergency/test-dual.cjs`、`node apps/03-planning/emergency/test.cjs` 及在 `apps/01-scene/node_modules` 执行的 `node ../../03-planning/test.cjs` 均退出 0。整改后重跑第一项退出 0，增加顶栏与任务卡文字、边框、分行、小窗口遮挡及停表断言。人工查看离线 Edge 同一方案的两张实测截图，按钮可操作，两个截止均可读。
+- 使用本地三维地图与模拟回传，未验证系统默认浏览器。尚无本次整改后反馈。下一步按开工指令交付三层样关。
