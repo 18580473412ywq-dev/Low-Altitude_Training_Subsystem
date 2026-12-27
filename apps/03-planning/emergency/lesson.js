@@ -6,9 +6,14 @@ const mission = (() => {
     B: { home: [-720, -540], speed: 5, endurance: 720, thermal: true },
     C: { home: [900, 480], speed: 3.4, endurance: 960, thermal: true },
   };
-  // Both exercises share the same geometry, patrol and emergency speeds.
+  // All exercises share the same geometry, patrol and emergency speeds.
   const fleets = {
     standard: units,
+    multi: {
+      A: { ...units.A, visible: true },
+      B: { ...units.B, visible: true },
+      C: { ...units.C, visible: false },
+    },
     endurance: {
       A: { ...units.A, thermal: true, endurance: 210 },
       B: { ...units.B, endurance: 390 },
@@ -76,14 +81,21 @@ const mission = (() => {
     if (id === "B") return "巡检中";
     return "空闲";
   }
+  function trip(u, here, target) {
+    const travel = dist(here, target) / u.speed;
+    const back = dist(target, u.home) / u.speed;
+    return {
+      travel,
+      returnTime: Math.round(back),
+      needed: Math.round(travel + back),
+    };
+  }
   function estimate(s, id) {
     const u = unit(s, id),
       here = position(s, id);
-    const arrival = Math.round(s.time + dist(here, fire) / u.speed);
+    const { travel, needed, returnTime } = trip(u, here, fire);
+    const arrival = Math.round(s.time + travel);
     const eta = u.thermal ? arrival : null;
-    const needed = Math.round(
-      (dist(here, fire) + dist(fire, u.home)) / u.speed,
-    );
     const spent =
       id === "B"
         ? s.time
@@ -99,7 +111,7 @@ const mission = (() => {
       remaining,
       needed,
       reserve: remaining - needed,
-      returnTime: Math.round(dist(fire, u.home) / u.speed),
+      returnTime,
       eligible: u.thermal && remaining >= needed,
     };
   }
@@ -177,6 +189,9 @@ const mission = (() => {
     confirm,
     step,
     timely,
+    trip,
+    interpolate,
+    patrolPosition,
     units,
     unit,
     ids,

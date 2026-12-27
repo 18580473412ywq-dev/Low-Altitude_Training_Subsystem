@@ -5,7 +5,12 @@ const clock = (seconds) =>
     .join(":");
 const exerciseButtons = document.querySelectorAll("[data-exercise]");
 const initial = new URLSearchParams(location.search).get("exercise");
-let state = mission.start(initial === "endurance" ? "endurance" : "standard"),
+const createLesson = (key) =>
+  key === "multi"
+    ? dual.start()
+    : mission.start(key === "endurance" ? "endurance" : "standard");
+const isDual = () => state.exercise === "multi";
+let state = createLesson(initial),
   selection = null,
   snapshot = null,
   notice = "",
@@ -24,6 +29,7 @@ for (const id of mission.ids) {
 }
 function selectUnit(id) {
   if (!mission.deciding(state)) return;
+  if (isDual()) return pairUI.assign(state.focus, id);
   selection = id;
   notice = "";
   refresh();
@@ -184,15 +190,30 @@ function setBrief() {
   el("rangeRule").textContent = extra
     ? "剩余续航须覆盖往返，本练习允许余量为零。"
     : "剩余续航须覆盖去程和返航。";
+  if (isDual()) {
+    el("role").textContent = "两项任务 · 每项分配一架飞机";
+    el("payloadRule").textContent = "A 配可见光，C 配热成像，B 两种载荷都有。";
+  }
+  el("distanceLabel").textContent = isDual() ? "火情 / 积水距离" : "初始距离";
   el("parameters").replaceChildren(
     ...mission.ids.map((id) => {
       const u = mission.unit(state, id);
       const row = document.createElement("tr");
       for (const value of [
         id,
-        Math.round(Math.hypot(...u.home)) + " m",
+        (isDual()
+          ? dual.keys
+              .map((key) =>
+                Math.round(
+                  Math.hypot(
+                    ...dual.jobs[key].point.map((x, i) => x - u.home[i]),
+                  ),
+                ),
+              )
+              .join(" / ")
+          : Math.round(Math.hypot(...u.home))) + " m",
         Number(u.speed.toFixed(2)) + " m/s",
-        u.thermal ? "热成像" : "可见光",
+        isDual() ? pairUI.describe(id) : u.thermal ? "热成像" : "可见光",
         clock(u.endurance),
       ])
         row.insertCell().textContent = value;
@@ -204,7 +225,7 @@ for (const button of exerciseButtons)
   button.onclick = () => {
     if (state.stage !== "brief" || state.exercise === button.dataset.exercise)
       return;
-    state = mission.start(button.dataset.exercise);
+    state = createLesson(button.dataset.exercise);
     refresh();
   };
 function refresh() {
@@ -212,14 +233,23 @@ function refresh() {
   const intro = s.stage === "brief",
     picking = mission.deciding(s);
   document.body.dataset.stage = s.stage;
-  document.body.classList.toggle("tracking", !picking && !intro);
+  const multi = isDual();
+  document.body.classList.toggle("dual", multi);
+  document.body.classList.toggle("tracking", !multi && !picking && !intro);
+  el("comparison").hidden = multi;
+  el("pairs").hidden = !multi;
+  el("scenario").textContent = multi ? "深圳湾多任务调度" : "深圳湾火情侦察";
+  el("singleDeadline").hidden = multi;
+  el("dualDeadline").hidden = !multi;
+  el("retry").textContent = multi ? "重新分配" : "从 01:00 重试";
+  el("recordHeading").textContent = multi ? "回传顺序" : "决策记录";
   el("accept").disabled = !ready;
   el("accept").textContent = !ready
     ? "正在载入地图…"
     : intro
       ? "接受任务"
       : "返回当前任务";
-  el("goal").textContent = clock(s.deadline);
+  if (!multi) el("goal").textContent = clock(s.deadline);
   el("duration").textContent = intro
     ? "深圳湾　·　训练约 3～5 分钟"
     : "操作规则　·　已暂停计时";
@@ -232,6 +262,11 @@ function refresh() {
     done = s.stage === "done",
     update = s.stage === "update";
   el("clock").textContent = clock(s.time);
+  if (multi) {
+    pairUI.refreshPanel();
+    drawMap();
+    return;
+  }
   el("deadline").textContent = clock(s.deadline);
   el("old").hidden = !update;
   el("phase").textContent =
@@ -269,6 +304,7 @@ function refresh() {
   drawMap();
 }
 function showReview() {
+  if (isDual()) return pairUI.review();
   const margin = state.deadline - state.time;
   el("result").className = margin >= 0 ? "ok" : "bad";
   el("result").textContent =
@@ -318,7 +354,7 @@ el("brief").oncancel = (e) => {
 el("brief").onclose = resume;
 el("accept").onclick = () => {
   el("brief").close();
-  if (state.stage === "brief") mission.accept(state);
+  if (state.stage === "brief") (isDual() ? dual : mission).accept(state);
   refresh();
 };
 el("help").onclick = () => {
@@ -327,6 +363,7 @@ el("help").onclick = () => {
 };
 el("go").onclick = () => {
   if (state.stage === "done") return showReview();
+  if (isDual()) return pairUI.act();
   if (mission.flying(state)) return advance(state.due - state.time);
   if (!mission.confirm(state, selection)) {
     notice = mission.unit(state, selection).thermal
@@ -340,7 +377,7 @@ el("go").onclick = () => {
 };
 function resetTraining() {
   el("review").close();
-  state = mission.start(state.exercise);
+  state = createLesson(state.exercise);
   selection = snapshot = null;
   notice = "";
   refresh();
@@ -348,6 +385,13 @@ function resetTraining() {
 el("restart").onclick = el("reset").onclick = resetTraining;
 el("retry").onclick = () => {
   el("review").close();
+  if (isDual()) {
+    state = dual.start();
+    dual.accept(state);
+    notice = "";
+    refresh();
+    return;
+  }
   state = structuredClone(snapshot);
   selection = state.first;
   notice = "";
@@ -356,11 +400,12 @@ el("retry").onclick = () => {
 for (const button of document.querySelectorAll("[data-close]"))
   button.onclick = () => button.closest("dialog").close();
 el("params").onclick = () => el("assumptions").showModal();
+const flying = () => (isDual() ? state.stage === "run" : mission.flying(state));
 function advance(seconds) {
-  if (!mission.flying(state) || el("brief").open) return;
+  if (!flying() || el("brief").open) return;
   const before = state.stage,
     second = Math.floor(state.time);
-  mission.step(state, seconds);
+  (isDual() ? dual : mission).step(state, seconds);
   if (before !== state.stage) {
     if (state.stage === "update") snapshot = structuredClone(state);
     refresh();
@@ -369,7 +414,7 @@ function advance(seconds) {
   else drawMap();
 }
 function animate(now) {
-  if (!document.hidden && mission.flying(state))
+  if (!document.hidden && flying())
     advance(Math.min(0.5, (now - last) / 1000) * Number(el("rate").value));
   last = now;
   requestAnimationFrame(animate);

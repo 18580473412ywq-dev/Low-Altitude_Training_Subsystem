@@ -183,7 +183,7 @@ console.log(
     }
     assert.equal(await read("accept"), "接受任务");
     assert.equal(await read("restart"), "重新接受任务");
-    assert.deepEqual(await p.locator("#brief dt").allTextContents(), [
+    assert.deepEqual(await p.locator("#brief dt:visible").allTextContents(), [
       "载荷",
       "续航",
       "回传时限",

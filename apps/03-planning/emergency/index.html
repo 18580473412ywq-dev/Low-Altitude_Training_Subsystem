@@ -19,14 +19,18 @@
     </main>
     <header class="pane">
       <div class="identity">
-        <h1>深圳湾火情侦察</h1>
+        <h1 id="scenario">深圳湾火情侦察</h1>
         <span id="phase"></span>
       </div>
       <div class="timing">
         <div>仿真时间 <strong id="clock">00:00</strong></div>
-        <div>
+        <div id="singleDeadline">
           首帧截止 <s id="old" hidden>06:00 →</s>
           <strong id="deadline">06:00</strong>
+        </div>
+        <div id="dualDeadline" hidden>
+          回传截止　火情 <strong class="warn">04:00</strong> 积水
+          <strong class="warn">02:30</strong>
         </div>
       </div>
       <nav>
@@ -45,6 +49,10 @@
           ><span>首帧回传</span><span>巡检影响</span>
         </div>
         <div id="cards"></div>
+      </section>
+      <section id="pairs" class="pane" aria-label="两项任务分配" hidden>
+        <div id="choices"></div>
+        <div id="watch" hidden></div>
       </section>
       <section class="pane" id="coach">
         <div class="bar">
@@ -71,12 +79,20 @@
         <button data-exercise="endurance" aria-pressed="false">
           02　续航约束
         </button>
+        <button data-exercise="multi" aria-pressed="false">
+          03　多任务调度
+        </button>
       </div>
       <div class="objective">
         <h2 id="role">你是无人机调度员</h2>
-        <p>
+        <p class="singleOnly">
           派一架无人机侦察深圳湾火情，最晚于
           <strong id="goal">06:00</strong> 回传第一张热成像图。
+        </p>
+        <p class="dualOnly">
+          两机同时出发。火情热成像最晚
+          <strong>04:00</strong> 回传，道路积水可见光照片最晚
+          <strong>02:30</strong> 回传。
         </p>
       </div>
       <div class="guide">
@@ -89,13 +105,17 @@
             <dd id="rangeRule"></dd>
             <dt>回传时限</dt>
             <dd>首帧以收到第一张图的时刻为准，恰好截止时收到也达标。</dd>
-            <dt>巡检影响</dt>
-            <dd>调走 B 机会使巡检延误 3 分钟，多机达标时优先保留巡检。</dd>
+            <dt class="singleOnly">巡检影响</dt>
+            <dd class="singleOnly">
+              调走 B 机会使巡检延误 3 分钟，多机达标时优先保留巡检。
+            </dd>
+            <dt class="dualOnly">任务占用</dt>
+            <dd class="dualOnly">一机一项任务，调走 B 会暂停巡检。</dd>
           </dl>
         </section>
         <section>
           <h2>操作步骤</h2>
-          <ol>
+          <ol class="singleOnly">
             <li><b>接受任务</b>点击机标或表格行，预览黄色虚线航线。</li>
             <li><b>确认派遣</b>核对回传时刻，点击确认后开始计时。</li>
             <li>
@@ -103,6 +123,12 @@
               自动暂停，按新时限维持原机，或另选一架确认改派。
             </li>
             <li><b>复盘与重试</b>首帧回传后自动复盘，可从 01:00 重试。</li>
+          </ol>
+          <ol class="dualOnly">
+            <li><b>接受任务</b>每行对应一项事件，机号下方为预计回传时刻。</li>
+            <li><b>分配飞机</b>点选每行的执行机，再点已选机可取消分配。</li>
+            <li><b>确认执行</b>两项就绪后同时起飞，第一张图传回时暂停。</li>
+            <li><b>继续与复盘</b>继续执行至两项回传，按时完成一项得 1 分。</li>
           </ol>
         </section>
       </div>
@@ -122,7 +148,7 @@
       <h1 id="result"></h1>
       <p id="impact"></p>
       <p id="fuel" hidden></p>
-      <h3>决策记录</h3>
+      <h3 id="recordHeading">决策记录</h3>
       <ol id="events"></ol>
       <div class="bottom">
         <button id="restart">重新接受任务</button
@@ -132,13 +158,13 @@
     <dialog class="pane" id="assumptions">
       <h2>模拟参数与假设</h2>
       <p>
-        深圳湾虚拟火点，固定晴天。用水平直线距离估算，到场即回传。位置和机型参数仅用于训练。
+        深圳湾模拟事件，固定晴天。用水平直线距离估算，到场即回传。位置和机型参数仅用于训练。
       </p>
       <table>
         <thead>
           <tr>
             <th>机号</th>
-            <th>初始距离</th>
+            <th id="distanceLabel">初始距离</th>
             <th>应急速度</th>
             <th>载荷</th>
             <th>初始续航</th>
@@ -148,7 +174,7 @@
       </table>
       <p>
         B 巡检速度 2.5 m/s，改派后按任务设定预计巡检延误 3
-        分钟。返航按火点到各自起降点计算，B 以巡检起点为返航点。
+        分钟。返航按现场到各自起降点计算，B 以巡检起点为返航点。
       </p>
       <p>
         飞行一秒消耗一秒续航，待命不耗电。本练习不计安全储备。时刻以分秒显示。未考虑避障、风场、能耗变化、设备预热及传输延迟。首帧用回传事件表示。
@@ -160,7 +186,9 @@
     <script src="../../01-scene/world.js"></script>
     <script src="../../01-scene/city.js"></script>
     <script src="lesson.js"></script>
+    <script src="dual.js"></script>
     <script src="map.js"></script>
+    <script src="dual-ui.js"></script>
     <script src="training.js"></script>
   </body>
 </html>

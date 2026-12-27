@@ -689,7 +689,7 @@ table {
 
 #exercises {
   display: grid;
-  grid-template-columns: repeat(2, 1fr);
+  grid-template-columns: repeat(3, 1fr);
   gap: 0.52rem;
   margin-top: 0.82rem;
 }
@@ -706,4 +706,149 @@ table {
 }
 .range.bad {
   font-weight: bold;
+}
+
+body:not(.dual) .dualOnly,
+body.dual .singleOnly {
+  display: none;
+}
+.dualOnly strong,
+#dualDeadline strong {
+  color: var(--gold);
+}
+#dualDeadline {
+  gap: 0.35rem;
+}
+#dualDeadline strong {
+  font-size: 1.28rem;
+}
+#pairs {
+  padding: 0.85rem 1rem;
+  display: grid;
+}
+#choices {
+  display: grid;
+  grid-template-rows: auto 1fr 1fr;
+  gap: 0.4rem;
+}
+.pairRow {
+  display: grid;
+  grid-template-columns: 1.32fr repeat(3, 1fr);
+  gap: 0.4rem;
+}
+.pairRow button {
+  padding: 0.26rem 0.25rem;
+  min-height: 3.8rem;
+}
+.pairRow .jobTitle {
+  text-align: left;
+  padding-left: 0.72rem;
+  line-height: 1.4;
+}
+.jobTitle b,
+.jobTitle span {
+  display: block;
+}
+.jobTitle span,
+.pairHead {
+  font-size: 0.94rem;
+  color: var(--text);
+}
+.pairHead {
+  text-align: center;
+}
+.pairHead b {
+  color: var(--cyan);
+  font: 700 1.15rem Consolas;
+}
+.focused .jobTitle {
+  border-color: var(--cyan);
+  background: #2078a063;
+}
+.pairRow .fireTitle {
+  border-left: 0.27rem solid var(--red);
+}
+.pairRow .roadTitle {
+  border-left: 0.27rem solid #55ceff;
+}
+.pairRow .blocked {
+  color: #b4c9dc;
+  font-size: 0.92rem;
+  background: #0b213666;
+}
+.pairRow button[aria-pressed="true"] {
+  border-color: #86eeff;
+  background: #086cbdc2;
+  color: white;
+}
+.pairRow button.warn[aria-pressed="true"] {
+  border-color: var(--gold);
+  background: #93481e;
+}
+.water {
+  background: #1a96ef;
+  box-shadow:
+    0 0 0 0.6rem #62baff66,
+    0 0 0 1.2rem #0c9be43d;
+}
+.water span {
+  bottom: 50%;
+  transform: translate(0, 50%);
+  background: #075b9b;
+  border-color: #90dcff;
+  right: 3rem;
+  width: max-content;
+  left: auto;
+}
+.pin.delivered {
+  border-color: var(--mint);
+  color: var(--mint);
+  background: #104436;
+}
+#watch {
+  display: grid;
+  align-content: space-evenly;
+  gap: 1.3rem;
+}
+.lane .bar {
+  margin-bottom: 0.56rem;
+}
+.lane .track div {
+  height: 100%;
+  background: var(--cyan);
+}
+.dual #events b {
+  margin-left: auto;
+}
+@media (max-width: 1100px) {
+  .pairRow .eta {
+    font-size: 1rem;
+  }
+  .lane .bar {
+    flex-wrap: wrap;
+  }
+}
+@media (max-width: 700px) {
+  #exercises {
+    grid-template-columns: 1fr;
+  }
+  .water span {
+    bottom: -2rem;
+    right: auto;
+    left: 50%;
+    transform: translateX(-50%);
+  }
+}
+
+.dual .fire:not(.water) span {
+  left: 2.55rem;
+  bottom: 1.15rem;
+  transform: none;
+}
+.dual .lane .bar {
+  display: grid;
+  grid-template-columns: 1.15fr 1.55fr 1fr 1fr;
+}
+.dual .lane .bar b:last-child {
+  text-align: right;
 }

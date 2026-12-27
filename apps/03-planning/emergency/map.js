@@ -32,6 +32,8 @@ const view = (() => {
     buttons[id].onclick = () => selectUnit(id);
   }
   const fire = marker("div", "fire", "<span>火情现场</span>");
+  const road = marker("div", "fire water", "<span>道路积水</span>");
+  road.hidden = true;
   function xy([east, south]) {
     const p = new T.Vector3(pos.x + east, pos.y, pos.z + south).project(camera);
     return [
@@ -59,11 +61,27 @@ const view = (() => {
         `<g fill="none" stroke-linejoin="round" data-kind="${kind}" data-id="${id}" ${dash}><path d="M${d}" stroke="#102338" stroke-opacity=".82" stroke-width="6"/><path d="M${d}" stroke="${color}" stroke-width="3"/></g>`,
       );
     }
+    const multi = s.exercise === "multi";
+    road.hidden = !multi;
+    if (multi) place(road, dual.jobs.road.point);
     const active = mission.owner(s);
-    const patrolActive = mission.status(s, "B") === "巡检中";
+    const patrolActive = multi
+      ? s.stage === "pick" || !dual.assigned(s, "B")
+      : mission.status(s, "B") === "巡检中";
     if (patrolActive) line("B", mission.patrol, "patrol");
     for (const id of mission.ids) {
-      const here = mission.position(s, id);
+      const task = multi && dual.assigned(s, id);
+      const here = multi ? dual.position(s, id) : mission.position(s, id);
+      if (task)
+        line(
+          id,
+          [mission.units[id].home, dual.jobs[task].point],
+          s.stage === "pick" ? "preview" : "active",
+        );
+      buttons[id].classList.toggle(
+        "delivered",
+        Boolean(task && dual.report(s, task)),
+      );
       place(pads[id], mission.units[id].home);
       place(buttons[id], here);
       const originScreen = xy(mission.units[id].home),
@@ -77,7 +95,10 @@ const view = (() => {
           ? "-2.05rem"
           : "2.05rem"
         : "0";
-      buttons[id].setAttribute("aria-pressed", id === selection);
+      buttons[id].setAttribute(
+        "aria-pressed",
+        multi ? Boolean(task) : id === selection,
+      );
       buttons[id].disabled = !mission.deciding(s);
       if (active === id) {
         const origin = mission.changed(s)
@@ -88,7 +109,7 @@ const view = (() => {
       if (mission.changed(s) && s.first === id && s.time < 120)
         line(id, [here, mission.units[id].home], "return");
     }
-    if (mission.deciding(s) && selection && selection !== active) {
+    if (!multi && mission.deciding(s) && selection && selection !== active) {
       line(
         selection,
         [mission.position(s, selection), mission.fire],
