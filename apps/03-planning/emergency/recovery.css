@@ -1,6 +1,6 @@
-/* Four exercises share one brief; the recovery panel uses the same coach. */
+/* All exercises share one brief; the recovery panel uses the same coach. */
 #exercises {
-  grid-template-columns: repeat(4, 1fr);
+  grid-template-columns: repeat(4, 1fr) 1.25fr;
 }
 #exercises button {
   padding-inline: 0.2rem;

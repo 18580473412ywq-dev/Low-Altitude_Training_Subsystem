@@ -1,10 +1,19 @@
 # 03 调度员训练开发交接
 
-已完成 [V0.3 多任务评审优化](docs/V0.3.md) 和 [V0.4 任务恢复评审修订](docs/V0.4.md)。双击「启动规划.cmd」，简报选「04 任务恢复」，复核响应选择、事后对照、两题独立考核。先看 [最新交接](HANDOFF.md) 和 V0.4 一分钟演示。下一步按反馈开发 V0.5 集中起降排序。下文保留首轮开发依据。
+已完成 V0.4 评审修订，[V0.5 集中起降排序](docs/V0.5.md) 三层 Demo 待评审。双击「启动规划.cmd」，简报选「05 集中起降排序」，核对共享起降位 H 的使用、00:20 重排和两个决策点的考核主动选机。见 [最新交接](HANDOFF.md) 和 V0.5 一分钟演示。V0.6 以后仍为规划。下文保留首轮开发依据。
 
 ## 取得代码
 
-Windows PowerShell 在空目录执行以下命令。
+若收到开发交接 ZIP，先完整解压，在 bundle 所在目录用 PowerShell 执行以下命令。该方式保留所有本地提交，无需叠加补丁。
+
+```powershell
+git clone --branch work/03-planning .\03-planning.bundle 03-planning-work
+Set-Location .\03-planning-work
+git status -sb
+git log -7 --oneline
+```
+
+用 bundle 克隆时 origin 默认指向本地文件。需同步 GitHub 时按包内说明设置地址，再 fetch 对比历史。只有评审 ZIP 时可完整解压后点「启动评审.cmd」离线体验。若选用 GitHub 源码和补丁，在空目录执行以下命令。
 
 ```powershell
 git clone --branch work/03-planning https://github.com/18580473412ywq-dev/Low-Altitude_Training_Subsystem.git
@@ -19,7 +28,7 @@ git switch work/03-planning
 git pull --ff-only origin work/03-planning
 ```
 
-读根目录 AGENTS.md、README.md、本目录 [HANDOFF.md](HANDOFF.md) 最新记录、[路线图](docs/ROADMAP.md)、[V0.3 演示](docs/V0.3.md) 和 [V0.4 演示](docs/V0.4.md)。运行 git status --short、git log -5 --oneline、git log --oneline -- apps/03-planning。若远端仍在 dcb4013，请在干净的对应基点用 git am 应用交付的完整补丁。已有 e5f7fcc 时只应用该点以后的增量补丁。根 README 的首周表和早期交接记录供追溯。
+读根目录 AGENTS.md、README.md、本目录 [HANDOFF.md](HANDOFF.md) 最新记录、[路线图](docs/ROADMAP.md)、[V0.3 演示](docs/V0.3.md)、[V0.4 演示](docs/V0.4.md) 和 [V0.5 演示](docs/V0.5.md)。运行 git status --short、git log -7 --oneline、git log --oneline -- apps/03-planning。远端若仍在 dcb4013，请在干净的对应基点用 git am 应用本版完整补丁。已有 035928d 时只应用本轮增量补丁。其他基点建议用开发包另建目录。不要将两份补丁重复应用。根 README 的首周表和早期交接记录供追溯。
 
 ## 首轮开发与验收
 
@@ -43,6 +52,8 @@ node apps/03-planning/emergency/test-dual.cjs
 node apps/03-planning/emergency/test-levels.cjs
 node apps/03-planning/emergency/test-recovery.cjs
 node apps/03-planning/emergency/test-recovery-ui.cjs --realtime
+node apps/03-planning/emergency/test-slots.cjs
+node apps/03-planning/emergency/test-slots-ui.cjs --realtime
 node apps/03-planning/emergency/test.cjs
 Push-Location apps/01-scene/node_modules
 node ../../03-planning/test.cjs

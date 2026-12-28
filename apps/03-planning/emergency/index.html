@@ -7,6 +7,8 @@
     <link rel="stylesheet" href="scene.css" />
     <link rel="stylesheet" href="recovery.css" />
     <link rel="stylesheet" href="recovery-map.css" />
+    <link rel="stylesheet" href="slots.css" />
+    <link rel="stylesheet" href="slots-map.css" />
   </head>
   <body data-stage="brief">
     <main id="map" aria-label="深圳湾三维态势图">
@@ -61,6 +63,24 @@
         </div>
         <div id="restoreChoices"></div>
       </section>
+      <section
+        id="slotDesk"
+        class="pane"
+        aria-label="起降队列与使用时段"
+        hidden
+      >
+        <div class="bar">
+          <h2 id="slotTitle"></h2>
+          <span id="slotUnit"></span>
+        </div>
+        <div id="slotTimeline" aria-label="H 占用时间轴"></div>
+        <div class="slotHead slotGrid">
+          <span>机号与状态</span><span>请求</span><span>已等</span
+          ><span>占用</span><span>最晚进入</span><span>剩余续航</span
+          ><span>调序</span>
+        </div>
+        <div id="slotRows"></div>
+      </section>
       <section class="pane" id="coach">
         <div class="bar">
           <h2 id="step"></h2>
@@ -92,6 +112,9 @@
         <button data-exercise="recovery" aria-pressed="false">
           04　任务恢复
         </button>
+        <button data-exercise="slots" aria-pressed="false">
+          05　集中起降排序
+        </button>
       </div>
       <div id="levels" role="group" aria-label="训练层级" hidden>
         <button data-level="basic">基础训练</button>
@@ -108,7 +131,7 @@
         <p class="dualOnly" id="dualGoal"></p>
       </div>
       <div class="guide">
-        <section>
+        <section class="dispatchRules">
           <h2>派遣条件</h2>
           <dl>
             <dt>载荷</dt>
@@ -123,6 +146,19 @@
             </dd>
             <dt class="dualOnly">任务占用</dt>
             <dd class="dualOnly" id="occupancyRule"></dd>
+          </dl>
+        </section>
+        <section class="slotRules">
+          <h2>起降条件</h2>
+          <dl>
+            <dt>共享起降位 H</dt>
+            <dd>一次只准一机占用。释放当秒下一机可进入。</dd>
+            <dt>地面出场</dt>
+            <dd>按最晚进入时刻判定。地面等待不耗电。</dd>
+            <dt>空中进场</dt>
+            <dd>等待和进场均耗电，完成时允许恰好用完。</dd>
+            <dt>调整顺序</dt>
+            <dd>只能移动未进入的飞机，已等时间保留。</dd>
           </dl>
         </section>
         <section>
@@ -194,29 +230,54 @@
     </dialog>
     <dialog class="pane" id="assumptions">
       <h2>模拟参数与假设</h2>
-      <p>
-        深圳湾模拟事件，固定晴天。用水平直线距离估算，到场即回传。位置和机型参数仅用于训练。
-      </p>
-      <table>
-        <thead>
-          <tr>
-            <th>机号</th>
-            <th id="distanceLabel">初始距离</th>
-            <th>应急速度</th>
-            <th>载荷</th>
-            <th>初始续航</th>
-          </tr>
-        </thead>
-        <tbody id="parameters"></tbody>
-      </table>
-      <p class="normalParams">
-        B 巡检速度 2.5 m/s，调走后的巡检延误按教学预设估算为 3
-        分钟，不计分。返航按现场到各自起降点计算，B 以巡检起点为返航点。
-      </p>
-      <p class="normalParams">
-        飞行一秒消耗一秒续航，待命不耗电。本练习不计安全储备。时刻以分秒显示。未考虑避障、风场、能耗变化、设备预热及传输延迟。首帧用回传事件表示。
-      </p>
-      <p id="recoveryParams" hidden></p>
+      <div class="slotRules">
+        <p>
+          教学参数。下表只列当前已收到的请求。时刻按分、秒显示，时长以秒计。
+        </p>
+        <table>
+          <thead>
+            <tr>
+              <th>请求</th>
+              <th>请求时刻</th>
+              <th>占用时长</th>
+              <th>初始续航</th>
+              <th>最晚进入</th>
+            </tr>
+          </thead>
+          <tbody id="slotParams"></tbody>
+        </table>
+        <p>
+          进场最晚进入时刻等于请求时刻加初始续航，再减去进场占用时长。空中等待与进场每秒各耗一秒续航，不另扣安全储备。出场只检查进入时限。
+        </p>
+        <p>
+          同刻先释放，再接单，最后准入。若按已提交队列有飞机无法落地，将在下一次准入前终止演练。地图仅示意进出方向，未模拟备降和滑行。
+        </p>
+      </div>
+      <div class="dispatchRules">
+        <p>
+          深圳湾模拟事件，固定晴天。用水平直线距离估算，到场即回传。位置和机型参数仅用于训练。
+        </p>
+        <table>
+          <thead>
+            <tr>
+              <th>机号</th>
+              <th id="distanceLabel">初始距离</th>
+              <th>应急速度</th>
+              <th>载荷</th>
+              <th>初始续航</th>
+            </tr>
+          </thead>
+          <tbody id="parameters"></tbody>
+        </table>
+        <p class="normalParams">
+          B 巡检速度 2.5 m/s，调走后的巡检延误按教学预设估算为 3
+          分钟，不计分。返航按现场到各自起降点计算，B 以巡检起点为返航点。
+        </p>
+        <p class="normalParams">
+          飞行一秒消耗一秒续航，待命不耗电。本练习不计安全储备。时刻以分秒显示。未考虑避障、风场、能耗变化、设备预热及传输延迟。首帧用回传事件表示。
+        </p>
+        <p id="recoveryParams" hidden></p>
+      </div>
       <button class="primary" data-close>知道了</button>
     </dialog>
     <script src="../../01-scene/vendor/three.min.js"></script>
@@ -227,9 +288,12 @@
     <script src="dual.js"></script>
     <script src="recovery.js"></script>
     <script src="recovery-map.js"></script>
+    <script src="slots.js"></script>
+    <script src="slots-map.js"></script>
     <script src="map.js"></script>
     <script src="dual-ui.js"></script>
     <script src="recovery-ui.js"></script>
+    <script src="slots-ui.js"></script>
     <script src="training.js"></script>
   </body>
 </html>

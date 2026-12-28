@@ -33,7 +33,7 @@ const view = (() => {
   }
   const fire = marker("div", "fire", "<span>火情现场</span>");
   const road = marker("div", "fire water", "<span>道路积水</span>");
-  let recoveryLayer;
+  let recoveryLayer, slotsLayer;
   road.hidden = true;
   function xy([east, south]) {
     const p = new T.Vector3(pos.x + east, pos.y, pos.z + south).project(camera);
@@ -72,6 +72,14 @@ const view = (() => {
     }
     const restoring = s.exercise === "recovery";
     map.classList.toggle("recovery-map", restoring);
+    map.classList.toggle("slots-map", s.exercise === "slots");
+    if (s.exercise === "slots") {
+      fire.hidden = road.hidden = true;
+      slotsLayer ??= createSlotsMap({ marker, xy, place });
+      slotsLayer(s, selection, line, paths);
+      routes.innerHTML = paths.join("");
+      return;
+    }
     if (restoring) {
       road.hidden = true;
       recoveryLayer ??= createRecoveryMap({ marker, xy, place, fire, buttons });
