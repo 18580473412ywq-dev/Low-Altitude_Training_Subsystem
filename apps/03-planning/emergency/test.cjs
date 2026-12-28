@@ -104,7 +104,13 @@ console.log(
     async function checkLayout(stage) {
       for (const [width, height] of sizes) {
         await p.setViewportSize({ width, height });
-        await p.waitForTimeout(330);
+        // Wait for the resize observer to project pins with the new camera.
+        await p.evaluate(
+          () =>
+            new Promise((resolve) =>
+              requestAnimationFrame(() => requestAnimationFrame(resolve)),
+            ),
+        );
         const issues = await p.evaluate(() => {
           const bad = [];
           const selectors = document.querySelector("dialog[open]")
@@ -136,7 +142,13 @@ console.log(
                 r.bottom >
                   document.querySelector("#desk").getBoundingClientRect().top)
             )
-              bad.push("map overlaps panel");
+              bad.push([
+                "map overlaps panel",
+                n.className,
+                n.innerText,
+                r.top,
+                r.bottom,
+              ]);
             if (
               n.matches("button,a") &&
               !n.contains(

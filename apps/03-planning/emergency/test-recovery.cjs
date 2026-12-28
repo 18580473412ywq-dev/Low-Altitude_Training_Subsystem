@@ -16,8 +16,8 @@ function advance(s, tick) {
   assert.deepEqual(s, frozen);
 }
 
-function toReport(level, delay = 0, tick = 10000) {
-  const s = r.start(level);
+function toReport(level, delay = 0, tick = 10000, variant = 1) {
+  const s = r.start(level, variant);
   assert.ok(r.accept(s));
   assert.ok(!r.accept(s));
   advance(s, tick);
@@ -44,11 +44,12 @@ function toReport(level, delay = 0, tick = 10000) {
   });
   assert.deepEqual(r.position(s, "B"), r.config(s).fire);
   assert.ok(!r.assess(s).passed);
+  assert.equal(r.compare(s), null);
   return s;
 }
 
-function run({ level, delay, wait, id }, tick) {
-  const s = toReport(level, delay, tick);
+function run({ level, delay, wait, id, variant }, tick) {
+  const s = toReport(level, delay, tick, variant);
   if (wait) {
     const forecast = r.estimate(s, "A");
     const snapshot = structuredClone(s);
@@ -87,6 +88,10 @@ function run({ level, delay, wait, id }, tick) {
   advance(s, tick);
   assert.equal(s.stage, "done");
   assert.equal(s.finished, plan.finish);
+  assert.deepEqual(
+    s.events.filter((e) => e.kind === "finish"),
+    [{ kind: "finish", time: s.finished, id }],
+  );
   assert.equal(r.reserve(s, id), plan.reserve);
   assert.deepEqual(r.position(s, "B"), r.units.B.home);
   assert.ok(r.remaining(s, "B") >= 0);
@@ -104,6 +109,7 @@ assert.ok(!r.waitForA(report));
 assert.ok(r.abandon(report));
 assert.deepEqual(r.assess(report).checks, [true, false, true, false]);
 assert.equal(r.assess(report).delay, null);
+assert.equal(r.compare(report), null);
 const abandoned = toReport("advanced");
 assert.deepEqual(r.position(abandoned, "A"), [-300, 150]);
 assert.equal(r.estimate(abandoned, "A").wait, 60);
@@ -113,6 +119,8 @@ assert.ok(r.abandon(abandoned));
 assert.ok(!r.resumePatrol(abandoned));
 assert.ok(!r.assess(abandoned).passed);
 assert.equal(abandoned.visits.length, 1);
+assert.equal(r.compare(abandoned), null);
+assert.ok(!abandoned.events.some((e) => e.kind === "finish"));
 console.log(
   "PASS: interruption, B recovery shortfall, direct return budget, abandon before and after join",
 );
@@ -160,6 +168,58 @@ for (const [level, delay, wait, id, join, finish, reserve, onTime, inTime] of [
 }
 console.log(
   "PASS: 8 timelines, dispatch vs wait, simultaneous release, exam reversal, 0.37s ticks vs fast-forward",
+);
+
+// Recreate both routes from the moment of the report, including any prior hover.
+// Switching exam questions or changing the emergency delay can reverse the winner.
+for (const [
+  level,
+  variant,
+  delay,
+  release,
+  due,
+  finishA,
+  finishC,
+  fuelA,
+  fuelC,
+] of [
+  ["advanced", 1, 0, 270, 780, 762, 882, 270, 330],
+  ["advanced", 1, 60, 270, 780, 762, 942, 270, 270],
+  ["exam", 1, 0, 450, 900, 942, 897, 75, 300],
+  ["exam", 1, 60, 450, 900, 942, 957, 75, 240],
+  ["exam", 2, 0, 360, 870, 852, 897, 165, 300],
+  ["exam", 2, 60, 360, 870, 852, 957, 165, 240],
+]) {
+  const options = { level, variant, delay };
+  const atReport = toReport(level, delay, 10000, variant);
+  const wait = release > atReport.report.time;
+  const a = run({ ...options, id: "A", wait }, 0.37);
+  const c = run({ ...options, id: "C", wait: false }, 10000);
+  assert.equal(r.config(a).release, release);
+  assert.equal(r.config(a).deadline, due);
+  if (level === "exam") {
+    assert.equal(a.variant, variant);
+    assert.equal(r.config(a).due, 225);
+  }
+  assert.equal(a.finished, finishA);
+  assert.equal(c.finished, finishC);
+  assert.equal(r.remaining(a, "B"), fuelA);
+  assert.equal(r.remaining(c, "B"), fuelC);
+  for (const s of [a, c]) {
+    assert.equal(r.assess(s).passed, delay === 0 && s.finished <= due);
+    const snapshot = structuredClone(s);
+    const plans = r.compare(s);
+    assert.deepEqual(s, snapshot);
+    assert.deepEqual(
+      [plans.a.finish, plans.c.finish, plans.a.bReserve, plans.c.bReserve],
+      [finishA, finishC, fuelA, fuelC],
+    );
+    assert.equal(plans.a.wait, release - s.report.time);
+    assert.equal(plans.c.wait, 0);
+  }
+}
+console.log(
+  "PASS: both exams and a delayed report, original and alternative finishes, B hover budget",
 );
 
 const completed = run(

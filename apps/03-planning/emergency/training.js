@@ -8,7 +8,7 @@ const levelButtons = document.querySelectorAll("[data-level]");
 const initial = new URLSearchParams(location.search);
 const createLesson = (key, level, variant) =>
   key === "recovery"
-    ? recovery.start(level)
+    ? recovery.start(level, variant)
     : key === "multi"
       ? dual.start(level, variant)
       : mission.start(key === "endurance" ? "endurance" : "standard");
@@ -276,16 +276,17 @@ function refresh() {
       : "深圳湾火情侦察";
   el("singleDeadline").hidden = multi || restoring;
   el("dualDeadline").hidden = !multi && !restoring;
-  const exam = multi && s.level === "exam";
-  el("retry").textContent = restoring
-    ? "重新练习"
-    : exam
-      ? "同题重试"
+  const exam = (multi || restoring) && s.level === "exam";
+  el("retry").textContent = exam
+    ? "同题重试"
+    : restoring
+      ? "重新练习"
       : multi
         ? "重新分配"
         : "从 01:00 重试";
   el("briefVariant").hidden = !exam || !intro;
   el("nextVariant").hidden = !exam;
+  el("compareRelief").hidden = !restoring || s.finished == null;
   el("recordHeading").textContent =
     multi || restoring ? "分项成绩" : "决策记录";
   el("decisionTitle").textContent = restoring ? "任务时间线" : "当时的选择";
@@ -439,6 +440,9 @@ function resetTraining(retry = false, variant = state.variant) {
     "restoreChoices",
     "visitStrip",
     "backupRule",
+    "reliefPlans",
+    "reliefSummary",
+    "reliefContext",
   ])
     el(id).replaceChildren();
   if (retry) engine().accept(state);
@@ -449,7 +453,7 @@ function resetTraining(retry = false, variant = state.variant) {
 el("restart").onclick = el("reset").onclick = () => resetTraining();
 el("nextVariant").onclick = el("briefVariant").onclick = () => {
   if (
-    isDual() &&
+    (isDual() || isRecovery()) &&
     state.level === "exam" &&
     ["brief", "done"].includes(state.stage)
   )

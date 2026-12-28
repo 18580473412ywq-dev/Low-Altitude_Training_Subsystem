@@ -14,6 +14,7 @@ const { chromium } = require("../../01-scene/node_modules/playwright-core");
       viewport: { width: 1280, height: 720 },
     });
     p.setDefaultTimeout(12000);
+    p.setDefaultNavigationTimeout(30000);
     const errors = [];
     p.on("pageerror", (e) => errors.push(e.message));
     p.on("console", (m) => {
@@ -38,18 +39,29 @@ const { chromium } = require("../../01-scene/node_modules/playwright-core");
       await click("#go");
       return stage(expected, time);
     }
-    async function start(level, retry = false) {
+    async function start(level, retry = false, variant = 1) {
+      if (retry && level === "exam")
+        assert.match(await read("retry"), /同题重试/);
       await click(retry ? "#retry" : "#accept");
       // The clock advances immediately. Check that no previous run survived.
       const s = await stage("patrol");
       assert.equal(s.level, level);
+      if (level === "exam") assert.equal(s.variant, variant);
       assert.ok(s.time < 30);
       assert.equal(s.stop, null);
       assert.equal(s.report, null);
       assert.equal(s.replacement, null);
       assert.deepEqual(s.visits, []);
       assert.equal(await p.locator("#events li, #decisions li").count(), 0);
+      assert.equal(await p.locator("#reliefPlans tr").count(), 0);
       const stopped = await go("dispatch", 60);
+      assert.ok(await p.isDisabled("#go"));
+      assert.ok(await p.isHidden("#compareRelief"));
+      assert.ok(await p.isHidden("#briefVariant"));
+      assert.equal(
+        await p.locator('[data-response][aria-pressed="true"]').count(),
+        0,
+      );
       assert.deepEqual(stopped.stop.point, [-600, -450]);
       assert.equal(stopped.stop.time, 60);
       assert.equal(stopped.stop.id, "B");
@@ -69,6 +81,19 @@ const { chromium } = require("../../01-scene/node_modules/playwright-core");
       else await click(`[data-response="${delay}"]`);
       const s = await stage("dispatch", 60);
       const exam = s.level === "exam";
+      assert.equal(s.delay, delay);
+      assert.match(await read("go"), delay ? /核实\s*60\s*秒/ : /立即/);
+      if (exam && delay) {
+        // Clicking B again on the map must not undo an explicit 60-second check.
+        await pin("B");
+        assert.equal((await stage("dispatch", 60)).delay, delay);
+        assert.match(await read("go"), /核实\s*60\s*秒/);
+        assert.match(await read("desk"), /04:45/);
+        assert.ok(
+          await p.isVisible('[data-response="60"][aria-pressed="true"]'),
+        );
+        await check("recovery-delay", 960, 540);
+      }
       if (exam) assert.doesNotMatch(await read("desk"), /建议|推荐|超时|提前/);
       await go("emergency");
       const time = (exam ? 225 : 210) + delay;
@@ -83,11 +108,18 @@ const { chromium } = require("../../01-scene/node_modules/playwright-core");
       const before = await stage("recover");
       assert.ok(before.time < release);
       await relief("A");
-      assert.match(await read("desk"), release === 270 ? /04:30/ : /07:30/);
-      assert.match(
-        await read("preview"),
-        release === 270 ? /直返余 04:30/ : /直返余 01:15/,
-      );
+      const [readyAt, reserve] = {
+        270: ["04:30", "04:30"],
+        360: ["06:00", "02:45"],
+        450: ["07:30", "01:15"],
+      }[release];
+      assert.ok((await read("desk")).includes(readyAt));
+      assert.match(await read("preview"), new RegExp("直返余 " + reserve));
+      if (before.level === "exam")
+        assert.doesNotMatch(
+          await read("desk"),
+          /建议|推荐|最优|超时|提前|按时/,
+        );
       assert.equal(await p.locator("[data-kind=preview]").count(), 0);
       if (screenshot) await check("recovery-wait", 1366, 768);
       const waiting = await go("waiting");
@@ -140,6 +172,22 @@ const { chromium } = require("../../01-scene/node_modules/playwright-core");
       assert.match(await read("result"), new RegExp(`${score}\\s*/\\s*4`));
       assert.match(await read("events"), /巡检|续巡/);
       assert.match(await read("decisions"), /01:00/);
+      const last = await p.locator("#decisions li").last().innerText();
+      assert.match(last, /P4/);
+      assert.match(last, /巡完|完成/);
+      assert.ok(last.includes(await read("clock")));
+    }
+    async function compare(delta, times, shot) {
+      const done = await stage("done");
+      await click("#compareRelief");
+      await p.waitForSelector("#reliefDialog[open]");
+      const summary = await read("reliefDialog");
+      assert.match(summary, delta);
+      for (const value of times) assert.ok(summary.includes(value), summary);
+      if (shot) await check(shot, 960, 540);
+      await click("#closeRelief");
+      await p.waitForSelector("#review[open]");
+      assert.deepEqual(await get(), done);
     }
 
     await p.goto(url);
@@ -169,6 +217,8 @@ const { chromium } = require("../../01-scene/node_modules/playwright-core");
     );
     assert.doesNotMatch(await read("result"), /4\s*\/\s*4/);
     assert.match(await read("review"), /未恢复|未续巡|遗漏|未完成|漏巡/);
+    assert.ok(await p.isHidden("#compareRelief"));
+    assert.doesNotMatch(await read("decisions"), /P4/);
     await check("recovery-incomplete", 960, 540);
     await start("basic", true);
     await respond();
@@ -180,6 +230,8 @@ const { chromium } = require("../../01-scene/node_modules/playwright-core");
     assert.match(await read("fuel"), /已到断点，未确认续巡/);
     assert.doesNotMatch(await read("review"), /从断点续巡并返航|已续巡/);
     assert.equal((await get()).restored, null);
+    assert.ok(await p.isHidden("#compareRelief"));
+    assert.doesNotMatch(await read("decisions"), /P4/);
     await check("recovery-unconfirmed", 960, 540);
     console.log(
       "PASS: interruption, energy rejection, map selection, recovery and early exit",
@@ -194,6 +246,11 @@ const { chromium } = require("../../01-scene/node_modules/playwright-core");
     await complete("A", 390, 762, 4);
     assert.match(await read("fuel"), /悬停 01:00，返航后余 04:30/);
     await check("recovery-wait-review", 1280, 720);
+    await compare(
+      /早\s*120\s*秒/,
+      ["12:42", "14:42", "04:30", "05:30"],
+      "recovery-comparison",
+    );
     await start("advanced", true);
     await respond();
     await complete("C", 510, 882, 3);
@@ -210,18 +267,58 @@ const { chromium } = require("../../01-scene/node_modules/playwright-core");
     await click("button[data-level=exam]");
     await check("recovery-exam-brief", 960, 540);
     await start("exam");
+    // An explicit click on the immediate response must still change the choice.
+    await click('[data-response="60"]');
+    assert.equal((await stage("dispatch", 60)).delay, 60);
     await respond();
     await check("recovery-exam", 960, 540);
     await complete("C", 525, 897, 4);
+    assert.match(await read("events"), /提前\s*3\s*秒/);
     await check("recovery-exam-pass", 960, 540);
+    await compare(/晚\s*45\s*秒/, ["15:42", "14:57", "01:15", "05:00"]);
     await start("exam", true);
     await respond();
     await waitForA(450);
     await complete("A", 570, 942, 3);
     assert.match(await read("fuel"), /悬停 03:45，返航后余 01:15/);
     await check("recovery-exam-wait", 960, 540);
+    await start("exam", true);
+    await respond(60);
+    await complete("C", 585, 957, 2);
+    assert.match(await read("events"), /04:45/);
+    await compare(/早\s*15\s*秒/, ["15:42", "15:57", "01:15", "04:00"]);
+
+    await click("#nextVariant");
+    const next = await stage("brief", 0);
+    assert.equal(next.variant, 2);
+    assert.deepEqual([next.visits, next.events, next.legs], [[], [], []]);
+    assert.equal(next.report, null);
+    assert.match(await read("brief"), /14:30/);
+    assert.match(await read("brief"), /06:00/);
+    assert.doesNotMatch(await read("brief"), /建议|推荐|最优|14:12|14:57/);
+    await start("exam", false, 2);
+    await respond();
+    await complete("C", 525, 897, 3);
+    await start("exam", true, 2);
+    await respond();
+    await waitForA(360);
+    await complete("A", 480, 852, 4);
+    assert.match(await read("fuel"), /悬停 02:15，返航后余 02:45/);
+    await check("recovery-variant", 1440, 900);
+    await compare(/早\s*45\s*秒/, ["14:12", "14:57", "02:45", "05:00"]);
     await click("#restart");
     assert.equal((await stage("brief")).level, "exam");
+    assert.equal((await get()).variant, 2);
+    await click("#briefVariant");
+    assert.equal((await stage("brief", 0)).variant, 1);
+    assert.match(await read("brief"), /15:00/);
+    await p.goto(url + "?exercise=recovery&level=exam&variant=2");
+    await p.waitForSelector("#accept:enabled");
+    assert.equal((await stage("brief", 0)).variant, 2);
+    assert.match(await read("brief"), /14:30/);
+    console.log(
+      "PASS: map respects delay, explicit override, both exam variants, conditional finish and comparison",
+    );
     await click("[data-exercise=multi]");
     await click("button[data-level=basic]");
     await click("#accept");

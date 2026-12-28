@@ -14,8 +14,9 @@ const recovery = ((base) => {
     basic: { fire: [0, 0], release: 0, due: 240, deadline: 720 },
     advanced: { fire: [0, 0], release: 270, due: 240, deadline: 780 },
     exam: { fire: [60, 45], release: 450, due: 225, deadline: 900 },
+    exam2: { fire: [60, 45], release: 360, due: 225, deadline: 870 },
   };
-  const config = (s) => cases[s.level];
+  const config = (s) => cases[s.variant === 2 ? "exam2" : s.level];
   const seconds = (a, b, v = speed) =>
     Math.round(Math.hypot(a[0] - b[0], a[1] - b[1]) / v);
   const same = (a, b) => a[0] === b[0] && a[1] === b[1];
@@ -28,10 +29,11 @@ const recovery = ((base) => {
   const flying = (s) =>
     ["patrol", "emergency", "waiting", "joining", "resuming"].includes(s.stage);
 
-  function start(level) {
+  function start(level, variant = 1) {
     return {
       exercise: "recovery",
-      level: Object.hasOwn(cases, level) ? level : "basic",
+      level: ["advanced", "exam"].includes(level) ? level : "basic",
+      variant: level === "exam" && Number(variant) === 2 ? 2 : 1,
       stage: "brief",
       time: 0,
       until: 0,
@@ -182,6 +184,21 @@ const recovery = ((base) => {
     log(s, "wait", { available });
     move(s, "waiting", available);
     return true;
+  }
+  // Compare the two plans at the report, before any later waiting or flights.
+  function compare(s) {
+    if (s.finished === null) return null;
+    const atReport = {
+      ...s,
+      time: s.report.time,
+      legs: s.legs.filter((l) => l.kind === "busy" || l.end <= s.report.time),
+    };
+    const direct = reserve(atReport, "B");
+    const plan = (id) => {
+      const p = estimate(atReport, id);
+      return { ...p, bReserve: direct - p.wait };
+    };
+    return { a: plan("A"), c: plan("C") };
   }
   function relieve(s, id) {
     if (s.stage !== "recover" || !Object.hasOwn(units, id)) return false;
@@ -349,6 +366,7 @@ const recovery = ((base) => {
     response,
     dispatch,
     estimate,
+    compare,
     waitForA,
     relieve,
     resumePatrol,

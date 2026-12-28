@@ -33,15 +33,12 @@ const recoveryUI = (() => {
     const guide = exam()
       ? [
           ["可用数据", "查看任务时限、机位、占用和续航预算。"],
-          ["应急决策", "选择响应方式并提交。决策时停表。"],
+          ["应急决策", "决策停表。核实仅模拟耗时，不增加信息。"],
           ["接替与续巡", "安排接替顺序，到达中断位置后确认续巡。"],
           ["达标条件", "热像准时、巡点无重漏、占用和续航合规、按时巡完。"],
         ]
       : [
-          [
-            "巡检遇险情",
-            `B 巡至 ${clock(model.incident)} 时停表，选响应方式并改派。`,
-          ],
+          ["巡检遇险情", `${clock(model.incident)} 停表改派。核实仅模拟耗时。`],
           ["复核任务", "回传后试选 B，核对飞回断点续巡的电量。"],
           [
             "安排接替",
@@ -64,7 +61,7 @@ const recoveryUI = (() => {
     el("recoveryParams").textContent =
       `巡检速度 ${model.patrolSpeed} m/s，原计划 ${clock(model.baseline)} 巡完。调机与返航按应急速度，航段取整到秒。飞行或悬停一秒消耗一秒续航，地面待命不耗电。到达末点时须留足直返起点的续航，未另计安全储备。`;
   }
-  function select(id, delay = 0) {
+  function select(id, delay = state.delay ?? 0) {
     if (state.stage === "dispatch") {
       if (id !== "B") {
         selection = null;
@@ -86,7 +83,7 @@ const recoveryUI = (() => {
           const p = model.response(s, delay);
           return `<button data-response="${delay}" aria-pressed="${selection === "B" && s.delay === delay}">
           <b>${delay ? "悬停核实 60 秒再派" : "立即改派 B 机"}</b>
-          <span>预计回传　<strong>${clock(p.eta)}</strong></span>
+          <span>回传时刻　<strong>${clock(p.eta)}</strong></span>
           <span>扣除返航后余 ${clock(p.reserve)}</span>
         </button>`;
         })
@@ -94,7 +91,7 @@ const recoveryUI = (() => {
     }
     if (s.stage === "recover") {
       const heading =
-        '<div class="reliefRow reliefHead"><span>接替机</span><span>可用时刻</span><span>到达断点</span><span>预计巡完</span><span>返航后余</span></div>';
+        '<div class="reliefRow reliefHead"><span>接替机</span><span>可用时刻</span><span>接入时刻</span><span>巡完时刻</span><span>返航后余</span></div>';
       return (
         heading +
         mission.ids
@@ -167,7 +164,7 @@ const recoveryUI = (() => {
           "核对应急改派",
           stop,
           `P${s.stop.next} 起待巡。` + (exam() ? "确认后开始计时。" : timing),
-          "确认改派 B 机",
+          s.delay ? "确认核实 60 秒后改派 B" : "确认立即改派 B",
           p.reserve < 0,
         ];
       }
@@ -202,7 +199,7 @@ const recoveryUI = (() => {
           return [
             "续航不足",
             `${selection} 剩余 ${clock(p.battery)}，共需 ${clock(p.needed)}。`,
-            `到断点 ${clock(p.transit)}，续巡 ${clock(p.patrol)}，${p.back ? "返航 " + clock(p.back) : "终点即基地"}。缺 ${-p.reserve} 秒。`,
+            `调机需 ${clock(p.transit)}，续巡需 ${clock(p.patrol)}，${p.back ? "返航需 " + clock(p.back) : "终点即基地"}。缺 ${-p.reserve} 秒。`,
             "请重新选机",
             true,
           ];
@@ -221,7 +218,7 @@ const recoveryUI = (() => {
           ];
         return [
           `确认 ${selection} 机接替`,
-          `到断点 ${clock(p.transit)}，续巡 ${clock(p.patrol)}。`,
+          `调机用时 ${clock(p.transit)}，续巡用时 ${clock(p.patrol)}。`,
           `返航需 ${clock(p.back)}。` + timing,
           `派 ${selection} 机飞往断点`,
         ];
@@ -341,7 +338,11 @@ const recoveryUI = (() => {
       time === null
         ? "未完成"
         : `${clock(time)} / 截止 ${clock(due)}` +
-          (time > due ? "　超时" : time === due ? "　准时" : "");
+          (time > due
+            ? `　超时 ${time - due} 秒`
+            : time === due
+              ? "　准时"
+              : `　提前 ${due - time} 秒`);
     el("events").innerHTML = [
       ["应急回传", timing(s.report.time, c.due)],
       [
@@ -386,6 +387,9 @@ const recoveryUI = (() => {
         case "resume":
           note = `${e.id} 从断点续巡 P${e.next} 至 P4`;
           break;
+        case "finish":
+          note = `${e.id} 抵达 P4，巡检完成`;
+          break;
         case "join":
           if (s.abandoned) note = `${e.id} 抵达断点`;
           else continue;
@@ -407,6 +411,40 @@ const recoveryUI = (() => {
       .join("");
     el("review").showModal();
   }
+  document.getElementById("compareRelief").onclick = () => {
+    const plans = model.compare(state);
+    if (!plans) return;
+    const { a, c } = plans;
+    const delay = state.events.find((e) => e.kind === "dispatch").delay;
+    el("reliefContext").textContent =
+      `保持本次响应（${delay ? "核实 " + delay + " 秒后改派" : "立即改派"}），从 ${clock(state.report.time)} 回传时重算。巡检截止 ${clock(cfg().deadline)}。`;
+    const action = a.wait ? "等 A" : "立即派 A";
+    el("reliefPlans").innerHTML = [a, c]
+      .map((p) => {
+        const margin = cfg().deadline - p.finish;
+        return `<tr><th>${p === a ? action : "立即派 C"}</th>
+        <td>${clock(p.wait)}</td><td>${clock(p.join)}</td>
+        <td>${clock(p.finish)}<small class="${margin < 0 ? "warn" : "ok"}">${margin === 0 ? "准时" : (margin > 0 ? "早 " : "晚 ") + Math.abs(margin) + " 秒"}</small></td>
+        <td>${clock(p.bReserve)}</td></tr>`;
+      })
+      .join("");
+    const diff = a.finish - c.finish;
+    const cost = c.bReserve - a.bReserve;
+    el("reliefSummary").textContent = `${action}与立即派 C 同时巡完。`;
+    if (diff)
+      el("reliefSummary").textContent =
+        `${action}比立即派 C ${diff < 0 ? "早" : "晚"} ${Math.abs(diff)} 秒巡完。`;
+    el("reliefSummary").append(
+      cost
+        ? `B 多悬停 ${cost} 秒，返航余量减少 ${cost} 秒。`
+        : "两种方案均无须等待，B 返航余量相同。",
+    );
+    el("review").close();
+    el("reliefDialog").showModal();
+  };
+  document.getElementById("reliefDialog").onclose = () => {
+    if (isRecovery() && state.stage === "done") el("review").showModal();
+  };
   document.getElementById("restoreChoices").onclick = (e) => {
     const b = e.target.closest("button");
     if (!b) return;

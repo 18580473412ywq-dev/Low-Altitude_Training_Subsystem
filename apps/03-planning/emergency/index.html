@@ -150,6 +150,7 @@
     <dialog class="pane" id="review">
       <div class="bar">
         <h2 id="reviewTitle">派遣复盘</h2>
+        <button id="compareRelief" hidden>对照接替方案</button>
         <button data-close>查看地图</button>
       </div>
       <h1 id="result"></h1>
@@ -169,6 +170,27 @@
         ><button id="nextVariant" hidden>换题</button>
         <button class="primary" id="retry">从 01:00 重试</button>
       </div>
+    </dialog>
+    <dialog class="pane" id="reliefDialog" aria-labelledby="reliefTitle">
+      <div class="bar">
+        <h2 id="reliefTitle">事后对照　接替方案</h2>
+        <button id="closeRelief" data-close>返回复盘</button>
+      </div>
+      <p id="reliefContext"></p>
+      <table>
+        <thead>
+          <tr>
+            <th>回传后安排</th>
+            <th>悬停用时</th>
+            <th>接入时刻</th>
+            <th>巡完时刻</th>
+            <th>B 返航后余</th>
+          </tr>
+        </thead>
+        <tbody id="reliefPlans"></tbody>
+      </table>
+      <div class="objective" id="reliefSummary"></div>
+      <p>时刻与用时均按分、秒显示。时限差为仿真排程差额，做决定时停表。</p>
     </dialog>
     <dialog class="pane" id="assumptions">
       <h2>模拟参数与假设</h2>
