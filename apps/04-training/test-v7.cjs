@@ -1,0 +1,70 @@
+module.exports = async ({ assert, page, model, click, fill, get, shot, small, download, load }) => {
+  await click("nav-metrics");
+  await fill("lab-drive", 120);
+  await fill("lab-load", 0.002);
+  await click("nav-tests");
+  await click("startTrials");
+  const p = await download("saveRun");
+  const ds = p.validation.datasets;
+  assert.equal(ds.length, 6);
+  for (const d of ds) {
+    assert.equal(d.samples.length, 61);
+    for (const row of d.samples) assert(row.every(Number.isFinite));
+    for (let i = 1; i <= 60; i++)
+      for (let j = 1; j <= 2; j++)
+        assert(
+          d.name === "续航"
+            ? d.samples[i][j] <= d.samples[i - 1][j]
+            : d.samples[i][j] >= d.samples[i - 1][j],
+        );
+  }
+  console.log(ds.map((d) => [d.name, d.unit, ...d.values]));
+  assert(ds[0].values[1] > ds[0].values[0] && ds[2].values[1] > ds[2].values[0]);
+  assert(ds[5].values[1] < ds[5].values[0]);
+  assert(Math.abs(ds[3].values[1] - (await get(() => Lab.result.drag))) < 1e-10);
+  await click("trial-2");
+  await shot("v07");
+  await fill("lab-wind", 0);
+  assert(await page.isDisabled("#saveRun"));
+  assert.equal(await get(() => Lab.proof), null);
+  await click("startTrials");
+  assert(
+    await get(() =>
+      Lab.proof.validation.datasets
+        .slice(3, 5)
+        .every((d) => d.samples.every((a) => a[1] === 0 && a[2] === 0)),
+    ),
+  );
+  await fill("lab-wind", 4);
+  await load("importRun", p);
+  await page.waitForFunction(() => !!Lab.proof);
+  await click("nav-metrics");
+  await fill("lab-drive", 119);
+  await click("nav-tests");
+  await load("importRun", p);
+  await page.waitForSelector("#testMsg.bad");
+  assert(await page.isDisabled("#saveRun"));
+  await click("nav-metrics");
+  await fill("lab-drive", 0);
+  await click("nav-tests");
+  assert(await page.isDisabled("#startTrials"));
+  await small();
+  for (const id of ["EVT-01", "EVT-02"]) {
+    await click("return3d");
+    await model(id);
+    await click("nav-tests");
+    assert(await page.isDisabled("#saveRun"));
+    await click("startTrials");
+    await click("trial-5");
+    assert.equal(
+      await get(() => Lab.result.minutes),
+      await get(() => Lab.proof.validation.datasets[5].values[1]),
+    );
+    const record = await download("saveRun");
+    record.validation.datasets[0].samples[0][1] = 15;
+    await load("importRun", record);
+    await page.waitForSelector("#testMsg.bad");
+    await click("trial-3");
+  }
+  await shot("v07-small");
+};
