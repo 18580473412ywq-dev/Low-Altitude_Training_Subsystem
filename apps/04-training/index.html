@@ -5,6 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>机型库 · 04 集群加速训练</title>
     <link rel="stylesheet" href="library.css" />
+    <link rel="stylesheet" href="lab.css" />
   </head>
   <body>
     <svg class="symbols" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
@@ -187,14 +188,23 @@
         </section>
       </aside>
     </main>
+    <section id="lab" hidden>
+      <div class="bar labhead">
+        <div class="row">
+          <button id="return3d">‹ 模型</button>
+          <h2 id="labTitle"></h2>
+          <span id="labId"></span>
+        </div>
+        <strong id="safety"></strong>
+      </div>
+      <div id="labContent"></div>
+    </section>
     <footer>
       <div>
         <svg><use href="#rotor" /></svg><span id="motion" aria-live="polite">旋翼静止</span>
       </div>
-      <div class="hints">
-        <svg><use href="#mouse" /></svg>点桨编辑 <b></b> 左键旋转 <b></b> 右键平移 <b></b> 滚轮缩放
-      </div>
-      <div><span>DEMO</span> V0.4</div>
+      <button id="summary"></button>
+      <div><span>DEMO</span> V0.5</div>
     </footer>
     <dialog id="info">
       <form method="dialog"><button aria-label="关闭">×</button></form>
@@ -218,5 +228,7 @@
     <script src="editor.js"></script>
     <script src="assembly.js"></script>
     <script src="library.js"></script>
+    <script src="engine.js"></script>
+    <script src="lab.js"></script>
   </body>
 </html>

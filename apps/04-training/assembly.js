@@ -44,6 +44,7 @@ function createAssembly(viewer, editor) {
     $("exploded").checked = state.exploded;
     $("reference").checked = state.overlay;
     summary();
+    window.labState?.sync();
   }
   function adjust(key, value) {
     assembly.apply({ [key]: value });

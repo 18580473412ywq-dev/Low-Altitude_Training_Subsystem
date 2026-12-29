@@ -195,3 +195,11 @@
 **截图**　[俯视](review/live/live-top.png) · [侧视](review/live/live-side.png) · [输入未回车](review/live/live-input.png) · [拖动未松手](review/live/live-drag.png) · [全机改角](review/live/live-pitch.png) · [960×540 小窗](review/live/live-small.png) · [Quad 六叶](review/live/live-EVT-01-source.png) · [复合翼六叶](review/live/live-EVT-02-source.png)。另在 960×540 逐机输入直径并检查面板，未见溢出，整机臂长有效输入和 Esc 回退正常。
 
 **边界**　两架 NASA 原型的标称径与顶点实际扫掠有差异。尾推原型限宽 600 mm，防止已发现的宽叶大直径组合与垂尾干涉。补绘连接、改形、试转与限位只用于演示。未穷举连续碰撞、未实飞或标定气动，也未测物理显存、夸克全程交互或集群训练。改装仅在当前机型页面内有效。等待设备评审，不进入 V0.5。
+
+## 2026-12-29 · V0.5 参数联动
+
+用户本轮授权自动推进到 V0.9，每版先开发、再优化复测。起点 work/04-training `3f3912f`，已快进核对。双击启动训练.cmd，改桨、挂载或结构，点底部摘要看七项差值，改变风速、载荷、偏心和动力，保存并载入草稿。沿用本地 Three.js，运行不需要 Node。
+
+`node test-lab.cjs 5` 在离线 Edge 159 大小窗通过。四桨改 51 mm 后桨盘约 0.00817 m²。零风阻力为零，百分比显示 —。偏心超限、升力不足、净距不足会禁止试飞。危险草稿重载后仍受限，负叶宽文件拒收。手填和外部 Cd 分开，外部需填记录编号，不带外部求解器。桨盘源自扫掠尺寸，其余用教学假设，载人机基准质量和电量均未标定。当前只做初检，后续补充实验与接入。
+
+图证　[v05](review/v05/v05.png) · [v05-small](review/v05/v05-small.png)

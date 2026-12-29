@@ -75,6 +75,7 @@ byId("guide").onclick = () =>
   ]);
 
 function selectModel(item) {
+  window.labState && (window.labState.switching = true);
   byId("inspect").textContent =
     "近看" + { "UAV-01": "电池和主板", "EVT-01": "前桨毂", "EVT-02": "尾推桨" }[item.id];
   viewer.show(item.id);
@@ -107,6 +108,10 @@ function selectModel(item) {
         "NASA UAM 参考几何，供非商业教学展示。模型转换、配色及试转由本项目完成。NASA 未审核或背书本演示。",
       '转换方法、归属与参考资料见 <a href="SOURCES.md" target="_blank">SOURCES.md</a>。',
     ]);
+  if (window.labState) {
+    window.labState.switching = false;
+    window.labState.model();
+  }
 }
 let viewer, editor, assembly;
 try {

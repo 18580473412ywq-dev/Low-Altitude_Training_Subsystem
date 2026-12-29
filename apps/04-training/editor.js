@@ -243,6 +243,7 @@ function createEditor(viewer) {
       "转速仅示意。";
     sectionReadout(r);
     viewer.highlight(r, group);
+    window.labState?.sync();
   }
   function update(key, value, continuing = false) {
     if (!continuing) remember();
