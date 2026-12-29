@@ -396,3 +396,31 @@ nav a {
   color: #75eaff;
   text-decoration: none;
 }
+.driveRow {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  gap: 10px;
+  margin-top: 6px;
+}
+#ranking tbody tr:first-child {
+  background: #113549;
+}
+#lab #bench {
+  margin-top: 0;
+  font-size: clamp(12px, 1vw, 15px);
+}
+#lab #search {
+  flex: 1;
+}
+#lab #ranking th,
+#lab #ranking td {
+  padding-block: clamp(4px, 1vh, 12px);
+}
+@media (max-height: 650px) {
+  #lab #ranking th,
+  #lab #ranking td {
+    font-size: 12px;
+    padding-block: 3px;
+  }
+}
