@@ -113,20 +113,14 @@
           <svg><use href="#doc" /></svg>机型信息
         </h2>
         <article aria-live="polite">
-          <div id="code"></div>
           <h1 id="name"></h1>
           <p id="type"></p>
           <h3>基础参数</h3>
           <dl id="specs"></dl>
-          <h3>模型来源</h3>
-          <div id="origin"></div>
-          <p id="format"></p>
-          <p id="detail"></p>
-          <label id="overlay" hidden
-            ><input type="checkbox" id="links" checked />显示补绘连接件</label
-          >
+          <button id="inspect" title="也可双击模型任意位置放大">局部近看</button>
+          <label id="overlay"><input type="checkbox" id="links" checked />显示教学补绘</label>
           <button id="credits">
-            <svg><use href="#source" /></svg>来源与使用说明
+            <svg><use href="#source" /></svg>模型来源与说明
           </button>
         </article>
       </aside>
@@ -152,6 +146,7 @@
     <script src="models/UAV-01.js"></script>
     <script src="models/EVT-01.js"></script>
     <script src="models/EVT-02.js"></script>
+    <script src="details.js"></script>
     <script src="viewer.js"></script>
     <script src="library.js"></script>
   </body>

@@ -63,20 +63,21 @@ function showInfo(title, paragraphs) {
 }
 byId("guide").onclick = () =>
   showInfo("操作指南", [
-    "选择左侧机型，视角会自动复位。左键拖动旋转，右键或按住 Shift 拖动平移，滚轮缩放。",
+    "选择左侧机型，视角会自动复位。左键拖动旋转，右键或按住 Shift 拖动平移，滚轮缩放。双击模型任意部位可放大近看。",
     "使用俯视、正视或侧视检查布局。右上角显示源模型坐标轴。自由视角和视角复位都可返回初始构图。",
     "旋翼试转仅展示绕轴运动。点击停止后保持当前桨位，重新选择机型可恢复初始桨位。",
     "参数实验保留 V0.1 的独立参数机、JSON 和单机批跑。三架展示机型不参与这项仿真。",
   ]);
 
 function selectModel(item) {
-  byId("overlay").hidden = item.id === "UAV-01";
+  byId("inspect").textContent =
+    "近看" + { "UAV-01": "电路板", "EVT-01": "前桨毂", "EVT-02": "尾推桨" }[item.id];
   viewer.show(item.id);
-  for (const card of byId("choices").children)
+  for (const card of byId("choices").children) {
     card.setAttribute("aria-pressed", card.dataset.id === item.id);
-  for (const key of ["name", "type", "origin", "format", "detail"])
-    byId(key).textContent = item[key];
-  byId("code").textContent = item.id;
+    card.querySelector("span").id = card.dataset.id === item.id ? "code" : "";
+  }
+  for (const key of ["name", "type"]) byId(key).textContent = item[key];
   byId("specs").innerHTML = item.specs
     .map(
       ([label, value, unit]) =>
@@ -85,10 +86,11 @@ function selectModel(item) {
     .join("");
   byId("credits").onclick = () =>
     showInfo(item.name + " · 模型说明", [
-      item.origin + " / " + item.format,
+      `<span id="origin">${item.origin}</span> / ${item.format}`,
+      item.detail,
       item.note,
       ...(item.license
-        ? []
+        ? ["板卡开窗内的小板、芯片、轴帽与电机装饰环为教学补绘，可关闭查看原模型。"]
         : [
             "原工程部分部件之间有间隙。可关闭补绘的桨根连接杆和支撑轴以检查原网格。桨尖色带与机身涂装仅用于区分部件。",
           ]),
@@ -105,7 +107,7 @@ try {
     card.className = "card";
     card.dataset.id = item.id;
     card.innerHTML = `<span>${item.id}</span><img alt="" draggable="false">
-      <strong>${item.name}<small>${item.type}</small></strong>`;
+      <strong>${item.name}</strong>`;
     card.onclick = () => selectModel(item);
     byId("choices").append(card);
     return { id: item.id, img: card.querySelector("img") };

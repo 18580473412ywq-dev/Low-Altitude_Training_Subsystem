@@ -13,19 +13,19 @@ function createViewer(canvas, axes) {
   key.castShadow = true;
   key.shadow.mapSize.set(1024, 1024);
   key.shadow.bias = -0.0004;
-  const rim = new T.DirectionalLight(0xa1dfff, 1.72);
+  const rim = new T.DirectionalLight(0x9ddcff, 1.35);
   rim.position.set(2, 2, 3);
   const fill = new T.DirectionalLight(0xc7deff, 0.76);
   fill.position.set(-3, 1, -3);
-  scene.add(key, rim, fill, new T.HemisphereLight(0xeff8ff, 0x92afda, 1.45));
+  scene.add(key, rim, fill, new T.HemisphereLight(0xedf7ff, 0x90afda, 1.2));
 
   const finishes = {
     fuselage: 0xeaf2fa,
     support: 0x9ab5cf,
     landinggear: 0x6c8193,
     wheel: 0x263544,
-    hub: 0x2f8dc1,
-    blades: 0x7598b6,
+    hub: 0x27789d,
+    blades: 0x59708a,
     wing: 0xe1edfa,
     tail: 0x37acd9,
     enginegroup: 0x45657e,
@@ -53,7 +53,24 @@ function createViewer(canvas, axes) {
         float stripe = h - smoothstep(0.32, 1.0, u) * 0.6;
         if (stripe < 0.32) diffuseColor.rgb = vec3(0.027,0.10,0.18);
         else if (stripe < 0.365) diffuseColor.rgb = vec3(0.018,0.48,0.72);
-        if (h > 0.50 && u < 0.24 + 0.23*(h-0.5)) diffuseColor.rgb = vec3(0.026,0.088,0.14);
+        float cabin = u - 0.22 * (h-0.5);
+        float width = abs(localPoint.y);
+        float line = .50+.030*cos(8.*u);
+        if (h>line && cabin<.24 && width>.039){
+          diffuseColor.rgb = mix(vec3(.014,.04,.07),vec3(.043,.19,.28),smoothstep(.55,.86,h));
+          if (cabin>.23||h<line+.012||width<.065) diffuseColor.rgb=vec3(.015,.036,.061);
+        }
+        vec2 port=vec2(mod(u-.26,.073)-.0365,(h-.595)*.28);
+        float sd=length(max(abs(port)-vec2(.016,.012),0.0));
+        if (u>.26 && u<.47 && sd<.012) diffuseColor.rgb=sd<.009?vec3(.013,.05,.094):vec3(.20,.28,.32);
+        if (abs(u-.49)<.001 && h<.75 && h>.37) diffuseColor.rgb*=.6;
+      `;
+    } else if (part.material === "wing") {
+      formula = `
+        float w=abs(localPoint.y);
+        if(w>7.18) diffuseColor.rgb=vec3(.013,.34,.58);
+        if(w>7.32 && w<7.42) diffuseColor.rgb=vec3(.031,.086,.16);
+        if(w>7.64) diffuseColor.rgb=localPoint.y>0.?vec3(.025,.78,.45):vec3(.98,.09,.045);
       `;
     } else return;
     material.customProgramCacheKey = () => formula;
@@ -71,40 +88,6 @@ function createViewer(canvas, axes) {
           "#include <color_fragment>\n" + formula,
         );
     };
-  }
-
-  // Optional explanatory links for gaps in the upstream surface models.
-  // These are separate nodes, never baked into the source meshes or dimensions.
-  function addLinks({ root, body, rotors }) {
-    const quad = root.name === "EVT-01";
-    const links = [];
-    function link(parent, start, delta, radius) {
-      const geo = new T.CylinderGeometry(radius * 0.8, radius, delta.length(), 16);
-      const node = new T.Mesh(geo, new T.MeshPhongMaterial({ color: 0x7592a9 }));
-      node.name = "补绘连接件";
-      node.position.copy(start).addScaledVector(delta, 0.5);
-      node.quaternion.setFromUnitVectors(new V(0, 1, 0), delta.normalize());
-      node.castShadow = true;
-      node.visible = $("links").checked;
-      parent.add(node);
-      links.push(node);
-    }
-    for (const { node, axis } of rotors) {
-      const number = Number(node.name.match(/\d+/)[0]);
-      if (quad || number === 9) {
-        const count = quad ? 4 : 6;
-        for (let i = 0; i < count; i++) {
-          const d = new V(0, quad ? 0.63 : 0.36, 0).applyAxisAngle(axis, (tau * i) / count);
-          link(node, new V(), d, quad ? 0.061 : 0.053);
-        }
-      }
-      if (quad || number % 2 === 0) {
-        const delta = axis.clone().multiplyScalar(quad ? -0.46 : -0.48);
-        if (quad) delta.x = number < 3 ? -0.095 : 0.12;
-        link(body, node.position, delta, quad ? 0.09 : 0.103);
-      }
-    }
-    return links;
   }
 
   function makeModel(id) {
@@ -132,11 +115,24 @@ function createViewer(canvas, axes) {
       const metal = /chrome|gold|hub|landinggear/.test(part.material);
       const material = new T.MeshPhongMaterial({
         color,
-        specular: metal ? 0x969ba4 : 0x343b48,
-        shininess: metal ? 55 : 30,
+        specular: metal ? 0xa2afbe : 0x253247,
+        shininess: metal ? 63 : 28,
         side: T.DoubleSide,
       });
       if (!colors) paint(material, part, id === "EVT-01");
+      if (metal || part.material === "fuselage" || part.material === "propeller_plastic") {
+        const base = material.onBeforeCompile;
+        material.onBeforeCompile = (shader) => {
+          base(shader);
+          shader.fragmentShader = shader.fragmentShader.replace(
+            "#include <opaque_fragment>",
+            `
+            float edge = 1.0-abs(dot(normal,normalize(vViewPosition)));
+            outgoingLight += vec3(.11,.23,.31)*edge*edge;
+            #include <opaque_fragment>`,
+          );
+        };
+      }
       const node = new T.Mesh(geo, material);
       node.name = part.name;
       node.castShadow = node.receiveShadow = true;
@@ -154,7 +150,7 @@ function createViewer(canvas, axes) {
     const size = box.getSize(new V());
     const span = Math.max(size.x, size.z);
     const model = { root, body, rotors, size, span };
-    model.links = colors ? [] : addLinks(model);
+    model.links = addDetails(model);
     return model;
   }
 
@@ -269,6 +265,7 @@ function createViewer(canvas, axes) {
     }
     body.updateMatrixWorld();
     for (const node of body.children) {
+      if (current.links.includes(node)) continue;
       const xyz = node.geometry.attributes.position;
       for (let i = 0; i < xyz.count; i++) {
         p.fromBufferAttribute(xyz, i).applyMatrix4(node.matrixWorld);
@@ -336,7 +333,7 @@ function createViewer(canvas, axes) {
     render();
   }
   function setZoom(value) {
-    zoom = T.MathUtils.clamp(value, 0.35, 4);
+    zoom = T.MathUtils.clamp(value, 0.35, 12);
     render();
   }
   function tick(t) {
@@ -426,6 +423,43 @@ function createViewer(canvas, axes) {
     }
     resize();
   }
+  function focus(target, level) {
+    pan.copy(target);
+    viewName("free");
+    setZoom(level);
+  }
+  function pick(e, objects) {
+    const box = canvas.getBoundingClientRect(),
+      ray = new T.Raycaster();
+    ray.setFromCamera(
+      {
+        x: (2 * (e.clientX - box.left)) / box.width - 1,
+        y: 1 - (2 * (e.clientY - box.top)) / box.height,
+      },
+      camera,
+    );
+    return ray.intersectObjects(objects, true).find((hit) => hit.object.visible);
+  }
+  canvas.ondblclick = (e) => {
+    const hit = pick(e, [current.body]);
+    if (hit) focus(hit.point, Math.max(zoom * 2, 2.5));
+  };
+  $("inspect").onclick = () => {
+    const { root, body, rotors } = current;
+    const target = new V();
+    if (root.name === "UAV-01") {
+      target.copy(body.localToWorld(new V(0, 0, 0.011)));
+      pitch = 0.91;
+    } else if (root.name === "EVT-01") {
+      rotors[1].node.getWorldPosition(target);
+      pitch = -0.35;
+    } else {
+      rotors[8].node.getWorldPosition(target);
+      yaw = 2.53;
+      pitch = 0.25;
+    }
+    focus(target, root.name === "EVT-01" ? 7 : 3.4);
+  };
   let drag;
   canvas.oncontextmenu = (e) => e.preventDefault();
   canvas.onpointerdown = (e) => {

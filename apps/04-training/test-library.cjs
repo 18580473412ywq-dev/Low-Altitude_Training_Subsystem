@@ -199,12 +199,11 @@ module.exports = async function library(page) {
     assert.deepEqual(base.layout, [0, 0]);
     assert.equal(await page.innerText("#code"), id);
     assert.equal(await page.innerText("#name"), exp.name);
-    assert.equal(await page.innerText("#origin"), exp.origin);
     assert.equal(await page.locator(".card[aria-pressed=true]").getAttribute("data-id"), id);
     assert.equal(await page.getAttribute("#spin", "aria-pressed"), "false");
     assert.equal(base.parts, exp.parts);
     assert.equal(base.triangles, exp.triangles);
-    assert.equal(base.links, [0, 20, 10, 0][i]);
+    assert.equal(base.links, [5, 18, 12, 5][i]);
     assert.equal(base.memory.geometries, base.parts + base.links + 1);
     close(base.size, exp.size);
     assert(base.extent > 0.5 && base.extent < 0.89);
@@ -249,13 +248,34 @@ module.exports = async function library(page) {
     await page.mouse.move(1, 1);
     await page.screenshot({ path: join(out, id + ".png") });
     await page.click("#credits");
+    assert.equal(await page.innerText("#origin"), exp.origin);
     assert((await page.innerText("#copy")).includes(exp.origin));
     await page.click("dialog button");
+    const joints = await page.evaluate(
+      "(" + require("./test-joints.cjs").toString() + ")(viewer.model,THREE)",
+    );
+    assert.equal(joints.length, [4, 20, 34][i]);
+    const rings = joints.filter((j) => j[4]);
+    console.log(
+      id,
+      "joints",
+      joints.length,
+      "end rings",
+      rings.length,
+      "min samples",
+      rings.length ? Math.min(...rings.map((j) => j[4])) : "n/a",
+    );
+    await page.click("#inspect");
+    assert(parseInt(await page.innerText("#percent")) >= 300);
+    await page.mouse.move(1, 1);
+    await page.screenshot({ path: join(out, id + "-detail.png") });
+    await page.click("#resetView");
     await interact(page, base);
   }
   for (const [width, height] of [
     [1366, 768],
     [1280, 720],
+    [960, 540],
     [1920, 1080],
   ]) {
     await page.setViewportSize({ width, height });
@@ -264,6 +284,18 @@ module.exports = async function library(page) {
       const check = await state(page);
       assert(check.extent < 0.89);
       assert.deepEqual(check.layout, [0, 0], id + " " + width + "x" + height);
+      assert(
+        await page.evaluate(
+          () =>
+            document.documentElement.scrollHeight <= innerHeight &&
+            document.documentElement.scrollWidth <= innerWidth &&
+            !scrollY,
+        ),
+      );
+      if (width === 960) {
+        await page.mouse.move(1, 1);
+        await page.screenshot({ path: join(out, id + "-small.png") });
+      }
     }
   }
   await page.setViewportSize({ width: 1440, height: 860 });

@@ -20,7 +20,7 @@ body {
     "Microsoft YaHei",
     sans-serif;
   height: 100dvh;
-  min-height: 600px;
+  min-height: 480px;
   display: grid;
   grid-template-rows: 70px minmax(0, 1fr) 40px;
 }
@@ -181,7 +181,7 @@ h2 small {
 }
 #choices {
   display: grid;
-  grid-template-rows: repeat(3, minmax(142px, 1fr));
+  grid-template-rows: repeat(3, minmax(110px, 1fr));
   flex: 1;
   max-height: 820px;
   gap: clamp(10px, 1.65vh, 20px);
@@ -245,27 +245,12 @@ h2 small {
   font-size: 16px;
   line-height: 1.45;
 }
-.card small {
-  display: block;
-  font-size: 12px;
-  font-weight: 400;
-  color: #a7bdd1;
-  margin-top: 3px;
-}
+
 article {
   padding: clamp(12px, 2.2vh, 28px) var(--inset);
   border-top: 1px solid var(--edge);
 }
-#code {
-  display: inline-block;
-  color: var(--accent);
-  letter-spacing: 1px;
-  font: bold 13px var(--mono);
-  background: #12344b;
-  border: 1px solid #18506b;
-  border-radius: 4px;
-  padding: 4px 8px;
-}
+
 h1 {
   margin: 9px 0 3px;
   font:
@@ -310,15 +295,6 @@ dd span {
 #origin {
   font-weight: 600;
   font-size: 15px;
-}
-#format {
-  font: 13px/1.7 var(--mono);
-  margin-top: 4px;
-  color: #84a0b9;
-}
-#detail {
-  font-size: 13px;
-  margin: 13px 0 16px;
 }
 #overlay:not([hidden]) {
   display: flex;
@@ -518,9 +494,6 @@ dialog a {
     margin: 14px 0 8px;
     padding-top: 14px;
   }
-  #detail {
-    margin: 8px 0;
-  }
 }
 @media (max-height: 730px) {
   h1 {
@@ -558,6 +531,71 @@ dialog a {
   }
   .brand {
     font-size: 17px;
+  }
+}
+#inspect {
+  width: 100%;
+  margin: clamp(14px, 3vh, 30px) 0 18px;
+  color: var(--accent);
+  background: #152d40;
+  border: 1px solid #28546d;
+  border-radius: 7px;
+  height: 38px;
+}
+#inspect:hover {
+  background: #214158;
+}
+@media (min-width: 861px) and (max-height: 640px) {
+  body {
+    grid-template-rows: 46px minmax(0, 1fr) 28px;
+  }
+  h2 {
+    min-height: 38px;
+    font-size: 14px;
+  }
+  .card {
+    padding: 8px 11px;
+  }
+  .card img {
+    max-height: 12vh;
+  }
+  .card strong {
+    font-size: 14px;
+  }
+  .card[aria-pressed="true"]::after {
+    top: 6px;
+  }
+  article {
+    padding: 6px var(--inset);
+  }
+  dl div {
+    padding: 2px 0;
+  }
+  dd {
+    font-size: 14px;
+  }
+  h3 {
+    margin: 6px 0;
+    padding-top: 6px;
+    font-size: 14px;
+  }
+  #inspect {
+    height: 31px;
+    margin: 8px 0;
+  }
+  .controls > * {
+    height: 36px;
+  }
+  .controls {
+    bottom: 3%;
+  }
+  #views {
+    top: 10px;
+  }
+  #axes {
+    top: 3px;
+    width: 66px;
+    height: 66px;
   }
 }
 @media (max-width: 860px) {
@@ -601,7 +639,6 @@ dialog a {
 }
 @media (max-width: 560px) {
   .brand strong,
-  .card small,
   .card::after,
   nav svg {
     display: none;
