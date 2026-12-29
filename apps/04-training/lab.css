@@ -263,3 +263,78 @@ nav a {
     display: none;
   }
 }
+#channel {
+  position: relative;
+  overflow: hidden;
+  border: 1px solid #26425c;
+  border-radius: 10px;
+  background: radial-gradient(ellipse, #17334b, #09131f);
+}
+#channel:not(.solo)::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: 0;
+  bottom: 0;
+  width: 1px;
+  background: #385369;
+  pointer-events: none;
+}
+#windCanvas {
+  width: 100%;
+  height: 100%;
+  display: block;
+  touch-action: none;
+  cursor: grab;
+}
+.windTag,
+.windCaption {
+  position: absolute;
+  left: 14px;
+  top: 14px;
+  background: #091421c9;
+  color: #cce0ed;
+  padding: 6px 10px;
+  border-radius: 6px;
+  font-size: 13px;
+  pointer-events: none;
+}
+#channel:not(.solo) #adaptedTag {
+  left: calc(50% + 14px);
+}
+#adaptedTag {
+  color: #5fe4ff;
+}
+.windCaption {
+  top: auto;
+  bottom: 12px;
+}
+.windCaption span {
+  color: #69efb8;
+}
+.windCaption em {
+  color: #ff9950;
+  font-style: normal;
+}
+#lab .toggles {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+  margin: 16px 0;
+}
+#lab input[type="checkbox"] {
+  width: auto;
+  margin-right: 7px;
+  vertical-align: middle;
+}
+#lab .valueRow:has(input[type="range"]) {
+  grid-template-columns: auto 50% auto;
+}
+@media (max-height: 660px) {
+  .windCaption,
+  .windTag {
+    font-size: 11px;
+    left: 5px;
+    padding: 4px;
+  }
+}
