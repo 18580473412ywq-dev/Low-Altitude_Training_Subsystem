@@ -85,7 +85,7 @@ module.exports = async ({
   };
   const tampered = structuredClone(packets[1]);
   tampered.parameters.inputs.drive = 149;
-  if (process.env.PORT === "flight" || !process.env.PORT) {
+  if (process.env.TRAINING_RECEIVER === "flight" || !process.env.TRAINING_RECEIVER) {
     await small();
     await open("flight");
     const mission = () =>
@@ -245,7 +245,7 @@ module.exports = async ({
     await page.waitForFunction(() => $("mark").textContent.startsWith("100"));
     await shot("v08-formal");
   }
-  if (process.env.PORT === "sensor" || !process.env.PORT) {
+  if (process.env.TRAINING_RECEIVER === "sensor" || !process.env.TRAINING_RECEIVER) {
     await small();
     await open("sensor");
     for (const n of [0, 1, 2]) {
@@ -301,7 +301,7 @@ module.exports = async ({
     await shot("v08-restore");
     assert(await get(() => !sense04.plane && aircraft.exterior.eve.visible));
   }
-  if (process.env.PORT === "planning" || !process.env.PORT) {
+  if (process.env.TRAINING_RECEIVER === "planning" || !process.env.TRAINING_RECEIVER) {
     await small();
     await open("planning");
     await click("tips");

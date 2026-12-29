@@ -9,23 +9,35 @@ function candidate(d, row) {
     inputs: { ...d.inputs, drive },
   };
 }
+function gridRow(i, axes) {
+  let j = i;
+  const row = { i };
+  for (const [key, a] of axes) {
+    row[key] = a[j % a.length];
+    j = Math.floor(j / a.length);
+  }
+  return row;
+}
 function simulateGrid({ design, limits, grid, begin, end }) {
   const engine = engineering(),
-    data = [];
+    axes = Object.entries(grid);
+  // Six Float64 values per combination. Channel 0 is a local rejection index.
+  const data = new Float64Array((end - begin) * 6),
+    issues = [""];
+  function reason(name) {
+    const index = issues.indexOf(name);
+    return index < 0 ? issues.push(name) - 1 : index;
+  }
   for (let i = begin; i < end; i++) {
-    let j = i;
-    const row = { i };
-    for (const [key, a] of Object.entries(grid)) {
-      row[key] = a[j % a.length];
-      j = Math.floor(j / a.length);
-    }
+    const row = gridRow(i, axes),
+      offset = (i - begin) * 6;
     if (row.length < limits.length) {
-      data.push({ i, issue: "结构限位" });
+      data[offset] = reason("结构限位");
       continue;
     }
     const r = engine.evaluate(candidate(design, row));
     if (r.issues.length) {
-      data.push({ i, issue: r.issues[0] });
+      data[offset] = reason(r.issues[0]);
       continue;
     }
     // 15 s full power vertical trial. Integrate quadratic drag using midpoint steps.
@@ -38,23 +50,16 @@ function simulateGrid({ design, limits, grid, begin, end }) {
       h += dt * mid;
       v += dt * (r.accel - k * mid * mid);
     }
-    data.push({
-      ...row,
-      height: h,
-      power: r.power,
-      minutes: r.minutes,
-      ratio: r.ratio,
-      clearance: r.clearance,
-    });
+    data.set([h, r.power, r.minutes, r.ratio, r.clearance], offset + 1);
   }
-  return data;
+  return { begin, data, issues };
 }
 function launchSearch(config, progress) {
   const workers = new Set();
   let aborted = false;
   const source =
-    [engineering, candidate, simulateGrid].map((fn) => fn.toString()).join("\n") +
-    "\nonmessage=e=>postMessage(simulateGrid(e.data))";
+    [engineering, candidate, gridRow, simulateGrid].map((fn) => fn.toString()).join("\n") +
+    "\nonmessage=e=>{const r=simulateGrid(e.data);postMessage(r,[r.data.buffer])}";
   const url = URL.createObjectURL(new Blob([source], { type: "text/javascript" }));
   const count = Object.values(config.grid).reduce((n, a) => n * a.length, 1);
   const concurrency = Math.min(4, Math.max(2, navigator.hardwareConcurrency || 2));
@@ -74,6 +79,10 @@ function launchSearch(config, progress) {
         { length: n },
         (_, i) =>
           new Promise((resolve, reject) => {
+            if (aborted) {
+              reject(Error("已取消"));
+              return;
+            }
             const w = new Worker(url);
             workers.add(w);
             w.cancel = () => reject(Error("已取消"));
@@ -94,8 +103,7 @@ function launchSearch(config, progress) {
           }),
       ),
     );
-    const data = pieces.flat();
-    return { data, ms: performance.now() - start };
+    return { pieces, ms: performance.now() - start };
   }
   async function run() {
     progress("串行计算中");
@@ -104,20 +112,48 @@ function launchSearch(config, progress) {
     progress(concurrency + " 个 Worker 并行计算中");
     const b = await pass(concurrency);
     const rejects = {},
-      rows = [];
-    if (a.data.length !== count || b.data.length !== count) throw Error("任务不完整");
-    b.data.forEach((r, i) => {
-      if (r.i !== i || JSON.stringify(r) !== JSON.stringify(a.data[i]))
-        throw Error("串并行校验未通过");
-      if (r.issue) rejects[r.issue] = (rejects[r.issue] || 0) + 1;
-      else rows.push(r);
-    });
+      rows = [],
+      axes = Object.entries(config.grid);
+    const baseline = a.pieces[0];
+    let index = 0;
+    if (baseline.data.length !== 6 * count) throw Error("串行任务不完整");
+    for (const { begin, data, issues } of b.pieces) {
+      if (begin !== index || data.length % 6 !== 0) throw Error("并行分片顺序错误");
+      for (let j = 0; j < data.length; j += 6, index++) {
+        const k = index * 6,
+          issue = issues[data[j]];
+        if (issue === undefined || issue !== baseline.issues[baseline.data[k]])
+          throw Error("初检结果不一致");
+        for (let n = 1; n < 6; n++)
+          if (!Number.isFinite(data[j + n]) || data[j + n] !== baseline.data[k + n])
+            throw Error("串并行校验未通过");
+        if (issue) rejects[issue] = (rejects[issue] || 0) + 1;
+        else {
+          const row = gridRow(index, axes);
+          row.height = data[j + 1];
+          row.power = data[j + 2];
+          row.minutes = data[j + 3];
+          row.ratio = data[j + 4];
+          row.clearance = data[j + 5];
+          rows.push(row);
+        }
+      }
+    }
+    if (index !== count) throw Error("并行任务不完整");
     return { count, concurrency, serial: a.ms, parallel: b.ms, rejects, rows };
   }
   return { stop, result: run().finally(stop) };
 }
 (() => {
   let undo = null;
+  function restore() {
+    if (undo?.revision !== Lab.revision) return;
+    Lab.apply(undo.before);
+    undo = null;
+    Lab.$("quickUndo").hidden = true;
+    Lab.open("fleet");
+  }
+  Lab.$("quickUndo").onclick = restore;
   Lab.add("scan", (root) => {
     const { $, fmt } = Lab;
     if (undo?.revision !== Lab.revision) undo = null;
@@ -142,7 +178,7 @@ function launchSearch(config, progress) {
     <select id="density" aria-label="采样密度"><option value="0">快速扫描</option><option selected value="1">标准扫描</option><option value="2">精细扫描</option></select>
     <select id="goal" aria-label="排序目标"><option value="minutes">优先长续航</option><option value="power">优先低功率</option><option value="height">优先爬升高度</option></select>
     <div class="row"><button id="search" class="primary">扫描并校验</button><button id="stopSearch" disabled>取消</button></div>
-    <p>每组模拟 15 秒爬升，续航按抗风功率估算。单机 Worker，耗时含启动和传输。</p>
+    <p>可用组模拟 15 秒爬升，续航按抗风功率估算。单机 Worker，耗时含启动和传输。</p>
     <div class="row"><button id="undoScan">撤销应用</button><button id="resetScan">恢复原厂</button></div></section>`;
     const status = $("scanStatus"),
       ranking = $("ranking"),
@@ -200,25 +236,26 @@ function launchSearch(config, progress) {
       const key = $("goal").value,
         dir = key === "power" ? 1 : -1;
       const { count, serial, parallel, concurrency, rows, rejects } = latest;
-      rows.sort(
-        (a, b) =>
-          dir * (a[key] - b[key]) || b.ratio - a.ratio || b.clearance - a.clearance || a.i - b.i,
-      );
-      const best = [],
-        seen = new Set();
-      for (const row of rows) {
-        const group = [row.length, row.thickness, row.battery].join();
-        if (seen.has(group)) continue;
-        seen.add(group);
-        best.push(row);
-        if (best.length === 5) break;
+      const compare = (a, b) =>
+        dir * (a[key] - b[key]) || b.ratio - a.ratio || b.clearance - a.clearance || a.i - b.i;
+      // Drive is the fastest-varying grid axis. Reduce each group before sorting.
+      const stride = grid().drive.length,
+        groups = [];
+      let group = -1;
+      for (const r of rows) {
+        const g = Math.floor(r.i / stride);
+        if (g !== group) {
+          group = g;
+          groups.push(r);
+        } else if (compare(r, groups.at(-1)) < 0) groups[groups.length - 1] = r;
       }
+      const best = groups.sort(compare).slice(0, 5);
       const stat = (text, t) =>
         `<span>${text} <b>${fmt(t)} ms</b> · ${Math.round((count / t) * 1000).toLocaleString()} 组/s</span>`;
       bench.innerHTML =
         stat("串行", serial) +
         stat(concurrency + " 路", parallel) +
-        `<b>${fmt(serial / parallel)} ×</b>`;
+        `<b>${(serial / parallel).toFixed(2)} ×</b>`;
       $("countGrid").textContent = `${count} 组一致 · ${rows.length} 可用`;
       const reasons = Object.entries(rejects)
         .map(([key, n]) => key + " " + n)
@@ -226,7 +263,7 @@ function launchSearch(config, progress) {
       status.textContent =
         (rows.length ? "按首项原因排除 · " : "无可行方案 · ") + (reasons || "无冲突");
       if (!best.length) return;
-      ranking.innerHTML = `<table><thead><tr><th>臂长 / 粗细</th><th>增配电池</th><th>动力</th><th>续航 min</th><th>功率 W</th><th>爬升 m</th><th></th></tr></thead><tbody>${best.map((r) => `<tr><th>${r.length}% / ${r.thickness}%</th><td>${{ none: "无", standard: "标准", large: "大容量" }[r.battery]}</td><td>${r.drive}%</td><td>${fmt(r.minutes)}</td><td>${fmt(r.power)}</td><td>${fmt(r.height)}</td><td><button>应用</button></td></tr>`).join("")}</tbody></table><p>每种结构与电池保留最优动力，同分优先推重比、净距。应用后请重新验证。</p>`;
+      ranking.innerHTML = `<table><thead><tr><th>臂长 / 粗细</th><th>增配电池</th><th>动力</th><th>续航 min</th><th>功率 W</th><th>爬升 m</th><th></th></tr></thead><tbody>${best.map((r) => `<tr><th>${r.length}% / ${r.thickness}%</th><td>${{ none: "无", standard: "标准", large: "大容量" }[r.battery]}</td><td>${r.drive}%</td><td>${fmt(r.minutes)}</td><td>${fmt(r.power)}</td><td>${fmt(r.height)}</td><td><button>应用</button></td></tr>`).join("")}</tbody></table><p>每种结构与电池取一组。动力仅改变推力，同分优先推重比、净距。应用后请重新验证。</p>`;
       [...ranking.querySelectorAll("button")].forEach(
         (b, i) =>
           (b.onclick = () => {
@@ -247,18 +284,14 @@ function launchSearch(config, progress) {
               return;
             }
             undo = { before: Lab.params(source), revision: Lab.revision };
+            $("quickUndo").hidden = false;
             Lab.open("fleet");
           }),
       );
     }
     for (const k of powerKeys) $(k).oninput = clear;
     $("goal").onchange = rank;
-    $("undoScan").onclick = () => {
-      if (undo?.revision !== Lab.revision) return;
-      Lab.apply(undo.before);
-      undo = null;
-      Lab.open("fleet");
-    };
+    $("undoScan").onclick = restore;
     $("resetScan").onclick = () => {
       const { wind, direction, alpha } = Lab.inputs;
       const p = Lab.copy(Lab.params(Lab.base));

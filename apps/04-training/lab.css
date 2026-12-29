@@ -424,3 +424,14 @@ nav a {
     padding-block: 3px;
   }
 }
+#lab:not([hidden]) ~ footer #quickUndo,
+#quickUndo[hidden] {
+  display: none;
+}
+#quickUndo {
+  padding: 2px 8px;
+  color: #ffcf87;
+  border: 1px solid #866e4a;
+  border-radius: 4px;
+  font-size: 12px;
+}

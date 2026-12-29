@@ -31,7 +31,8 @@ module.exports = async ({ assert, page, small, large, click, fill, model, get, s
   await page.waitForSelector("#search:enabled");
   assert.match(await page.innerText("#scanStatus"), /取消/);
   await run();
-  await shot("v09");
+  assert.match(await page.innerText("#countGrid"), /13923 组一致 · 11107 可用/);
+  await shot("v09-optimized");
   const start = await get(() => Lab.params());
   const pos = await get(() => viewer.model.rotors[0].node.position.toArray());
   await page.selectOption("#goal", "height");
@@ -77,9 +78,8 @@ module.exports = async ({ assert, page, small, large, click, fill, model, get, s
         Lab.design.frame.length === Lab.design.requested.length,
     ),
   );
-  await shot("v09-model");
-  await open();
-  await click("undoScan");
+  await shot("v09-applied");
+  await click("quickUndo");
   assert.deepEqual(
     await get(() => [Lab.design.requested.length, Lab.design.frame.length]),
     [100, 108],
@@ -94,7 +94,10 @@ module.exports = async ({ assert, page, small, large, click, fill, model, get, s
     await page.selectOption("#density", id === "EVT-02" ? "2" : "0");
     await run();
     assert.equal(await page.locator("#ranking button").count(), 5);
-    if (id === "EVT-02") await shot("v09-small");
+    if (id === "EVT-02") {
+      assert.match(await page.innerText("#countGrid"), /76725 组一致 · 53266 可用/);
+      await shot("v09-optimized-small");
+    }
     await page.selectOption("#goal", "power");
     await apply();
     assert(await get(() => Lab.result.issues.length === 0 && Lab.inputs.drive === 130));
@@ -122,5 +125,24 @@ module.exports = async ({ assert, page, small, large, click, fill, model, get, s
   });
   await page.waitForSelector("#search:enabled");
   assert.match(await page.innerText("#scanStatus"), /不可用/);
+  await get(() => {
+    let created = 0;
+    window.Worker = class extends window.originalWorker {
+      constructor(url) {
+        super(url);
+        if (++created === 2)
+          this.addEventListener("message", (e) => {
+            e.data.data[1] += 1;
+          });
+      }
+    };
+    Lab.$("search").click();
+  });
+  await page.waitForSelector("#search:enabled");
+  await get(() => {
+    window.Worker = window.originalWorker;
+  });
+  assert.match(await page.innerText("#scanStatus"), /校验未通过/);
+  assert.equal(await page.locator("#ranking button").count(), 0);
   await run();
 };

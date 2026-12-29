@@ -38,6 +38,7 @@ const Lab = (() => {
     const key = JSON.stringify(params(d));
     if (ui.key !== key) {
       ui.revision++;
+      $("quickUndo").hidden = true;
       ui.proof = null;
       ui.key = key;
     }
@@ -119,13 +120,19 @@ const Lab = (() => {
     setTimeout(() => URL.revokeObjectURL(url), 4000);
   }
   function file(input, handler, report) {
+    let request = 0;
     input.onchange = async () => {
+      const ticket = ++request,
+        revision = ui.revision;
       const chosen = input.files[0];
       input.value = "";
       if (!chosen) return;
       try {
         if (chosen.size > 1000000) throw Error("文件不能超过 1 MB");
-        await handler(JSON.parse(await chosen.text()));
+        const text = await chosen.text();
+        if (ticket !== request || !input.isConnected) return;
+        if (revision !== ui.revision) throw Error("设计已变化，请再次选择文件");
+        await handler(JSON.parse(text));
       } catch (e) {
         report.textContent = "未载入 · " + e.message;
         report.classList.add("bad");
@@ -286,7 +293,10 @@ const Lab = (() => {
       out,
     );
     $("flyCheck").onclick = () => {
-      if (!ui.result.issues.length) out.textContent = "初检通过 · 尚未完成性能验证";
+      if (!ui.result.issues.length)
+        out.textContent = ui.proof
+          ? "初检通过 · 六项已验证，可在系统接入导出"
+          : "初检通过 · 尚未完成性能验证";
     };
     refresh();
   }

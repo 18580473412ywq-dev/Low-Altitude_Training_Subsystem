@@ -5,6 +5,10 @@ module.exports = async ({ assert, page, model, click, fill, get, shot, small, do
   await click("nav-tests");
   await click("startTrials");
   const p = await download("saveRun");
+  await click("nav-metrics");
+  await click("flyCheck");
+  assert.match(await page.innerText("#draftStatus"), /六项已验证/);
+  await click("nav-tests");
   const ds = p.validation.datasets;
   assert.equal(ds.length, 6);
   for (const d of ds) {
