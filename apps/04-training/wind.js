@@ -68,10 +68,10 @@ Lab.add("wind", (root) => {
       new T.PointsMaterial({
         color: 0xf3fbff,
         map: texture,
-        size: 7,
+        size: 5,
         sizeAttenuation: false,
         transparent: true,
-        opacity: 0.61,
+        opacity: 0.48,
         depthWrite: false,
       }),
     );
@@ -80,6 +80,12 @@ Lab.add("wind", (root) => {
       (c) => new T.ArrowHelper(new V(0, 1, 0), new V(), 0.3, c, 0.045, 0.024),
     );
     scene.add(cloud, lines, ...arrows);
+    for (const arrow of arrows)
+      for (const piece of [arrow.line, arrow.cone]) {
+        piece.material.depthTest = false;
+        piece.material.transparent = true;
+        piece.renderOrder = 4;
+      }
     const forward = new V(),
       side = new V(),
       p = new V(),
@@ -88,6 +94,8 @@ Lab.add("wind", (root) => {
       r,
       center: new V(),
       axis: new V(),
+      u: new V(),
+      v: new V(),
       radius: r.sweep / 2 / span,
     }));
     const inv = Math.PI / 180;
@@ -118,6 +126,8 @@ Lab.add("wind", (root) => {
       for (const jet of jets) {
         jet.r.node.getWorldPosition(jet.center);
         jet.axis.copy(jet.r.axis).transformDirection(m.body.matrixWorld).negate();
+        jet.u.copy(jet.r.radial).transformDirection(m.body.matrixWorld);
+        jet.v.crossVectors(jet.axis, jet.u).normalize();
       }
       let j = 0;
       for (let row = 0; row < 15; row++) {
@@ -135,23 +145,25 @@ Lab.add("wind", (root) => {
       const lengths = [
         0.24 * Math.min(result.ratio, 2.2),
         0.18 + speed * 0.016,
-        Math.min(0.52, 0.06 + Math.sqrt(result.drag / result.weight) * 0.5),
+        Math.min(0.52, 0.18 + Math.sqrt(result.drag / result.weight) * 0.5),
       ];
       arrows.forEach((arrow, i) => {
         arrow.visible = force && (i ? speed > 0 : drive > 0);
         arrow.position.set(0, i === 1 ? 0.33 : 0, 0);
-        if (i === 1) arrow.position.addScaledVector(forward, -0.6);
+        if (i === 1) arrow.position.addScaledVector(forward, -0.55);
+        if (i === 2) arrow.position.addScaledVector(forward, 0.1);
         arrow.setDirection(i ? forward : up.clone().applyQuaternion(m.root.quaternion));
         arrow.setLength(lengths[i], 0.055, 0.032);
       });
     }
     function draw() {
       let j = 0;
+      cloud.material.size = Math.min(6, Math.max(3, canvas.clientHeight / 118));
       const density = +$("density").value / 100;
       const streams = speed > 0 ? Math.floor(3000 * density) : 0;
       for (let i = 0; i < streams; i++) {
-        const lane = (((i * 17) % 73) / 72 - 0.5) * 0.84,
-          h = (((i * 31) % 83) / 82 - 0.5) * 0.41;
+        const lane = (((i * 0.754877666) % 1) - 0.5) * 0.84,
+          h = (((i * 0.569840296) % 1) - 0.5) * 0.41;
         const t = (i * 0.618034 + time * speed * 0.028) % 1;
         path(t, h, lane, i * 0.61 + time * 3);
         pos.setXYZ(j++, p.x, p.y, p.z);
@@ -165,9 +177,7 @@ Lab.add("wind", (root) => {
           p.copy(jet.center)
             .addScaledVector(jet.axis, t * 0.51)
             .addScaledVector(forward, speed * t * t * 0.013);
-          p.x += w * Math.cos(a);
-          if (jet.r.kind === "tail") p.y += w * Math.sin(a);
-          else p.z += w * Math.sin(a);
+          p.addScaledVector(jet.u, w * Math.cos(a)).addScaledVector(jet.v, w * Math.sin(a));
           pos.setXYZ(j++, p.x, p.y, p.z);
         }
       }

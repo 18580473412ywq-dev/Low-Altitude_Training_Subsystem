@@ -31,7 +31,7 @@ module.exports = async ({ assert, page, click, model, small, large, shot, get, f
     assert.notDeepEqual(original[0].axis, adjusted[0].axis);
     assert.deepEqual(adjusted[1].axis, adjusted[0].axis);
     assert(Math.abs(adjusted[1].slope - Math.PI / 20) < 1e-5);
-    if (id === "UAV-01") await shot("v06");
+    if (id === "UAV-01") await shot("v06-new");
     await fill("lab-wind", 0);
     const zero = await state();
     assert(!zero[0].lines && zero[0].points > 0 && !zero[0].visible[2]);
@@ -44,7 +44,28 @@ module.exports = async ({ assert, page, click, model, small, large, shot, get, f
     await click("forces");
     await small();
     await page.waitForTimeout(160);
-    if (id === "EVT-02") await shot("v06-small");
+    if (id === "EVT-02") {
+      await shot("v06-clear");
+      await fill("lab-alpha", 25);
+      const residual = await get(() =>
+        Math.max(
+          ...Lab.wind.rigs.flatMap((r) =>
+            r.jets.map((j) => Math.max(Math.abs(j.axis.dot(j.u)), Math.abs(j.axis.dot(j.v)))),
+          ),
+        ),
+      );
+      console.log("Jet plane residual", residual);
+      assert(residual < 1e-8);
+      assert(
+        await get(() =>
+          Lab.wind.rigs.every((r) => r.arrows.every((a) => !a.cone.material.depthTest)),
+        ),
+      );
+      await page.locator("#density").press("Home");
+      assert.equal((await state())[0].points, 0);
+      await page.locator("#density").press("End");
+      assert.equal((await state())[0].points, 4400);
+    }
     await click("both");
     await click("pauseWind");
     await page.waitForFunction((f) => Lab.wind.frames > f, await get(() => Lab.wind.frames));
