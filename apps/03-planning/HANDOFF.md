@@ -214,3 +214,27 @@ node apps/03-planning/emergency/test-slots-ui.cjs --shots --realtime
 - 仅作调度教学。起降时间给定，航路为示意，未模拟滑行、备降、尾流、风场或安全储备。成绩不跨会话保存。待评审学员能否区分地面时限与空中耗电、能否理解终止时的预测缺口，尚无本版验收结论。V0.6、V0.7 仍为规划。
 - 已复跑开工指令中其余七项。V0.1 巡检、V0.2 两练习八种决策、两个离线入口、V0.3 原九种及三种新题方案、V0.4 双考题与 12 倍速完整走时回归全部通过，共九项退出 0。
 - GitHub 当前只读，远端仍在 `dcb4013`。交接使用 V0.5 新包，旧 `035928d` 交接包保留。评审包完整解压后双击「启动评审.cmd」。开发包按[交接说明](START-HERE.md)从 bundle 离线克隆，可保留原提交号。补丁方式可从 `dcb4013` 应用六次提交，或从 `035928d` 应用本轮两次提交，任选其一。用 git am 应用补丁后提交号可能变化，核对文件树即可。
+
+### 2026-12-29 · V0.5 GitHub 交付前复核，待评审
+
+- 按用户要求在 `work/03-planning` 复验本地内容提交 `6297730`，仅追加交接记录。评审窗口执行 `git pull --ff-only origin work/03-planning` 后，本窗口用 `git ls-remote --heads origin refs/heads/work/03-planning` 确认远端起点为 `dcb4013`，本地已有六次独立提交，远端无新增。沿用本分支 [apps/01-scene](../01-scene) 的离线场景资源，最后修改于 `0ad4e42`，已比对目录树一致，无须另拉。
+- **一分钟演示**　双击 [启动规划.cmd](启动规划.cmd) 或 [启动应急.cmd](启动应急.cmd)，选「05 集中起降排序」进阶训练。按 A、B 确认，快进至 00:20 停表。把 C 上移到 B 前，A 仍占用至 00:40。再确认并快进，01:40 查看复盘，C 落地余 0 秒、B 余 10 秒，得 4/4 分。切到独立考核，首轮点 A，新请求到达后点 B，两次都要主动选机。见[三层演示与十种排程](docs/V0.5.md)。
+- **本次复测**　在仓库根目录使用 PowerShell 7.7、Node.js 24.24.0、playwright-core 1.56.1 和离线 Edge，以下九项串行运行，均退出 0。未启用 `--shots`，巡检图另存系统临时目录，保留原评审截图。
+
+```powershell
+node apps/03-planning/emergency/test-slots.cjs
+node apps/03-planning/emergency/test-slots-ui.cjs --realtime
+node apps/03-planning/emergency/test.cjs
+node apps/03-planning/emergency/test-dispatch.cjs
+node apps/03-planning/emergency/test-dual.cjs
+node apps/03-planning/emergency/test-levels.cjs
+node apps/03-planning/emergency/test-recovery.cjs
+node apps/03-planning/emergency/test-recovery-ui.cjs --realtime
+$entry = (Resolve-Path -LiteralPath 'apps/03-planning/test.cjs').Path
+$temporary = [System.IO.Directory]::CreateTempSubdirectory('planning03-check-')
+Push-Location -LiteralPath $temporary.FullName
+try { node $entry } finally { Pop-Location }
+```
+
+- 已读取两个启动脚本，在离线 Edge 中分别打开其指向的 `emergency/index.html`，均加载成功。起降十种顺序、两轮未选拦截、锁定与重排耗电、同刻释放、续航不足终止、重试和切关通过。核对 960×540 至 1440×900 的起降界面，进阶 6 倍速走时与快进一致。旧单任务八种决策、多任务九种原方案及三种变式、恢复双考题和 12 倍速走时、三维巡检回归通过。
+- **遗留与发布**　起降时长和耗电仍为教学假设，未模拟滑行、备降、尾流间隔和真实安全储备。成绩不跨会话保存。V0.5 待本人评审，收到反馈后再安排下一步。此前“只读”仅描述当时的连接状态。本窗口未推送，由评审窗口统一发布，实际远端交付提交号以发布后核验回执为准。
