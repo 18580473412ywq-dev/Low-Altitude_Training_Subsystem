@@ -916,3 +916,129 @@ dialog a {
   border-color: var(--accent);
   outline: 0;
 }
+
+.tabs {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  font-size: 14px;
+}
+.tabs svg {
+  display: none;
+}
+.tabs button {
+  white-space: nowrap;
+}
+#assembly:not([hidden]) {
+  --gap: clamp(10px, 1.85vh, 18px);
+  --btn: clamp(30px, 4.3vh, 39px);
+  display: grid;
+  padding: var(--gap) calc(var(--inset) * 0.82);
+  gap: var(--gap);
+  font-size: 13px;
+  border-top: 1px solid var(--edge);
+}
+.formPanel:not([hidden]) {
+  display: grid;
+  gap: var(--gap);
+}
+#sectionTabs {
+  grid-template-columns: 1fr 1fr;
+}
+#sectionTabs[hidden] {
+  display: none;
+}
+.component {
+  display: grid;
+  grid-template-columns: 2.2em 1fr;
+  align-items: center;
+  gap: 6px;
+  color: #b8ccdf;
+}
+.component .segments {
+  grid-auto-flow: column;
+  grid-auto-columns: 1fr;
+}
+#assembly .line {
+  padding-bottom: calc(var(--gap) * 0.6);
+  border-bottom: 1px solid var(--edge);
+}
+#tailEdit {
+  color: var(--accent);
+  background: #162d41;
+  border: 1px solid #28546d;
+  border-radius: 6px;
+  min-height: var(--btn);
+}
+#legend:not([hidden]) {
+  position: absolute;
+  z-index: 1;
+  top: 70px;
+  left: var(--inset);
+  color: #ffc476;
+  pointer-events: none;
+  font:
+    12px/1.5 "Microsoft YaHei",
+    sans-serif;
+  background: #0c1725e6;
+  border: 1px solid #554b3c;
+  border-radius: 5px;
+  padding: 4px 9px;
+}
+.viewOptions {
+  display: flex;
+  justify-content: space-between;
+  gap: 5px;
+  border-top: 1px solid var(--edge);
+  padding-top: var(--gap);
+}
+.viewOptions label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  cursor: pointer;
+  color: #d2e5f5;
+}
+.viewOptions input {
+  accent-color: var(--accent);
+  width: 15px;
+  height: 15px;
+  margin: 0;
+}
+#frameNote {
+  color: var(--muted);
+  font-size: 12px;
+}
+#spin:disabled {
+  opacity: 0.65;
+  cursor: default;
+}
+@media (max-height: 820px) {
+  #assembly:not([hidden]) {
+    --gap: 10px;
+    --btn: 30px;
+  }
+}
+@media (max-height: 670px) {
+  #assembly:not([hidden]) {
+    --gap: 6px;
+    --btn: 25px;
+    padding: 7px 11px;
+  }
+  #assembly button,
+  .viewOptions {
+    font-size: 12px;
+  }
+  #assembly strong {
+    font-size: 13px;
+  }
+  #legend:not([hidden]) {
+    top: 55px;
+  }
+}
+@media (max-width: 1080px) {
+  .tabs {
+    font-size: 13px;
+  }
+  #assembly .segments button {
+    font-size: 12px;
+  }
+}

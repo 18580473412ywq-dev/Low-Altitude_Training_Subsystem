@@ -40,6 +40,7 @@ const { chromium } = require(
     );
     await require("./test-library.cjs")(page);
     await require("./test-editor.cjs")(page);
+    await require("./test-structure.cjs")(page);
     await page.click('a[href="experiment.html"]');
     await page.waitForURL("**/experiment.html");
     const state = () =>

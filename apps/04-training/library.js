@@ -69,6 +69,8 @@ byId("guide").onclick = () =>
     "选择桨型会装上教学桨并设置叶宽。拖动或输入数值，回车确认，Esc 取消输入。撤销可一次退回整组调节。修改原厂桨的几何参数会切换到直叶。叶宽是参考弦长，桨距角取叶身 75% 处，表中原厂叶宽与桨距仅为替换预设。转速可单独修改，试转使用演示转速。",
     "单个、左右对称或全机决定下次调整和恢复的范围。只同步本次改动的参数，选择桨型时会同时设置预设叶宽。全机含 9 号尾推，直径和叶宽按升力、尾推各自基准同比换算并限制在可调区间。尾推无对称桨。",
     "教学桨与速度不用于飞行计算。恢复全机将停止试转，切换或重选机型、离开页面会清除改动。停止试转保留当前桨位。",
+    "整机结构可调整机臂、防护和外挂部件。百分比相对原网格，臂长或翼展可能因桨径与防护自动增大。复合翼另可调翼型、翼尖、翼弦和尾推座。缩短翼展时只收窄外段，保留桨间距。点机腹近看可查看挂载。爆炸视图分开展示部件并暂停试转，金色线框对应原厂静止网格。",
+    "恢复原厂结构保留动力调整。恢复全机原厂仅恢复各旋翼，重新点选左侧机型可同时重置两者。",
     "参数实验保留 V0.1 的独立参数机、JSON 和单机批跑。三架展示机型不参与这项仿真。",
   ]);
 
@@ -77,6 +79,7 @@ function selectModel(item) {
     "近看" + { "UAV-01": "电路板", "EVT-01": "前桨毂", "EVT-02": "尾推桨" }[item.id];
   viewer.show(item.id);
   editor.reset();
+  assembly.reset();
   for (const card of byId("choices").children) {
     card.setAttribute("aria-pressed", card.dataset.id === item.id);
     card.querySelector("span").id = card.dataset.id === item.id ? "code" : "";
@@ -103,10 +106,11 @@ function selectModel(item) {
       '转换方法、归属与参考资料见 <a href="SOURCES.md" target="_blank">SOURCES.md</a>。',
     ]);
 }
-let viewer, editor;
+let viewer, editor, assembly;
 try {
   viewer = createViewer(byId("viewport"), byId("axes"));
   editor = createEditor(viewer);
+  assembly = createAssembly(viewer, editor);
   const cards = fleet.map((item) => {
     const card = document.createElement("button");
     card.className = "card";

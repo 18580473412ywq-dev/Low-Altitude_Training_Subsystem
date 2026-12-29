@@ -149,6 +149,8 @@ function createEditor(viewer) {
     refresh();
   }
   function open(n) {
+    $("assembly").hidden = true;
+    $("structure").setAttribute("aria-pressed", false);
     number = n;
     if (scope === "pair" && !active().mirror) scope = "one";
     $("editor").hidden = false;
@@ -158,6 +160,8 @@ function createEditor(viewer) {
     refresh();
   }
   function close() {
+    $("assembly").hidden = true;
+    $("structure").setAttribute("aria-pressed", false);
     $("editor").hidden = true;
     overview.hidden = false;
     $("power").setAttribute("aria-pressed", false);
@@ -224,5 +228,13 @@ function createEditor(viewer) {
     }
     close();
   }
-  return { reset };
+  return {
+    reset,
+    close,
+    tail() {
+      scope = "one";
+      open(9);
+      viewer.closeUp(active());
+    },
+  };
 }

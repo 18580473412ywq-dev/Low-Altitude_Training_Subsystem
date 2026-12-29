@@ -91,6 +91,7 @@
           <button data-view="front">正视</button>
           <button data-view="side">侧视</button>
         </div>
+        <div id="legend" hidden></div>
         <canvas id="axes" width="184" height="184" aria-label="模型坐标轴"></canvas>
         <div class="controls">
           <div class="zoom">
@@ -115,6 +116,9 @@
           </button>
           <button id="power" aria-pressed="false">
             <svg><use href="#rotor" /></svg>动力组件
+          </button>
+          <button id="structure" aria-pressed="false">
+            <svg><use href="#box" /></svg>整机结构
           </button>
         </h2>
         <article aria-live="polite">
@@ -149,6 +153,22 @@
           </div>
           <p id="editNote"></p>
         </section>
+        <section id="assembly" hidden aria-label="整机结构编辑">
+          <div id="sectionTabs" class="segments">
+            <button data-panel="frame">机体与挂载</button
+            ><button data-panel="wing">机翼与尾推</button>
+          </div>
+          <div id="frame" class="formPanel"></div>
+          <div id="wing" class="formPanel"></div>
+          <div class="viewOptions">
+            <label><input id="exploded" type="checkbox" />爆炸视图</label>
+            <label><input id="reference" type="checkbox" />原厂叠加</label>
+          </div>
+          <div class="actions">
+            <button id="belly">机腹近看</button><button id="stockFrame">恢复原厂结构</button>
+          </div>
+          <p id="frameNote" aria-live="polite"></p>
+        </section>
       </aside>
     </main>
     <footer>
@@ -158,7 +178,7 @@
       <div class="hints">
         <svg><use href="#mouse" /></svg>点桨编辑 <b></b> 左键旋转 <b></b> 右键平移 <b></b> 滚轮缩放
       </div>
-      <div><span>DEMO</span> V0.3</div>
+      <div><span>DEMO</span> V0.4</div>
     </footer>
     <dialog id="info">
       <form method="dialog"><button aria-label="关闭">×</button></form>
@@ -174,8 +194,11 @@
     <script src="models/EVT-02.js"></script>
     <script src="details.js"></script>
     <script src="blades.js"></script>
+    <script src="fittings.js"></script>
+    <script src="structure.js"></script>
     <script src="viewer.js"></script>
     <script src="editor.js"></script>
+    <script src="assembly.js"></script>
     <script src="library.js"></script>
   </body>
 </html>

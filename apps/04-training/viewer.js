@@ -69,7 +69,7 @@ function createViewer(canvas, axes) {
       `;
     } else if (part.material === "wing") {
       formula = `
-        float w=abs(localPoint.y);
+        float w=abs(wingY);
         if(w>7.18) diffuseColor.rgb=vec3(.013,.34,.58);
         if(w>7.32 && w<7.42) diffuseColor.rgb=vec3(.031,.086,.16);
         if(w>7.64) diffuseColor.rgb=localPoint.y>0.?vec3(.025,.78,.45):vec3(.98,.09,.045);
@@ -83,6 +83,15 @@ function createViewer(canvas, axes) {
           "#include <begin_vertex>",
           "#include <begin_vertex>\nlocalPoint = position;",
         );
+      if (part.material === "wing") {
+        shader.vertexShader =
+          "attribute float sourceY; varying float wingY;\n" +
+          shader.vertexShader.replace(
+            "localPoint = position;",
+            "localPoint = position;wingY=sourceY;",
+          );
+        shader.fragmentShader = "varying float wingY;\n" + shader.fragmentShader;
+      }
       shader.fragmentShader =
         "varying vec3 localPoint;\n" +
         shader.fragmentShader.replace(
@@ -138,6 +147,16 @@ function createViewer(canvas, axes) {
             #include <opaque_fragment>`,
           );
         };
+      }
+      if (part.material === "wing") {
+        const pos = geo.attributes.position;
+        geo.setAttribute(
+          "sourceY",
+          new T.Float32BufferAttribute(
+            Array.from({ length: pos.count }, (_, j) => pos.getY(j)),
+            1,
+          ),
+        );
       }
       const node = new T.Mesh(geo, material);
       node.name = part.name;
@@ -281,7 +300,10 @@ function createViewer(canvas, axes) {
       );
     }
     body.updateMatrixWorld();
-    for (const node of body.children) {
+    const parts = [...body.children];
+    if (current.structure)
+      parts.push(...current.structure.kit.children, ...current.structure.reference.children);
+    for (const node of parts) {
       if (current.links.includes(node)) continue;
       const xyz = node.geometry.attributes.position;
       for (let i = 0; i < xyz.count; i++) {
@@ -337,7 +359,7 @@ function createViewer(canvas, axes) {
   }
   function render() {
     placeCamera();
-    floor.visible = pitch > 0.02;
+    floor.visible = pitch > 0.02 && !current.structure?.state.exploded;
     renderer.render(scene, camera);
     drawAxes();
     $("percent").textContent = Math.round(100 * zoom) + "%";
@@ -367,7 +389,9 @@ function createViewer(canvas, axes) {
   }
   function spin(active) {
     const idle = current && current.rotors.every((r) => r.settings.rpm === 0);
-    if (idle) active = false;
+    const exploded = current?.structure?.state.exploded;
+    $("spin").disabled = !!exploded;
+    if (idle || exploded) active = false;
     spinning = active;
     cancelAnimationFrame(frame);
     if (active) {
@@ -379,11 +403,13 @@ function createViewer(canvas, axes) {
       .querySelector("use")
       .setAttribute("href", active ? "#stop" : "#play");
     $("spin").querySelector("span").textContent = active ? "停止试转" : "旋翼试转";
-    $("motion").textContent = idle
-      ? "全机 0 rpm · 请调高转速"
-      : active
-        ? "旋翼试转中 · 示意转速"
-        : "旋翼静止";
+    $("motion").textContent = exploded
+      ? "拆解中 · 合拢后可试转"
+      : idle
+        ? "全机 0 rpm · 请调高转速"
+        : active
+          ? "旋翼试转中 · 示意转速"
+          : "旋翼静止";
     $("motion").parentElement.classList.toggle("active", active);
   }
 
@@ -392,6 +418,7 @@ function createViewer(canvas, axes) {
     drag = null;
     if (current) {
       clearHighlight();
+      current.structure?.dispose();
       for (const r of current.rotors)
         if (r.settings.style) {
           r.stock.geometry.dispose();
@@ -476,6 +503,8 @@ function createViewer(canvas, axes) {
         !current.rotors.some((r) => r.node === link.parent && r.settings.style);
   }
   function highlight(r) {
+    const resized = current.structure?.sync();
+    if (resized && zoom === 1) fit();
     updateDetails();
     const idle = current.rotors.every((u) => u.settings.rpm === 0);
     if (idle || !spinning) spin(false);
@@ -533,7 +562,7 @@ function createViewer(canvas, axes) {
     return ray.intersectObjects(objects, true).find((hit) => hit.object.visible);
   }
   function unitAt(e) {
-    const hit = pick(e, [current.body]);
+    const hit = pick(e, [current.body, current.structure.kit]);
     if (!hit) return;
     if (hit.object.name === "cf2_4" || hit.object.name === "示意板卡与电机环") {
       const p = current.body.worldToLocal(hit.point);
@@ -553,7 +582,7 @@ function createViewer(canvas, axes) {
   }
   canvas.ondblclick = (e) => {
     anchored = false;
-    const hit = pick(e, [current.body]);
+    const hit = pick(e, [current.body, current.structure.kit]);
     if (hit) focus(hit.point, Math.max(zoom * 2, 2.5));
   };
   $("inspect").onclick = () => {
@@ -562,7 +591,7 @@ function createViewer(canvas, axes) {
     yaw = (free[root.name][0] * Math.PI) / 180;
     const target = new V();
     if (root.name === "UAV-01") {
-      target.copy(body.localToWorld(new V(0, 0, 0.011)));
+      target.copy(body.localToWorld(new V(0, 0, 0.011 + body.getObjectByName("cf2_1").position.z)));
       pitch = 0.91;
     } else if (root.name === "EVT-01") {
       rotors[1].node.getWorldPosition(target);
@@ -633,7 +662,43 @@ function createViewer(canvas, axes) {
     spin,
     show(id) {
       load(id);
+      current.structure = createStructure(current);
       reset();
+    },
+    reframe(mode) {
+      anchored = false;
+      if (mode === "belly") {
+        yaw = 0.89;
+        pitch = -0.65;
+        viewName("free");
+      } else if (mode === "explode") {
+        yaw = 0.66;
+        pitch = 0.26;
+        viewName("free");
+      }
+      if (current.structure.state.exploded || !spinning) spin(false);
+      if (mode === "stock") {
+        reset();
+        return;
+      }
+      if (mode !== "edit" || zoom === 1) fit();
+      if (mode === "belly") {
+        const { root, body } = current;
+        const target = {
+          "UAV-01": [0, 0, -0.004],
+          "EVT-01": [-0.4, 0, -1.8],
+          "EVT-02": [3, 0, 0.6],
+        }[root.name];
+        if (current.structure.state.exploded)
+          target[2] -= { "UAV-01": 0.014, "EVT-01": 1, "EVT-02": 0.7 }[root.name];
+        const width = { "UAV-01": 0.06, "EVT-01": 5.0, "EVT-02": 5.8 }[root.name];
+        focus(
+          body.localToWorld(new V(...target)),
+          (distance * Math.min(camera.aspect, 1) * 0.5) / width,
+        );
+        return;
+      }
+      render();
     },
     get model() {
       return current;
