@@ -1,0 +1,118 @@
+const fleet = [
+  {
+    id: "UAV-01",
+    name: "Crazyflie 2",
+    type: "微型四旋翼",
+    origin: "MuJoCo Menagerie",
+    format: "cf2.xml · 7 OBJ",
+    specs: [
+      ["升力旋翼", "4", "组"],
+      ["每桨叶片", "2", "片"],
+      ["模型质量", "27", "g"],
+      ["对角轴距", "92.37", "mm"],
+      ["扫掠直径", "46.22", "mm"],
+      ["机体高度", "31.02", "mm"],
+    ],
+    detail: "质量取自 XML，尺寸由可视网格测得。桨轴由电机外圆拟合。",
+    note: "Bitcraze Crazyflie 2 的简化模型，源于 whoenig 的 ROS 描述。保留可视网格及 XML 材质色，省略碰撞体。试转方向按对角同向演示。",
+    license:
+      '© 2024 whoenig · <a href="models/Crazyflie-LICENSE.txt" target="_blank">MIT 许可全文</a>',
+  },
+  {
+    id: "EVT-01",
+    name: "Quadrotor",
+    type: "载人四旋翼",
+    origin: "NASA UAM",
+    format: "quadstiffrpm.vsp3",
+    specs: [
+      ["升力旋翼", "4", "组"],
+      ["每桨叶片", "4", "片"],
+      ["控制方式", "转速", ""],
+      ["标称桨径", "9.435", "m"],
+      ["左右轴距", "12.737", "m"],
+      ["前后桨高度差", "1.651", "m"],
+    ],
+    detail: "转速控制型，后桨高于前桨。原工程桨根与桨毂间有间隙。",
+    note: "按 OpenVSP 工程中的四叶配置和英尺尺寸转换。与部分论文插图中的三叶总距控制型不同。",
+  },
+  {
+    id: "EVT-02",
+    name: "Lift + Cruise",
+    type: "载人复合翼",
+    origin: "NASA UAM",
+    format: "liftpcruise.vsp3",
+    specs: [
+      ["升力旋翼", "8", "组 × 2 叶"],
+      ["尾部推进桨", "1", "组 × 6 叶"],
+      ["投影翼展", "15.392", "m"],
+      ["升力桨标称直径", "3.048", "m"],
+      ["升力桨扫掠直径", "3.195", "m"],
+      ["尾推标称直径", "2.743", "m"],
+    ],
+    detail: "内侧桨外倾 8°。源工程桨距联动失效，仅作固定桨距试转。",
+    note: "保留原工程的桨心位置和宽桨叶。第 5 组横向位置和翼展与部分研究版本不同。已核对失效联动不改变本次静态导出。",
+  },
+];
+
+const byId = (id) => document.getElementById(id);
+const info = byId("info");
+function showInfo(title, paragraphs) {
+  byId("title").textContent = title;
+  byId("copy").innerHTML = paragraphs.map((p) => "<p>" + p + "</p>").join("");
+  info.showModal();
+}
+byId("guide").onclick = () =>
+  showInfo("操作指南", [
+    "选择左侧机型，视角会自动复位。左键拖动旋转，右键或按住 Shift 拖动平移，滚轮缩放。",
+    "使用俯视、正视或侧视检查布局。右上角显示源模型坐标轴。自由视角和视角复位都可返回初始构图。",
+    "旋翼试转仅展示绕轴运动。点击停止后保持当前桨位，重新选择机型可恢复初始桨位。",
+    "参数实验保留 V0.1 的独立参数机、JSON 和单机批跑。三架展示机型不参与这项仿真。",
+  ]);
+
+function selectModel(item) {
+  byId("overlay").hidden = item.id === "UAV-01";
+  viewer.show(item.id);
+  for (const card of byId("choices").children)
+    card.setAttribute("aria-pressed", card.dataset.id === item.id);
+  for (const key of ["name", "type", "origin", "format", "detail"])
+    byId(key).textContent = item[key];
+  byId("code").textContent = item.id;
+  byId("specs").innerHTML = item.specs
+    .map(
+      ([label, value, unit]) =>
+        `<div><dt>${label}</dt><dd>${value} <span>${unit}</span></dd></div>`,
+    )
+    .join("");
+  byId("credits").onclick = () =>
+    showInfo(item.name + " · 模型说明", [
+      item.origin + " / " + item.format,
+      item.note,
+      ...(item.license
+        ? []
+        : [
+            "原工程部分部件之间有间隙。可关闭补绘的桨根连接杆和支撑轴以检查原网格。桨尖色带与机身涂装仅用于区分部件。",
+          ]),
+      item.license ||
+        "NASA UAM 参考几何，供非商业教学展示。模型转换、配色及试转由本项目完成。NASA 未审核或背书本演示。",
+      '转换方法、归属与参考资料见 <a href="SOURCES.md" target="_blank">SOURCES.md</a>。',
+    ]);
+}
+let viewer;
+try {
+  viewer = createViewer(byId("viewport"), byId("axes"));
+  const cards = fleet.map((item) => {
+    const card = document.createElement("button");
+    card.className = "card";
+    card.dataset.id = item.id;
+    card.innerHTML = `<span>${item.id}</span><img alt="" draggable="false">
+      <strong>${item.name}<small>${item.type}</small></strong>`;
+    card.onclick = () => selectModel(item);
+    byId("choices").append(card);
+    return { id: item.id, img: card.querySelector("img") };
+  });
+  viewer.thumbnails(cards);
+  selectModel(fleet[0]);
+} catch (error) {
+  byId("error").hidden = false;
+  console.error(error);
+}

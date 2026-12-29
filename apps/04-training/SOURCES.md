@@ -1,0 +1,70 @@
+# 三机型资源与几何复核
+
+获取和检查日期为 2026-12-29。以下计数只含源模型表面。三维页面始终按米装配，在每次切换时调整相机。不同机型的屏幕大小不能直接比较，地面刻度仅辅助观察。
+
+| 编号 | 来源零件组 | 三角面 | 初始姿态长 × 宽 × 高 | 旋转组 |
+| --- | ---: | ---: | --- | --- |
+| UAV-01 | 10 | 9,434 | 105.502 × 97.982 × 31.020 mm | 4 × 双叶 |
+| EVT-01 | 16 | 17,040 | 22.196 × 22.196 × 5.432 m | 4 × 四叶 |
+| EVT-02 | 37 | 29,600 | 10.085 × 15.392 × 4.278 m | 8 × 双叶，1 × 六叶 |
+
+## Crazyflie 2
+
+[Google DeepMind MuJoCo Menagerie 的固定版本](https://github.com/google-deepmind/mujoco_menagerie/tree/0b8773ab17a2472e819ac366cd9f73d4df352435/bitcraze_crazyflie_2) 源自 [whoenig 的 ROS 描述](https://github.com/whoenig/crazyflie_ros)。简化机型 © 2024 whoenig，按 MIT 许可随附 [完整版权和许可声明](models/Crazyflie-LICENSE.txt)。复制本机型时须保留声明。
+
+- 按 cf2.xml 中 visual 的顺序和材质读取 assets/cf2_0.obj 至 cf2_6.obj 的三角面、法线，保留七种 RGBA，RGB 以 sRGB 显示。省略 32 个碰撞体。按 ROS 机体系解释 X 向前、Y 向左、Z 向上，映射到 Three.js 的 (−Y, Z, −X)。视觉网格无附加旋转或偏移。根节点 z = 0.1 m 是初始世界高度，居中预览时消去。质量来自 inertial 的 0.027 kg。
+- cf2_0 依 XY 象限拆成四组，每组 792 面，检测无跨象限三角形。用 cf2_4 电机圆柱的去重 XY 顶点拟合中心，再用桨毂顶面外圈复核。最大偏差 0.00025 mm 以内。绕 +Z 转动，轴心高度取毂面 11.203 和 14.703 mm 的中点。四轴 XY 约为 (32.0171, 31.9540)、(−33.2985, 31.9540)、(−33.2986, −33.3619)、(32.0171, −33.3619) mm。对角轴距约 92.37 mm。扫掠直径由最远顶点到轴线距离的两倍求得。
+- 对照同提交的 [cf2.png](https://raw.githubusercontent.com/google-deepmind/mujoco_menagerie/0b8773ab17a2472e819ac366cd9f73d4df352435/bitcraze_crazyflie_2/cf2.png)，核对板卡、排针、黑白机架、四台电机及桨叶。XML 用整机合力和力矩驱动，未单独指定四桨转向，网页按对角同向演示。
+
+## NASA UAM 参考机型
+
+几何来源为 [NASA UAM Reference Vehicles](https://www.nasa.gov/reference/uam-refs/)，网站更新于 2026-03-25。两包内 .vsp3 的 ZIP 时间为 2021-07-21，均为 Vsp_Geometry 格式版本 5。包内未列个人建模作者。以下 SHA-256 均与交接值一致。
+
+| 上游包 | 采用工程 | ZIP SHA-256 |
+| --- | --- | --- |
+| [Quadrotor](https://www.nasa.gov/wp-content/uploads/2026/03/quadrotor-vsp.zip) | quadstiffrpm.vsp3 | `FDE6075E88C9706C7F46882A9FE9E05414C35929FE39218F61D72602B9FA0A4B` |
+| [Lift + Cruise](https://www.nasa.gov/wp-content/uploads/2026/03/liftpcruisevsp.zip) | liftpcruise.vsp3 | `823F2AF6DA3E71F1C2AC21114131231FAB83890513BFB6875FFD29A43DB8B312` |
+
+### 使用范围
+
+根据 [NASA 媒体使用指南](https://www.nasa.gov/nasa-brand-center/images-and-media/) 对三维多边形数据、教学网页和图形模拟的说明，以及 [NASA 对公开三维模型的使用说明](https://www.nasa.gov/collaborating-with-nasa/strategic-partnerships/)，本非商业教学演示随网页嵌入必要的外表面网格，保留来源。核对包内文件和说明，未见额外许可条件、第三方版权标记、人物照片或品牌图样。工程提及 VR-12、SSC-A09 等翼型，未另行分发翼型资料、原工程、ZIP、论文图或 OpenVSP。
+
+转换、配色、补绘件、动态效果和截图由本项目制作。NASA 未审核或背书本演示。上述使用依据限于本次展示，商业推广、商品化、使用标志、拆出模型另行分发或其他用途需另核条件。
+
+### 尺寸和旋转中心
+
+DXF、STEP、IGES、SVG 四处导出设置均为 LenUnit 4，对应 OpenVSP 的 LEN_FT。工程按英尺解释，与复合翼桨径和参考坐标一致。三角面和桨心统一乘 0.3048。源 X 向后、Y 向右、Z 向上，映射成 Three.js 的 (Y, Z, X)。右上角轴标跟随源坐标系。
+
+桨心取 Propeller 的绝对 XForm，桨轴取同一旋转矩阵作用于局部 −X，转向读取 ReverseFlag。固定外壳的几何原点和桨心可能不同。下表以原始英尺表示，编号对应工程中的 Rotor 序号。
+
+| 机型与序号 | (X, Y, Z) | 转轴方向 |
+| --- | --- | --- |
+| EVT-01 1、2 | (−20.894, ±20.894, 3.870) | +Z |
+| EVT-01 3、4 | (20.894, ±20.894, 9.286) | +Z |
+| EVT-02 1、7 | (5.07, ∓18.75, 6.73) | +Z |
+| EVT-02 2、8 | (19.20, ∓18.75, 9.01) | +Z |
+| EVT-02 3、4 | (4.63, −8.13, 7.04)、(18.76, −8.45, 9.30) | 由 +Z 向 −Y 倾 8° |
+| EVT-02 5、6 | (4.63, 8.45, 7.04)、(18.76, 8.45, 9.30) | 由 +Z 向 +Y 倾 8° |
+| EVT-02 9 | (31.94, 0, 7.79) | −X，尾推 |
+
+- Quadrotor 包内 README 指明 quadstiffrpm 为转速控制、quadcollflap 为总距控制。选前者，标称桨径 30.954 ft。对照 [Silva 等 2018 图 2](https://www.nasa.gov/wp-content/uploads/2026/03/silva2018.pdf#page=4) 核对前低后高的四臂、机舱及滑橇。插图为三叶总距型，网页保留所选工程的四叶。
+- Lift + Cruise 对照 [同文图 6](https://www.nasa.gov/wp-content/uploads/2026/03/silva2018.pdf#page=8) 和 [NASA 2023 图 2、表 1 和表 2](https://ntrs.nasa.gov/api/citations/20230004303/downloads/20230004303_Aviation_liftcruise_YL_update.pdf#page=6)，核对高翼、前下后上八桨、内侧外倾和六叶尾推。工程第 5 桨 Y 为 8.45 ft，论文为 8.13 ft。工程投影翼展 50.4992 ft，论文为 47.69 ft。按工程保留。升力桨、尾推标称直径各 10、9 ft，宽桨叶网格扫掠约 3.195、2.852 m。未按论文重塑桨叶。
+- OpenVSP 读取复合翼时报告 BladePitch 的 Pitch1 至 Pitch3 输出不存在。XML 的联动参数引用已失效。只在对照副本中移除该联动，重导出的静态 STL 与原件逐字节相同，SHA-256 为 `331DFC572CC89F0FBF35243250BD92B53C8458DDCAA510D911C83F2F783A18DD`。交付使用原件的固定桨距表面，未修复变距功能。
+- 对 13 组桨在 OpenVSP 内把 Rotate 增大 37° 后重新导出，再将初始顶点按网页采用的轴、中心、转向旋转 37°，比较最近顶点。最大距离约 3.01 × 10⁻¹⁰ m。这个数只衡量两种几何变换的一致性，网页会转为 Float32，实物精度未知。
+- 原表面部分桨根或支架留有间隙。为便于观察，默认补绘 EVT-01 的 16 根桨根连接杆和 4 根支撑轴，EVT-02 的 6 根尾推连接杆和 4 根后桨支撑轴。均为简化示意，可取消“显示补绘连接件”查看原网格。颜色、舱罩色块、桨尖条纹、灯光和阴影为演示处理。未恢复乘员、内部结构或机械传动细节。
+
+## 开发复现
+
+运行时只读相邻 [Three.js r160](../01-scene/vendor/THREE-LICENSE.txt) 及本模块文件，无网络取模、转换或动态模块导入。下列步骤仅供开发者在 Windows 重新生成三份模型。
+
+1. 在 04 目录将上述两份 ZIP 按原文件名放入 outputs。按固定提交下载 cf2.xml、LICENSE 到 outputs/cf，七个 OBJ 到 outputs/cf/assets。脚本校验 ZIP 和 Crazyflie 输入内容。按 XML、LICENSE、0 至 6 号 OBJ 原字节依次拼接的 SHA-256 为 `585874FC3661CC1EFC7F54A7D0AF66F90D759CF4F8053C70E2B1894EAF2E16C4`。
+2. 使用 Python 3.13.12、NumPy 2.4.4、SciPy 1.17.1 和 [OpenVSP 3.57.1 Win64 Python 3.13](https://openvsp.org/download.php)。本次工具包 SHA-256 为 `0DECCFE9403DD0A003B73649C3D46D0036DC63E588F7B648A314E5DB06BA652A`，解压到 outputs/vsp。
+3. 在本目录的 PowerShell 中执行下列命令。脚本会重写 models 内的模型及 MIT 文本，在 outputs 留下对照文件。不要禁用 Python 断言。
+
+```powershell
+$env:PYTHONPATH = (Resolve-Path 'outputs/vsp/OpenVSP-3.57.1-win64/python/openvsp/openvsp').Path
+python tools/convert.py
+node test.cjs
+```
+
+[转换脚本](tools/convert.py) 通过 OpenVSP Python API 读取、更新并以 MultiSolid STL 导出实体曲面，滤去 Blank、Disk 和 FuelTank。按源部件名合并对称曲面和同轴桨叶，坐标取至小数点后 8 位米再合并重合顶点。模型文件按部件保存小端 Float32 顶点、Uint16 三角索引及桨轴元数据，OBJ 保留法线，NASA 表面在页面内计算顶点法线。仅用 Base64 封装这些二进制数组，由本地经典脚本加载。两次转换的模型文件和许可文本逐字节一致。
