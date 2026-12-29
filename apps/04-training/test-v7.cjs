@@ -23,7 +23,13 @@ module.exports = async ({ assert, page, model, click, fill, get, shot, small, do
   assert(ds[5].values[1] < ds[5].values[0]);
   assert(Math.abs(ds[3].values[1] - (await get(() => Lab.result.drag))) < 1e-10);
   await click("trial-2");
-  await shot("v07");
+  await page.locator("#sample").press("ArrowLeft");
+  assert.equal(await page.inputValue("#sample"), "29");
+  const box = await page.locator("#plot svg").boundingBox();
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+  assert.equal(await page.inputValue("#sample"), "28");
+  console.log("cursor", await page.innerText("#readout"));
+  await shot("v07-cursor");
   await fill("lab-wind", 0);
   assert(await page.isDisabled("#saveRun"));
   assert.equal(await get(() => Lab.proof), null);
@@ -66,5 +72,6 @@ module.exports = async ({ assert, page, model, click, fill, get, shot, small, do
     await page.waitForSelector("#testMsg.bad");
     await click("trial-3");
   }
-  await shot("v07-small");
+  assert.match(await page.innerText("#difference"), /0$/);
+  await shot("v07-cursor-small");
 };

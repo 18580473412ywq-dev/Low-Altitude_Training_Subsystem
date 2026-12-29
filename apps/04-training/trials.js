@@ -91,7 +91,7 @@ function verifyRun(record, expected) {
 Lab.add("tests", (root) => {
   const { $, fmt } = Lab;
   root.innerHTML = `<div class="sheet trials"><div id="trialTabs"></div>
-  <div id="values" class="bar"></div><div id="plot"></div><p id="caption"></p></div>
+  <div id="values" class="bar"></div><div id="plot"></div><div class="bar" id="readout"></div><p id="caption"></p></div>
   <div class="sheet formSheet"><h3>同工况对照</h3><div id="testEnv"></div>
   <button id="startTrials" class="primary">运行六项实验</button>
   <p id="testMsg" role="status"></p>
@@ -124,6 +124,7 @@ Lab.add("tests", (root) => {
           refresh();
         }),
     );
+    $("readout").replaceChildren();
     if (!stats) {
       $("values").textContent = $("caption").textContent = "";
       $("plot").textContent = "运行实验后，在这里对照原厂与当前曲线";
@@ -150,7 +151,28 @@ Lab.add("tests", (root) => {
       )
       .join("");
     $("plot").innerHTML =
-      `<svg viewBox="0 0 792 400" role="img" aria-label="${measure}随${axis}变化"><text x="94" y="20">${measure}</text><text x="414" y="390" text-anchor="middle">${axis}</text>${ticks}${curves}</svg>`;
+      `<svg viewBox="0 0 792 400" role="img" aria-label="${measure}随${axis}变化"><text x="94" y="20">${measure}</text><text x="414" y="390" text-anchor="middle">${axis}</text>${ticks}${curves}<g id="cursor"></g></svg>`;
+    $("readout").innerHTML =
+      `<input aria-label="逐点读数" type="range" min="0" max="60" id="sample" value="30" ${end ? "" : "disabled"}><span id="timepoint"></span><span id="twoValues"></span><b id="difference"></b>`;
+    const scrub = $("sample");
+    function mark() {
+      const i = +scrub.value,
+        [t, a, b] = samples[i];
+      $("timepoint").textContent = axis + "　" + fmt(t);
+      $("twoValues").textContent = measure + "　" + fmt(a) + " → " + fmt(b);
+      $("difference").textContent = "差　" + (b > a ? "+" : "") + fmt(b - a);
+      $("cursor").innerHTML =
+        `<path d="M${x(i)} 46V329" stroke="#91b4cf" stroke-dasharray="4 4"/><circle cx="${x(i)}" cy="${y(b)}" r="7" fill="#56dafa"/><circle cx="${x(i)}" cy="${y(a)}" r="4" fill="#ffcf87"/>`;
+    }
+    scrub.oninput = mark;
+    const svg = $("plot").firstElementChild;
+    svg.onpointerdown = svg.onpointermove = (e) => {
+      if (!end) return;
+      const p = new DOMPoint(e.clientX, e.clientY).matrixTransform(svg.getScreenCTM().inverse());
+      scrub.value = Math.round(((p.x - 94) * 60) / 646);
+      mark();
+    };
+    mark();
   }
   Lab.controls($("testEnv"), ["wind", "direction", "alpha"], refresh);
   function compute() {

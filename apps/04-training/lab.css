@@ -341,7 +341,7 @@ nav a {
 
 .trials {
   display: grid;
-  grid-template-rows: auto auto minmax(120px, 1fr) auto;
+  grid-template-rows: auto auto minmax(120px, 1fr) auto auto;
   gap: 1.8vh;
 }
 #trialTabs {
@@ -368,4 +368,21 @@ nav a {
 }
 #startTrials {
   width: 100%;
+}
+#plot svg {
+  stroke: none;
+  cursor: crosshair;
+  touch-action: none;
+}
+#lab #sample {
+  width: clamp(80px, 13vw, 180px);
+  padding: 0;
+}
+#lab #readout {
+  gap: 5px;
+  font-size: clamp(12px, 1vw, 15px);
+  font-variant-numeric: tabular-nums;
+}
+#readout:empty {
+  display: none;
 }
