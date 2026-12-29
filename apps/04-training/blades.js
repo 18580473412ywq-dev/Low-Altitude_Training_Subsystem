@@ -63,7 +63,7 @@ function bounded(r, key, value) {
 
 // Sweep a closed section around the stock axis. Build in mm, convert once
 // to the source frame (metres). All roots start inside their actual hubs.
-function bladeGeometry({ axis, sign, profile, kind }, settings) {
+function bladeGeometry({ axis, sign, profile, kind }, settings, reuse) {
   const T = THREE,
     V = T.Vector3,
     tau = 2 * Math.PI,
@@ -71,17 +71,29 @@ function bladeGeometry({ axis, sign, profile, kind }, settings) {
   const { count, style, width, diameter, pitch } = settings;
   const radius = diameter / 2,
     [start, neck, depth] = profile.neck;
-  const positions = [],
-    colors = [],
+  const rows = 41;
+  const size = (rows * count + (kind === "micro" ? 7 : 0)) * sides;
+  const g = reuse || new T.BufferGeometry();
+  if (!reuse) {
+    g.setAttribute(
+      "position",
+      new T.BufferAttribute(new Float32Array(size * 3), 3).setUsage(T.DynamicDrawUsage),
+    );
+    g.setAttribute("color", new T.BufferAttribute(new Float32Array(size * 3), 3));
+  }
+  const { position, color } = g.attributes,
     indices = [];
-  const paint = [0x49607c, 0x91aaca, 0xe4edf3, 0xf6a638, 0x164665, 0x39bee5].map(
+  let cursor = 0;
+  const paint = [0x3d5674, 0xa9c2d8, 0xe4edf3, 0xffaa25, 0x112a43, 0x39bee5].map(
     (n) => new T.Color(n),
   );
   function point(p, c) {
-    positions.push(p.x * 0.001, p.y * 0.001, p.z * 0.001);
-    colors.push(c.r, c.g, c.b);
+    position.setXYZ(cursor, p.x * 0.001, p.y * 0.001, p.z * 0.001);
+    if (!reuse) color.setXYZ(cursor, c.r, c.g, c.b);
+    cursor++;
   }
   function join(first, rows) {
+    if (reuse) return;
     for (let i = 0; i < rows - 1; i++)
       for (let j = 0; j < sides; j++) {
         const a = first + i * sides + j,
@@ -110,18 +122,23 @@ function bladeGeometry({ axis, sign, profile, kind }, settings) {
       }
     join(0, rings.length);
   }
-  const rows = 41;
+  const vertex = new V();
+  const sector = Math.sin(Math.PI / count);
+  const circle = Array.from({ length: sides }, (_, j) => [
+    Math.cos((tau * j) / sides),
+    Math.sin((tau * j) / sides),
+  ]);
   for (let blade = 0; blade < count; blade++) {
     const radial = new V(kind === "lift" ? 1 : 0, kind === "lift" ? 0 : 1, 0).applyAxisAngle(
       axis,
       (tau * blade) / count,
     );
     const tangent = new V().crossVectors(axis, radial);
-    const first = positions.length / 3;
+    const first = cursor;
     for (let i = 0; i < rows; i++) {
       const t = i / (rows - 1),
         r = start + (radius - start) * t;
-      const shoulder = T.MathUtils.smoothstep(t, 0.055, kind === "quad" ? 0.26 : 0.32);
+      const shoulder = T.MathUtils.smootherstep(t, 0.055, kind === "quad" ? 0.235 : 0.32);
       const sweep = style === "swept" ? -0.22 * radius * t ** 2.65 * sign : 0;
       const taper = {
         straight: 0.14 * t ** 3,
@@ -131,32 +148,25 @@ function bladeGeometry({ axis, sign, profile, kind }, settings) {
       }[style];
       // Constrain shoulder width to its angular sector, even for six
       // wide blades at minimum radius. Leave room for the swept centreline.
-      const chord = Math.min(
-        width * (1 - taper) * (1 - 0.46 * T.MathUtils.smoothstep(t, 0.93, 1)),
-        1.88 * (r * Math.sin(Math.PI / count) - Math.abs(sweep)),
-      );
+      // Round the leading corners progressively, with a short sealed tip.
+      const end = Math.max(0, (t - 0.91) / 0.09);
+      const tip = Math.sqrt(Math.max(0.018, 1 - 0.982 * end * end));
+      const chord = Math.min(width * (1 - taper) * tip, 1.88 * (r * sector - Math.abs(sweep)));
       const twist = (sign * (pitch + 6 * (0.75 - t)) * Math.PI) / 180;
-      const c = paint[i >= 38 ? 3 : i === 37 ? 2 : i < 5 ? 1 : 0];
-      for (let j = 0; j < sides; j++) {
-        const a = (tau * j) / sides,
-          x = Math.cos(a),
-          y = Math.sin(a);
+      const c = paint[i >= 38 ? 3 : i === 37 ? 2 : i === 36 ? 4 : i === 4 ? 5 : i < 6 ? 1 : 0];
+      const cos = Math.cos(twist),
+        sin = Math.sin(twist);
+      for (const [x, y] of circle) {
         // Rounded leading edge, slender trailing edge, cambered mid-line.
         const u = (x * chord) / 2,
           v = chord * (0.058 * y * (1 + 0.58 * sign * x) + 0.018 * (1 - x * x));
-        const lateral =
-          sweep +
-          T.MathUtils.lerp((x * neck) / 2, u * Math.cos(twist) - v * Math.sin(twist), shoulder);
-        const height = T.MathUtils.lerp(
-          (y * depth) / 2,
-          v * Math.cos(twist) + u * Math.sin(twist),
-          shoulder,
-        );
+        const lateral = sweep + T.MathUtils.lerp((x * neck) / 2, u * cos - v * sin, shoulder);
+        const height = T.MathUtils.lerp((y * depth) / 2, v * cos + u * sin, shoulder);
         // Account for the swept tip when enforcing the diameter.
         const along = Math.sqrt(Math.max(0, r * r - lateral * lateral));
         point(
-          radial
-            .clone()
+          vertex
+            .copy(radial)
             .multiplyScalar(along)
             .addScaledVector(tangent, lateral)
             .addScaledVector(axis, height),
@@ -166,10 +176,10 @@ function bladeGeometry({ axis, sign, profile, kind }, settings) {
     }
     join(first, rows);
   }
-  const g = new T.BufferGeometry();
-  g.setAttribute("position", new T.Float32BufferAttribute(positions, 3));
-  g.setAttribute("color", new T.Float32BufferAttribute(colors, 3));
-  g.setIndex(indices);
+  if (!reuse) g.setIndex(indices);
+  position.needsUpdate = true;
+  g.boundingBox = null;
+  g.boundingSphere = null;
   g.computeVertexNormals();
   return g;
 }
@@ -178,7 +188,8 @@ function installBlades(r, next) {
   const { node, stock } = r;
   const old = node.geometry;
   if (next.style) {
-    node.geometry = bladeGeometry(r, next);
+    const reuse = old !== stock.geometry && r.settings.count === next.count;
+    node.geometry = bladeGeometry(r, next, reuse ? old : null);
     if (old === stock.geometry)
       node.material = new THREE.MeshPhongMaterial({
         vertexColors: true,
@@ -195,6 +206,6 @@ function installBlades(r, next) {
     r.angle = 0;
     node.quaternion.identity();
   }
-  if (old !== stock.geometry) old.dispose();
+  if (old !== stock.geometry && old !== node.geometry) old.dispose();
   r.settings = next;
 }

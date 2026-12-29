@@ -141,10 +141,12 @@
             <button data-scope="one">单个</button><button data-scope="pair">左右对称</button
             ><button data-scope="all">全机</button>
           </div>
-          <div class="line"><strong>桨叶方案</strong><output id="installed"></output></div>
+          <div class="line"><strong>桨型</strong><output id="installed"></output></div>
           <div id="shapes" class="segments" role="group" aria-label="更换教学桨"></div>
           <div id="fields"></div>
-          <button id="factory">恢复原厂</button>
+          <div class="actions">
+            <button id="undo" disabled>撤销</button><button id="factory">恢复原厂</button>
+          </div>
           <p id="editNote"></p>
         </section>
       </aside>

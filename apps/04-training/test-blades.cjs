@@ -74,6 +74,10 @@ function inspectLimits(r) {
               const edge = at(row, 0).sub(at(row, 12));
               return (Math.atan2(edge.dot(normal), edge.dot(side)) * 180) / Math.PI;
             };
+            assert(
+              at(40, 0).distanceTo(at(40, 12)) < 0.2 * at(36, 0).distanceTo(at(36, 12)),
+              "tip taper",
+            );
             assert(Math.abs(tilt(30) - pitch * r.sign) < 0.001);
             assert(Math.abs(tilt(15) - tilt(30)) > 2);
             assert(Math.abs(at(24, 6).sub(at(24, 18)).dot(normal)) > width * 0.00005);

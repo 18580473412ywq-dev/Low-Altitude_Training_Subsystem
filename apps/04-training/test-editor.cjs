@@ -140,6 +140,10 @@ module.exports = async function testEditor(page) {
     }
     await choose(1);
     await scope("one");
+    assert(!(await page.isDisabled("#undo")));
+    await page.fill("#width", "8");
+    await page.press("#width", "Escape");
+    assert((await state())[0].original);
     await enter("rpm", 0);
     assert((await state())[0].original);
     await click("#spin");
@@ -147,7 +151,10 @@ module.exports = async function testEditor(page) {
     assert.equal(await page.evaluate(() => viewer.model.rotors[0].angle), 0);
     await shape("straight");
     await enter("count", 3);
+    const identity = () => page.evaluate(() => viewer.model.rotors[0].node.geometry.uuid);
+    const idBefore = await identity();
     await enter("pitch", 13);
+    assert.equal(await identity(), idBefore);
     const s = await state();
     assert.equal(s[0].count, 3);
     assert.equal(s[0].pitch, 13);
@@ -228,7 +235,24 @@ module.exports = async function testEditor(page) {
       );
     }
     await scope("all");
+    const prior = await state();
     await shape("swept");
+    await click("#undo");
+    assert.deepEqual(await state(), prior);
+    await shape("swept");
+    const slider = await page
+      .locator("#fields .field")
+      .nth(3)
+      .locator("input[type=range]")
+      .boundingBox();
+    const groupBefore = await state();
+    await page.mouse.move(slider.x + 5, slider.y + slider.height / 2);
+    await page.mouse.down();
+    await page.mouse.move(slider.x + slider.width - 6, slider.y + slider.height / 2, { steps: 6 });
+    await page.mouse.up();
+    assert((await state()).every((u) => u.pitch === 15));
+    await click("#undo");
+    assert.deepEqual(await state(), groupBefore);
     await enter("rpm", 0);
     await click("#spin");
     assert.equal(await page.getAttribute("#spin", "aria-pressed"), "false");

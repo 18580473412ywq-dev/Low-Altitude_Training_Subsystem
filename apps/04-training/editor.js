@@ -1,7 +1,74 @@
+// Shared range / direct-entry controls. A drag counts as one change.
+function numericControl(parent, key, title, unit, read, change, hint) {
+  const row = document.createElement("div");
+  row.className = "field";
+  row.innerHTML =
+    '<label for="' +
+    key +
+    '">' +
+    title +
+    '</label><input type="range" aria-label="' +
+    title +
+    '滑块"><input type="number" id="' +
+    key +
+    '"><span>' +
+    unit +
+    "</span>";
+  const [slider, entry] = row.querySelectorAll("input");
+  let continuing = false;
+  slider.oninput = () => {
+    change(slider.valueAsNumber, continuing);
+    continuing = true;
+    if (hint) hint.textContent = entry.title;
+  };
+  slider.onchange = slider.onblur = () => {
+    continuing = false;
+  };
+  entry.onchange = () => {
+    const value = entry.valueAsNumber;
+    if (Number.isFinite(value) && value !== read()) change(value, false);
+    entry.value = read();
+  };
+  entry.onfocus = () => entry.select();
+  entry.onkeydown = (e) => {
+    if (e.key === "Escape") entry.value = read();
+    if (e.key === "Escape" || e.key === "Enter") entry.blur();
+  };
+  entry.onblur = () => (entry.value = read());
+  if (hint) {
+    row.onfocusin = row.onmouseenter = () => (hint.textContent = entry.title);
+    row.onfocusout = row.onmouseleave = () => (hint.textContent = hint.dataset.text);
+  }
+  parent.append(row);
+  return (value, min, max, step) => {
+    entry.title = slider.title = title + " " + min + " – " + max + " " + unit;
+    for (const el of [slider, entry]) Object.assign(el, { min, max, step, value });
+    slider.style.setProperty("--fill", (100 * (value - min)) / (max - min) + "%");
+  };
+}
+
 function createEditor(viewer) {
   const $ = (id) => document.getElementById(id);
   const overview = document.querySelector(".profile article");
   let number, scope;
+  const history = [];
+  function remember() {
+    history.push({ number, scope, items: targets().map((u) => [u.number, { ...u.settings }]) });
+    if (history.length > 24) history.shift();
+  }
+  $("undo").onclick = () => {
+    const last = history.pop();
+    if (!last) return;
+    for (const [n, settings] of last.items) {
+      const u = units()[n - 1];
+      const angle = u.angle;
+      installBlades(u, settings);
+      u.angle = angle;
+      u.node.quaternion.setFromAxisAngle(u.axis, u.sign * angle);
+    }
+    scope = last.scope;
+    open(last.number);
+  };
   const units = () => viewer.model.rotors;
   const active = () => units()[number - 1];
   function targets() {
@@ -42,21 +109,14 @@ function createEditor(viewer) {
           ? "8 升力 + 1 尾推"
           : "全部 4 组"
         : group.map((u) => pad(u.number)).join(" ↔ ");
-    $("installed").textContent = s.style
-      ? bladeStyles[s.style][0] + " · 教学桨"
-      : "原厂 · 下方为预设";
+    const status = $("installed");
+    status.dataset.text = s.style ? "教学桨 · " + s.count + " 叶" : "原厂 · 换桨预设";
+    status.textContent = status.dataset.text;
+    $("undo").disabled = !history.length;
     for (const b of $("shapes").children)
       b.setAttribute("aria-pressed", s.style === b.dataset.shape);
     for (const [key, [name, unit, min, max, step]] of Object.entries(fieldsFor(r))) {
-      for (const input of inputs.get(key)) {
-        Object.assign(input, {
-          min,
-          max,
-          step,
-          value: s[key],
-          title: name + " " + min + " – " + max + " " + unit,
-        });
-      }
+      inputs.get(key)(s[key], min, max, step);
     }
     $("factory").textContent =
       "恢复" + (scope === "all" ? "全机" : scope === "pair" ? "两组" : "本组") + "原厂";
@@ -66,7 +126,8 @@ function createEditor(viewer) {
         : "仅同步所调项，改几何即换桨。") + "新桨与转速为示意，换机清空。";
     viewer.highlight(r);
   }
-  function update(key, value) {
+  function update(key, value, continuing = false) {
+    if (!continuing) remember();
     const r = active();
     if (key === "rpm") {
       for (const u of targets()) u.settings.rpm = bounded(u, key, value);
@@ -108,6 +169,7 @@ function createEditor(viewer) {
   $("viewport").addEventListener("unitpick", (e) => open(e.detail));
   $("near").onclick = () => viewer.closeUp(active());
   $("factory").onclick = () => {
+    remember();
     if (scope === "all") viewer.spin(false);
     for (const u of targets()) installBlades(u, { ...u.defaults });
     refresh();
@@ -133,6 +195,7 @@ function createEditor(viewer) {
   }
   function reset() {
     number = 1;
+    history.length = 0;
     scope = "one";
     $("liftUnits").replaceChildren();
     $("tailUnit").replaceChildren();
@@ -146,34 +209,18 @@ function createEditor(viewer) {
     $("fields").replaceChildren();
     inputs.clear();
     for (const [key, [title, unit]] of Object.entries(fieldsFor(active()))) {
-      const row = document.createElement("div");
-      row.className = "field";
-      row.innerHTML =
-        '<label for="' +
-        key +
-        '">' +
-        title +
-        '</label><input type="range" aria-label="' +
-        title +
-        '滑块"><input type="number" id="' +
-        key +
-        '"><span>' +
-        unit +
-        "</span>";
-      const [slider, entry] = row.querySelectorAll("input");
-      inputs.set(key, [slider, entry]);
-      slider.oninput = () => update(key, slider.valueAsNumber);
-      entry.onchange = () => {
-        const v = entry.valueAsNumber;
-        if (Number.isFinite(v)) update(key, v);
-        else entry.value = active().settings[key];
-      };
-      entry.onkeydown = (e) => {
-        if (e.key === "Escape") entry.value = active().settings[key];
-        if (e.key === "Escape" || e.key === "Enter") entry.blur();
-      };
-      entry.onblur = () => (entry.value = active().settings[key]);
-      $("fields").append(row);
+      inputs.set(
+        key,
+        numericControl(
+          $("fields"),
+          key,
+          title,
+          unit,
+          () => active().settings[key],
+          (val, moving) => update(key, val, moving),
+          $("installed"),
+        ),
+      );
     }
     close();
   }

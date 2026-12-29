@@ -741,7 +741,7 @@ dialog a {
 }
 #tree button,
 .segments button,
-#factory {
+.actions button {
   min-height: var(--btn);
   color: #bacddd;
   background: #172639;
@@ -769,7 +769,7 @@ dialog a {
 }
 #tree button:hover,
 .segments button:hover,
-#factory:hover {
+.actions button:hover {
   border-color: var(--accent);
   color: white;
 }
@@ -880,4 +880,39 @@ dialog a {
   #editNote {
     line-height: 1.4;
   }
+}
+.actions {
+  display: grid;
+  grid-template-columns: 1fr 1.65fr;
+  gap: 6px;
+}
+.actions button:disabled {
+  opacity: 0.42;
+  cursor: default;
+}
+.field input[type="range"] {
+  appearance: none;
+  background: none;
+  height: 20px;
+}
+.field input[type="range"]::-webkit-slider-runnable-track {
+  height: 4px;
+  border-radius: 2px;
+  background: linear-gradient(to right, #48cefb var(--fill), #344d65 var(--fill));
+}
+.field input[type="range"]::-webkit-slider-thumb {
+  appearance: none;
+  width: 12px;
+  height: 12px;
+  background: #62dfff;
+  box-shadow: 0 0 0 2px #101e30;
+  margin-top: -4px;
+  border-radius: 50%;
+}
+.field:focus-within label {
+  color: var(--accent);
+}
+.field input[type="number"]:focus {
+  border-color: var(--accent);
+  outline: 0;
 }
