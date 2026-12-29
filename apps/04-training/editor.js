@@ -1,5 +1,5 @@
 // Shared range / direct-entry controls. A drag counts as one change.
-function numericControl(parent, key, title, unit, read, change, hint) {
+function numericControl(parent, key, title, unit, read, change, hint, rollback) {
   const row = document.createElement("div");
   row.className = "field";
   row.innerHTML =
@@ -15,36 +15,140 @@ function numericControl(parent, key, title, unit, read, change, hint) {
     unit +
     "</span>";
   const [slider, entry] = row.querySelectorAll("input");
-  let continuing = false;
+  let moving = false,
+    editing = false,
+    dirty = false;
+  function warn(invalid) {
+    entry.setAttribute("aria-invalid", invalid);
+    if (hint) {
+      hint.classList.toggle("invalid", invalid);
+      hint.textContent = invalid
+        ? "范围 " + entry.min + " – " + entry.max + " " + unit
+        : entry.title;
+    }
+  }
+  function apply(value) {
+    if (value === read()) return;
+    change(value, moving);
+    moving = true;
+  }
   slider.oninput = () => {
-    change(slider.valueAsNumber, continuing);
-    continuing = true;
+    apply(slider.valueAsNumber);
     if (hint) hint.textContent = entry.title;
   };
   slider.onchange = slider.onblur = () => {
-    continuing = false;
+    moving = false;
   };
-  entry.onchange = () => {
+  entry.onfocus = () => {
+    editing = true;
+    dirty = moving = false;
+    entry.select();
+  };
+  entry.oninput = () => {
+    dirty = true;
     const value = entry.valueAsNumber;
-    if (Number.isFinite(value) && value !== read()) change(value, false);
+    const valid = Number.isFinite(value) && value >= +entry.min && value <= +entry.max;
+    if (valid) apply(value);
+    warn(!valid);
+  };
+  function cancel() {
+    if (moving) rollback();
+    dirty = moving = false;
     entry.value = read();
+  }
+  entry.onkeydown = slider.onkeydown = (e) => {
+    if (e.key === "Escape") {
+      e.preventDefault();
+      cancel();
+      e.target.blur();
+    }
+    if (e.key === "Enter") e.target.blur();
   };
-  entry.onfocus = () => entry.select();
-  entry.onkeydown = (e) => {
-    if (e.key === "Escape") entry.value = read();
-    if (e.key === "Escape" || e.key === "Enter") entry.blur();
+  entry.onblur = () => {
+    if (dirty) {
+      const value = entry.valueAsNumber;
+      if (Number.isFinite(value)) apply(value);
+      else cancel();
+    }
+    dirty = moving = editing = false;
+    entry.value = read();
+    warn(false);
+    if (hint) hint.textContent = hint.dataset.text;
   };
-  entry.onblur = () => (entry.value = read());
   if (hint) {
-    row.onfocusin = row.onmouseenter = () => (hint.textContent = entry.title);
-    row.onfocusout = row.onmouseleave = () => (hint.textContent = hint.dataset.text);
+    row.onfocusin = row.onmouseenter = () => {
+      if (!editing) hint.textContent = entry.title;
+    };
+    row.onfocusout = row.onmouseleave = () => {
+      if (!editing) hint.textContent = hint.dataset.text;
+    };
   }
   parent.append(row);
   return (value, min, max, step) => {
     entry.title = slider.title = title + " " + min + " – " + max + " " + unit;
-    for (const el of [slider, entry]) Object.assign(el, { min, max, step, value });
+    Object.assign(slider, { min, max, step, value });
+    if (!editing) Object.assign(entry, { min, max, step, value });
     slider.style.setProperty("--fill", (100 * (value - min)) / (max - min) + "%");
   };
+}
+
+// Show a physical slice of the selected mesh, independent of its spin phase.
+function sectionReadout(r) {
+  const s = r.settings,
+    micro = r.kind === "micro";
+  const mm = (x) => x.toFixed(micro ? 2 : 0);
+  const $ = (id) => document.getElementById(id);
+  $("diamRead").textContent = "扫掠 Ø " + mm(r.sweep * 1000) + " mm";
+  const d = (r.sweep - r.stock.sweep) * 1000;
+  $("deltaRead").textContent =
+    Math.abs(d) < 0.005 ? "原径" : (d > 0 ? "+" : "−") + mm(Math.abs(d)) + " mm";
+  const { axis, radial } = r,
+    g = r.node.geometry;
+  const pos = g.attributes.position,
+    idx = g.index.array;
+  const V = THREE.Vector3,
+    t = new V().crossVectors(axis, radial).multiplyScalar(r.sign);
+  const a = new V(),
+    b = new V(),
+    lines = [],
+    points = [];
+  const section = (p) => [p.dot(t) * 1000, p.dot(axis) * 1000];
+  if (s.style) {
+    // The 31st ring is at 75% of the length from neck to tip.
+    const start = (30 + (micro ? 7 : 0)) * 24;
+    for (let j = 0; j < 24; j++) points.push(section(a.fromBufferAttribute(pos, start + j)));
+    points.forEach((p, i) => lines.push([p, points[(i + 1) % 24]]));
+  } else {
+    const plane = (0.75 * s.diameter) / 2000;
+    for (let i = 0; i < (g.userData.first || idx.length); i += 3) {
+      const edge = [];
+      for (let k = 0; k < 3; k++) {
+        a.fromBufferAttribute(pos, idx[i + k]);
+        b.fromBufferAttribute(pos, idx[i + ((k + 1) % 3)]);
+        const da = a.dot(radial) - plane,
+          db = b.dot(radial) - plane;
+        if ((da <= 0 && db > 0) || (db <= 0 && da > 0))
+          edge.push(section(a.lerp(b, da / (da - db))));
+      }
+      if (edge.length === 2) {
+        lines.push(edge);
+        points.push(...edge);
+      }
+    }
+  }
+  if (!points.length) return;
+  const ends = s.style ? [points[0], points[12]] : points;
+  const first = ends.reduce((p, q) => (p[0] < q[0] ? p : q)),
+    last = ends.reduce((p, q) => (p[0] > q[0] ? p : q));
+  const width = Math.hypot(first[0] - last[0], first[1] - last[1]);
+  const cx = (first[0] + last[0]) / 2,
+    cy = (first[1] + last[1]) / 2;
+  const scale = 68 / Math.max(width, r.defaults.width);
+  const xy = ([x, y]) =>
+    (39 + (x - cx) * scale).toFixed(2) + " " + (14 - (y - cy) * scale).toFixed(2);
+  $("sectionLine").setAttribute("d", lines.map(([p, q]) => "M" + xy(p) + "L" + xy(q)).join(""));
+  $("chordLine").setAttribute("d", "M" + xy(first) + "L" + xy(last));
+  $("sectionRead").textContent = mm(width) + " mm · " + s.pitch + "°";
 }
 
 function createEditor(viewer) {
@@ -61,10 +165,7 @@ function createEditor(viewer) {
     if (!last) return;
     for (const [n, settings] of last.items) {
       const u = units()[n - 1];
-      const angle = u.angle;
       installBlades(u, settings);
-      u.angle = angle;
-      u.node.quaternion.setFromAxisAngle(u.axis, u.sign * angle);
     }
     scope = last.scope;
     open(last.number);
@@ -83,10 +184,13 @@ function createEditor(viewer) {
     const r = active(),
       s = r.settings;
     const group = targets();
-    $("currentUnit").textContent = (r.kind === "tail" ? "尾推桨 " : "升力桨 ") + pad(number);
+    $("currentUnit").textContent =
+      (r.kind === "tail" ? "尾推桨 " : "升力桨 ") +
+      pad(number) +
+      (r.motor ? " · M" + r.motor + " " + (r.sign > 0 ? "↺" : "↻") : "");
     for (const button of $("tree").querySelectorAll("button")) {
       const u = units()[Number(button.dataset.unit) - 1];
-      const dirty = u.settings.style || u.settings.rpm !== u.defaults.rpm;
+      const dirty = u.node.geometry !== u.stock.geometry || u.settings.rpm !== u.defaults.rpm;
       button.classList.toggle("changed", !!dirty);
       button.classList.toggle("paired", group.includes(u));
       button.setAttribute("aria-pressed", u === r);
@@ -94,7 +198,11 @@ function createEditor(viewer) {
         (u.kind === "tail" ? "尾推" : "升力") +
         u.number +
         " · " +
-        (u.settings.style ? bladeStyles[u.settings.style][0] : "原厂") +
+        (u.settings.style
+          ? bladeStyles[u.settings.style][0]
+          : u.node.geometry === u.stock.geometry
+            ? "原厂"
+            : "原型调节") +
         " · " +
         u.settings.rpm +
         " rpm";
@@ -110,7 +218,11 @@ function createEditor(viewer) {
           : "全部 4 组"
         : group.map((u) => pad(u.number)).join(" ↔ ");
     const status = $("installed");
-    status.dataset.text = s.style ? "教学桨 · " + s.count + " 叶" : "原厂 · 换桨预设";
+    status.dataset.text = s.style
+      ? "教学桨 · " + s.count + " 叶"
+      : r.node.geometry === r.stock.geometry
+        ? "原厂桨"
+        : "原型调节";
     status.textContent = status.dataset.text;
     $("undo").disabled = !history.length;
     for (const b of $("shapes").children)
@@ -120,11 +232,17 @@ function createEditor(viewer) {
     }
     $("factory").textContent =
       "恢复" + (scope === "all" ? "全机" : scope === "pair" ? "两组" : "本组") + "原厂";
+    $("diameter").labels[0].textContent = !s.style && r.kind !== "micro" ? "标称径" : "直径";
     $("editNote").textContent =
-      (scope === "all" && units().length === 9
-        ? "升力、尾推按各自基准同比调节。"
-        : "仅同步所调项，改几何即换桨。") + "新桨与转速为示意，换机清空。";
-    viewer.highlight(r);
+      (scope === "all" && units().length === 9 ? "升力与尾推按基准换算。" : "") +
+      (s.style
+        ? "叶宽为参考值，角度取叶身 75%。"
+        : r.motor
+          ? "以参考叶 75% 半径为准，调叶宽或角度时逐叶校准。"
+          : "叶宽与角度取半径 75% 处。") +
+      "转速仅示意。";
+    sectionReadout(r);
+    viewer.highlight(r, group);
   }
   function update(key, value, continuing = false) {
     if (!continuing) remember();
@@ -135,10 +253,11 @@ function createEditor(viewer) {
       // Propagate only the field the operator changed. Re-scaling rounded
       // dimensions from a different role on every edit would cause drift.
       for (const u of targets()) {
-        const settings = { ...u.settings, style: u.settings.style || "straight" };
+        const settings = { ...u.settings };
         if (key === "style") {
           settings.style = value;
-          settings.width = bounded(u, "width", u.profile.width * bladeStyles[value][1]);
+          settings.width = bounded(u, "width", u.profile.width * bladeStyles[value][1], value);
+          settings.pitch = u.settings.style ? u.settings.pitch : 9;
         } else {
           const scale = key === "width" || key === "diameter" ? u.profile[key] / r.profile[key] : 1;
           settings[key] = bounded(u, key, bounded(r, key, value) * scale);
@@ -175,7 +294,13 @@ function createEditor(viewer) {
   $("factory").onclick = () => {
     remember();
     if (scope === "all") viewer.spin(false);
-    for (const u of targets()) installBlades(u, { ...u.defaults });
+    for (const u of targets()) {
+      installBlades(u, { ...u.defaults });
+      if (scope === "all") {
+        u.angle = 0;
+        u.node.quaternion.identity();
+      }
+    }
     refresh();
   };
   for (const b of $("scope").children)
@@ -223,6 +348,7 @@ function createEditor(viewer) {
           () => active().settings[key],
           (val, moving) => update(key, val, moving),
           $("installed"),
+          () => $("undo").onclick(),
         ),
       );
     }

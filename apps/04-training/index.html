@@ -91,6 +91,22 @@
           <button data-view="front">正视</button>
           <button data-view="side">侧视</button>
         </div>
+        <div id="measure" hidden>
+          <div><b id="diamRead"></b><span id="deltaRead"></span></div>
+          <div>
+            <svg viewBox="0 0 78 28" aria-hidden="true">
+              <path d="M2 14H76" stroke="#8b9fb5" stroke-dasharray="3 3" />
+              <path
+                id="sectionLine"
+                stroke="#62dfff"
+                stroke-width="1.35"
+                stroke-linecap="round"
+                fill="none"
+              />
+              <path id="chordLine" stroke="#e9faff" stroke-width="1" /></svg
+            ><span>75% <span id="sectionRead"></span></span>
+          </div>
+        </div>
         <div id="legend" hidden></div>
         <canvas id="axes" width="184" height="184" aria-label="模型坐标轴"></canvas>
         <div class="controls">
@@ -194,6 +210,7 @@
     <script src="models/EVT-02.js"></script>
     <script src="micro.js"></script>
     <script src="details.js"></script>
+    <script src="source-blade.js"></script>
     <script src="blades.js"></script>
     <script src="fittings.js"></script>
     <script src="structure.js"></script>

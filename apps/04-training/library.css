@@ -1042,3 +1042,71 @@ dialog a {
     font-size: 12px;
   }
 }
+
+#fields .field {
+  grid-template-columns: 3.1em minmax(35px, 1fr) 55px 23px;
+}
+#fields input[aria-invalid="true"] {
+  border-color: #ff815b;
+  color: #ffad93;
+}
+#installed.invalid {
+  color: #ffad93;
+}
+#tree button.paired[aria-pressed="false"] {
+  color: #ffd290;
+  border-color: #ac7930;
+}
+#measure {
+  position: absolute;
+  left: var(--inset);
+  top: 76px;
+  background: #091421cb;
+  color: #bee0ec;
+  font-size: 12px;
+  border-radius: 6px;
+  padding: 8px 10px 4px;
+  pointer-events: none;
+  font-variant-numeric: tabular-nums;
+}
+#measure div {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  justify-content: space-between;
+}
+#measure svg {
+  width: 68px;
+  height: 28px;
+}
+#diamRead {
+  color: var(--accent);
+}
+#deltaRead {
+  color: #dfedf9;
+}
+@media (max-height: 685px), (max-width: 1100px) {
+  #measure {
+    top: 52px;
+    font-size: 11px;
+    padding: 5px 7px 1px;
+  }
+  #measure svg {
+    width: 48px;
+    height: 20px;
+  }
+  #measure div {
+    gap: 4px;
+  }
+  #editNote {
+    font-size: 11px;
+  }
+}
+#measure:not([hidden]) + #legend:not([hidden]) {
+  top: 139px;
+}
+@media (max-height: 685px), (max-width: 1100px) {
+  #measure:not([hidden]) + #legend:not([hidden]) {
+    top: 99px;
+  }
+}

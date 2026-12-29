@@ -41,10 +41,10 @@ function createViewer(canvas, axes) {
   function paint(material, part, quad) {
     let formula;
     if (part.rotor) {
-      const { axis, diameter } = part.rotor;
+      const { axis } = part.rotor;
       const vector = axis.map((v) => v.toFixed(8)).join(",");
       formula = `
-        float r = length(cross(localPoint, vec3(${vector}))) / ${(diameter / 2).toFixed(6)};
+        float r = length(cross(localPoint, vec3(${vector}))) / nominalRadius;
         if (r > 0.923) diffuseColor.rgb = vec3(0.87, 0.47, 0.085);
         else if (r > 0.895) diffuseColor.rgb = vec3(0.79, 0.87, 0.95);
       `;
@@ -77,6 +77,11 @@ function createViewer(canvas, axes) {
     } else return;
     material.customProgramCacheKey = () => formula;
     material.onBeforeCompile = (shader) => {
+      if (part.rotor) {
+        const radius = (material.userData.radius ??= { value: part.rotor.diameter / 2 });
+        shader.uniforms.nominalRadius = radius;
+        shader.fragmentShader = "uniform float nominalRadius;\n" + shader.fragmentShader;
+      }
       shader.vertexShader =
         "varying vec3 localPoint;\n" +
         shader.vertexShader.replace(
@@ -174,6 +179,7 @@ function createViewer(canvas, axes) {
     if (colors) prepareMicro(model);
     model.links = addDetails(model);
     for (const r of rotors) {
+      sourceProfile(r);
       r.hub = body.children.find((n) => /hub/i.test(n.name) && n.name.includes(r.number));
       for (const n of [
         r.node,
@@ -357,6 +363,12 @@ function createViewer(canvas, axes) {
   function render() {
     placeCamera();
     floor.visible = pitch > 0.02 && !current.structure?.state.exploded;
+    for (const { unit, line, original } of guides) {
+      const normal = unit.axis.clone().transformDirection(current.body.matrixWorld);
+      const visible =
+        Math.abs(normal.dot(camera.position.clone().sub(line.position).normalize())) > 0.05;
+      line.visible = visible && (!original || Math.abs(unit.sweep - unit.stock.sweep) > 0.000005);
+    }
     renderer.render(scene, camera);
     drawAxes();
     $("percent").textContent = Math.round(100 * zoom) + "%";
@@ -416,11 +428,10 @@ function createViewer(canvas, axes) {
     if (current) {
       clearHighlight();
       current.structure?.dispose();
-      for (const r of current.rotors)
-        if (r.settings.style) {
-          r.stock.geometry.dispose();
-          r.stock.material.dispose();
-        }
+      for (const r of current.rotors) {
+        if (r.node.geometry !== r.stock.geometry) r.stock.geometry.dispose();
+        if (r.node.material !== r.stock.material) r.stock.material.dispose();
+      }
       scene.remove(current.root);
       current.root.traverse((mesh) => {
         if (mesh.isMesh) {
@@ -483,57 +494,100 @@ function createViewer(canvas, axes) {
     viewName("free");
     setZoom(level);
   }
-  let selected, guide, anchored;
+  let selected, anchored;
+  const guides = [];
   function clearHighlight() {
-    if (!selected) return;
-    for (const o of [selected.node, selected.hub]) if (o) o.material.emissive.set(0);
-    selected.stock.material.emissive.set(0);
-    guide.removeFromParent();
-    guide.geometry.dispose();
-    guide.material.dispose();
-    guide = selected = null;
+    for (const { unit, line } of guides) {
+      unit.node.material.emissive.set(0);
+      unit.stock.material.emissive.set(0);
+      if (unit.hub) unit.hub.material.emissive.set(0);
+      line.removeFromParent();
+      line.geometry.dispose();
+      line.material.dispose();
+    }
+    guides.length = 0;
+    selected = null;
+  }
+  function ring(unit, original = false) {
+    const points = Array.from(
+      { length: 129 },
+      (_, j) => new V(Math.cos((j * tau) / 128), Math.sin((j * tau) / 128), 0),
+    );
+    const color = original ? 0xe7f2ff : unit === selected ? 0x54ddff : 0xffb957;
+    const params = { color, transparent: true, opacity: original ? 0.62 : 0.88, depthWrite: false };
+    const material = original
+      ? new T.LineDashedMaterial({ ...params, dashSize: 0.065, gapSize: 0.055 })
+      : new T.LineBasicMaterial(params);
+    const line = new T.Line(new T.BufferGeometry().setFromPoints(points), material);
+    if (original) line.computeLineDistances();
+    current.root.add(line);
+    guides.push({ unit, line, original });
   }
   function updateDetails() {
-    for (const link of current.links)
-      link.visible =
-        $("links").checked &&
-        !current.rotors.some((r) => r.node === link.parent && r.settings.style);
+    const visible = $("links").checked;
+    for (const link of current.links) link.visible = visible;
+    for (const r of current.rotors) {
+      const links = r.node.children;
+      const { style, count } = r.settings;
+      if (r.stock.material.userData.radius)
+        r.stock.material.userData.radius.value = r.settings.diameter / 2000;
+      if (r.kind === "quad" || r.kind === "tail") {
+        // The original rods run along +Y. Re-space them with the
+        // original-form leaves. Teaching replacements include their own roots.
+        const n = style ? r.defaults.count : count;
+        while (links.length < n) {
+          const extra = links[0].clone();
+          extra.geometry = extra.geometry.clone();
+          extra.material = extra.material.clone();
+          r.node.add(extra);
+        }
+        while (links.length > Math.max(n, r.defaults.count)) {
+          const extra = links.at(-1);
+          extra.removeFromParent();
+          extra.geometry.dispose();
+          extra.material.dispose();
+        }
+        const length = links[0].position.length();
+        links.forEach((link, i) => {
+          link.visible = visible && !style && i < n;
+          const start = r.kind === "quad" && count !== r.defaults.count ? r.radial : new V(0, 1, 0);
+          const dir = start.clone().applyAxisAngle(r.axis, (tau * i) / n);
+          link.position.copy(dir).multiplyScalar(length);
+          link.quaternion.setFromUnitVectors(new V(0, 1, 0), dir);
+        });
+      } else for (const link of links) link.visible = visible && !style;
+    }
   }
-  function highlight(r) {
-    const resized = current.structure?.sync();
-    if (resized && zoom === 1) fit();
+  function highlight(r, group = []) {
+    const shifted = current.structure?.sync();
+    if (shifted && anchored && r === selected && r) pan.copy(r.node.getWorldPosition(new V()));
     updateDetails();
     const idle = current.rotors.every((u) => u.settings.rpm === 0);
     if (idle || !spinning) spin(false);
+    $("measure").hidden = !r;
     if (!r) anchored = false;
-    const follow = anchored && r && (r !== selected || guide?.scale.x !== r.sweep * 0.518);
-    if (r !== selected) clearHighlight();
-    if (r) {
-      if (!guide) {
-        const points = Array.from(
-          { length: 128 },
-          (_, j) => new V(Math.cos((j * tau) / 128), Math.sin((j * tau) / 128), 0),
-        );
-        guide = new T.LineLoop(
-          new T.BufferGeometry().setFromPoints(points),
-          new T.LineBasicMaterial({
-            color: 0x54ddff,
-            transparent: true,
-            opacity: 0.58,
-            depthWrite: false,
-          }),
-        );
-        current.root.add(guide);
+    const follow = anchored && r && r !== selected;
+    if (
+      r !== selected ||
+      guides.length !== group.length + 1 ||
+      group.some((u, i) => guides[i]?.unit !== u)
+    ) {
+      clearHighlight();
+      if (r) {
+        selected = r;
+        for (const u of group) ring(u);
+        ring(r, true);
       }
-      selected = r;
-      guide.scale.setScalar(r.sweep * 0.518);
-      guide.position.copy(r.node.getWorldPosition(new V()));
-      guide.quaternion.setFromUnitVectors(
+    }
+    for (const { unit, line, original } of guides) {
+      line.scale.setScalar((original ? unit.stock.sweep : unit.sweep) / 2);
+      line.position.copy(unit.node.getWorldPosition(new V()));
+      line.quaternion.setFromUnitVectors(
         new V(0, 0, 1),
-        r.axis.clone().transformDirection(current.body.matrixWorld),
+        unit.axis.clone().transformDirection(current.body.matrixWorld),
       );
-      r.node.material.emissive.set(0x006980);
-      if (r.hub) r.hub.material.emissive.set(0x004363);
+      unit.node.material.emissive.set(unit === r ? 0x006980 : 0x653910);
+      if (unit.hub) unit.hub.material.emissive.set(unit === r ? 0x004363 : 0x523212);
     }
     if (follow) closeUp(r);
     else render();
@@ -544,7 +598,10 @@ function createViewer(canvas, axes) {
     // The four forward Lift + Cruise rotors sit below their supports.
     pitch = r.kind === "tail" ? 0.17 : r.kind === "lift" && r.number % 2 ? -1.03 : 1.06;
     const width = Math.min(1, camera.aspect);
-    focus(r.node.getWorldPosition(new V()), (distance * width * 0.38) / r.sweep);
+    focus(
+      r.node.getWorldPosition(new V()),
+      (distance * width * 0.38) / Math.max(r.sweep, r.profile.limits[1] / 1000),
+    );
   }
   function pick(e, objects) {
     const box = canvas.getBoundingClientRect(),
@@ -650,7 +707,14 @@ function createViewer(canvas, axes) {
   $("minus").onclick = () => setZoom(zoom / 1.2);
   $("resetView").onclick = () => reset();
   $("spin").onclick = () => spin(!spinning);
-  for (const b of $("views").children) b.onclick = () => reset(b.dataset.view);
+  for (const b of $("views").children)
+    b.onclick = () => {
+      const name = b.dataset.view;
+      if (!anchored || !selected || name === "free") return reset(name);
+      [yaw, pitch] = views[name].map((x) => (x * Math.PI) / 180);
+      viewName(name);
+      render();
+    };
   new ResizeObserver(resize).observe(canvas);
   return {
     thumbnails,

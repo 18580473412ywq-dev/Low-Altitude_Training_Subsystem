@@ -51,16 +51,20 @@ function createAssembly(viewer, editor) {
     viewer.reframe(key === "exploded" ? (value ? "explode" : "stock") : "edit");
   }
   function range(parent, key, title, unit, lo, hi, step = 1) {
+    let previous;
     const render = numericControl(
       parent,
       key,
       title,
       unit,
       () => state[key],
-      (value) => {
+      (value, continuing) => {
+        if (!continuing) previous = assembly.requested[key] ?? state[key];
         const min = assembly.limits()[key] ?? lo;
         adjust(key, Math.max(min, Math.min(hi, Math.round(value / step) * step)));
       },
+      null,
+      () => adjust(key, previous),
     );
     fields.set(key, { render, lo, hi, step });
   }

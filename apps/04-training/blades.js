@@ -1,5 +1,5 @@
-// Display dimensions in mm. Only the nominal diameter and blade count come
-// from the reference. The remaining values are teaching presets and limits.
+// Teaching presets and limits in mm. The installed original has its own
+// section measurements in source-blade.js.
 const bladeProfiles = {
   micro: { diameter: 46.22, width: 5.2, limits: [33, 56, 3.4, 7.2], neck: [1.4, 1.2, 1.1] },
   quad: { diameter: 9435, width: 345, limits: [6700, 12000, 215, 495], neck: [150, 110, 102] },
@@ -45,25 +45,31 @@ function powerUnit(id, number, node, rotor) {
   };
 }
 
-function fieldsFor(r) {
+function fieldsFor(r, style = r.settings.style) {
   const [minD, maxD, minW, maxW] = r.profile.limits;
   return {
     count: ["叶数", "片", 2, 6, 1],
     diameter: ["直径", "mm", minD, maxD, r.kind === "micro" ? 0.01 : 1],
-    width: ["叶宽", "mm", minW, maxW, r.kind === "micro" ? 0.1 : 1],
-    pitch: ["桨距", "°", 0, 15, 1],
+    width: [
+      "叶宽",
+      "mm",
+      minW,
+      style ? maxW : r.kind === "tail" ? 600 : Math.max(maxW, Math.round(r.defaults.width * 1.2)),
+      r.kind === "micro" ? (style ? 0.1 : 0.01) : 1,
+    ],
+    pitch: ["桨距角", "°", 0, 15, style ? 1 : 0.01],
     rpm: ["转速", "rpm", 0, 120, 1],
   };
 }
-function bounded(r, key, value) {
-  const [, , lo, hi, step] = fieldsFor(r)[key];
+function bounded(r, key, value, style) {
+  const [, , lo, hi, step] = fieldsFor(r, style)[key];
   if (!Number.isFinite(value)) return r.settings[key];
   return Number(Math.max(lo, Math.min(hi, Math.round(value / step) * step)).toFixed(2));
 }
 
 // Sweep a closed section around the stock axis. Build in mm, convert once
 // to the source frame (metres). All roots start inside their actual hubs.
-function bladeGeometry({ axis, sign, profile, kind }, settings, reuse) {
+function bladeGeometry({ axis, sign, profile, kind, radial: base }, settings, reuse) {
   const T = THREE,
     V = T.Vector3,
     tau = 2 * Math.PI,
@@ -129,10 +135,9 @@ function bladeGeometry({ axis, sign, profile, kind }, settings, reuse) {
     Math.sin((tau * j) / sides),
   ]);
   for (let blade = 0; blade < count; blade++) {
-    const radial = new V(kind === "lift" ? 1 : 0, kind === "lift" ? 0 : 1, 0).applyAxisAngle(
-      axis,
-      (tau * blade) / count,
-    );
+    const radial = (
+      base?.clone() ?? new V(kind === "lift" ? 1 : 0, kind === "lift" ? 0 : 1, 0)
+    ).applyAxisAngle(axis, (tau * blade) / count);
     const tangent = new V().crossVectors(axis, radial);
     const first = cursor;
     for (let i = 0; i < rows; i++) {
@@ -188,9 +193,9 @@ function installBlades(r, next) {
   const { node, stock } = r;
   const old = node.geometry;
   if (next.style) {
-    const reuse = old !== stock.geometry && r.settings.count === next.count;
+    const reuse = r.settings.style && r.settings.count === next.count;
     node.geometry = bladeGeometry(r, next, reuse ? old : null);
-    if (old === stock.geometry)
+    if (node.material === stock.material)
       node.material = new THREE.MeshPhongMaterial({
         vertexColors: true,
         side: THREE.DoubleSide,
@@ -200,11 +205,15 @@ function installBlades(r, next) {
     r.sweep = next.diameter * 0.001;
   } else {
     if (node.material !== stock.material) node.material.dispose();
-    node.geometry = stock.geometry;
     node.material = stock.material;
-    r.sweep = stock.sweep;
-    r.angle = 0;
-    node.quaternion.identity();
+    const modified = ["count", "diameter", "width", "pitch"].some((k) => next[k] !== r.defaults[k]);
+    if (modified) {
+      const reuse = !r.settings.style && old !== stock.geometry && r.settings.count === next.count;
+      node.geometry = morphSource(r, next, reuse ? old : null);
+    } else {
+      node.geometry = stock.geometry;
+      r.sweep = stock.sweep;
+    }
   }
   if (old !== stock.geometry && old !== node.geometry) old.dispose();
   r.settings = next;
