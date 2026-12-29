@@ -28,6 +28,7 @@ const Lab = (() => {
     const { overlay, exploded, ...frame } = structure.state;
     const d = {
       id: ui.base.id,
+      requested: { ...structure.requested },
       frame,
       rotors: rotors.map((r) => ({ ...r.settings })),
       inputs: { ...ui.inputs },
@@ -65,6 +66,7 @@ const Lab = (() => {
     ui.inputs = aero.inputs(m.root.name);
     ui.base = {
       id: m.root.name,
+      requested: { ...m.structure.requested },
       frame,
       stock,
       rotors: stock,
@@ -75,7 +77,7 @@ const Lab = (() => {
     sync();
   }
   function params(d = ui.design) {
-    return { id: d.id, frame: d.frame, rotors: d.rotors, inputs: d.inputs };
+    return { id: d.id, frame: d.frame, requested: d.requested, rotors: d.rotors, inputs: d.inputs };
   }
   function packet(module = "04-design") {
     return {
@@ -112,7 +114,12 @@ const Lab = (() => {
       )
         fail();
     };
-    exact(d, ["id", "frame", "rotors", "inputs"]);
+    if (!Object.hasOwn(d, "requested"))
+      d.requested = { length: d.frame?.length, span: d.frame?.span };
+    exact(d, ["id", "frame", "requested", "rotors", "inputs"]);
+    exact(d.requested, ["length", "span"]);
+    range(d.requested.length, micro ? 92 : wing ? 90 : 88, micro ? 130 : 125);
+    range(d.requested.span, wing ? 95 : 100, wing ? 125 : 100);
     const f = d.frame;
     const choices = {
       battery: ["none", "standard", "large"],
@@ -145,6 +152,7 @@ const Lab = (() => {
       range(x[k], field[2], k === "load" && micro ? 0.1 : field[3], field[4]);
     if (
       !["estimate", "manual", "solver"].includes(x.source) ||
+      (x.source === "estimate" && x.cd !== aero.presets[id].cd) ||
       typeof x.reference !== "string" ||
       x.reference.length > 80
     )
@@ -161,7 +169,7 @@ const Lab = (() => {
       ui.busy = true;
       ui.inputs = d.inputs;
       viewer.model.rotors.forEach((r, i) => installBlades(r, d.rotors[i]));
-      viewer.model.structure.apply(d.frame);
+      viewer.model.structure.apply({ ...d.frame, ...d.requested });
       assembly.reset();
       editor.reset();
       viewer.reframe("stock");
@@ -296,6 +304,16 @@ const Lab = (() => {
         .join("");
       $("checks").innerHTML =
         `<span>估算净距 <b>${fmt(b.clearance * 1000)} mm</b></span><span>重心偏移 <b>${fmt(b.cg)}%</b></span><span>推力裕量 <b>${fmt((b.ratio - 1) * 100)}%</b></span>`;
+      const { requested, frame } = ui.design;
+      for (const [k, n] of [
+        ["length", "臂长"],
+        ["span", "翼展"],
+      ])
+        if (requested[k] !== frame[k])
+          $("checks").insertAdjacentHTML(
+            "beforeend",
+            "<span>" + n + "限位 <b>" + requested[k] + "% → " + frame[k] + "%</b></span>",
+          );
       $("flyCheck").disabled = !!b.issues.length;
       $("assumptions").textContent =
         "桨盘按实际扫掠计算，不计尾推。质量含" +
