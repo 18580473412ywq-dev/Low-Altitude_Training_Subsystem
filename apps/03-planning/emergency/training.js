@@ -261,9 +261,9 @@ for (const button of levelButtons)
 for (const button of exerciseButtons)
   button.onclick = () => {
     if (state.stage !== "brief") return;
-    center.select(button.dataset.exercise);
+    const preferences = center.select(button.dataset.exercise);
     if (state.exercise === button.dataset.exercise) return refresh();
-    state = createLesson(button.dataset.exercise);
+    state = createLesson(button.dataset.exercise, ...preferences);
     refresh();
   };
 function refresh() {
@@ -358,7 +358,6 @@ function refresh() {
   drawMap();
 }
 function showReview() {
-  el("decisionLog").open = false;
   if (lesson()) return lesson().ui.review();
   const margin = state.deadline - state.time;
   el("result").className = margin >= 0 ? "ok" : "bad";
@@ -441,6 +440,7 @@ el("go").onclick = () => {
 };
 function resetTraining(retry = false, variant = state.variant) {
   el("review").close();
+  el("decisionLog").open = false;
   center.rules(false);
   state = createLesson(state.exercise, state.level, variant);
   selection = snapshot = null;

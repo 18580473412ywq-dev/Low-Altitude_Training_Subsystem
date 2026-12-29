@@ -3,6 +3,7 @@ function trainingCenter() {
   let patrol = initial.get("exercise") === "patrol";
   let fleetSize = initial.get("fleet") === "10" ? 10 : 5;
   let dispatch = state.exercise === "endurance" ? "endurance" : "standard";
+  const preferences = new Map();
   const modules = document.querySelectorAll("[data-module]");
   const sizes = document.querySelectorAll("[data-fleet]");
   const moduleId = () =>
@@ -94,6 +95,7 @@ function trainingCenter() {
     for (const b of sizes)
       b.setAttribute("aria-pressed", Number(b.dataset.fleet) === fleetSize);
     if (!intro) return;
+    if (lesson()) preferences.set(state.exercise, [state.level, state.variant]);
     const [name, ...steps] = summary();
     el("missionName").textContent = name;
     el("duration").textContent =
@@ -114,6 +116,7 @@ function trainingCenter() {
     if (key === "standard" || key === "endurance") dispatch = key;
     el("chapter").hidden = false;
     rules(false);
+    return preferences.get(key) || [];
   }
   function back() {
     if (!el("rules").hidden) return rules(false);
