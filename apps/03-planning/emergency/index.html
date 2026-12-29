@@ -11,6 +11,8 @@
     <link rel="stylesheet" href="slots-map.css" />
     <link rel="stylesheet" href="center.css" />
     <link rel="stylesheet" href="corridor.css" />
+    <link rel="stylesheet" href="duty.css" />
+    <link rel="stylesheet" href="duty-map.css" />
   </head>
   <body data-stage="brief">
     <main id="map" aria-label="深圳湾三维态势图">
@@ -89,6 +91,16 @@
         <div id="reservations"></div>
         <div id="passOptions" role="group" aria-label="选择通行方案"></div>
       </section>
+      <section id="dutyDesk" class="pane" aria-label="值班调度" hidden>
+        <div class="bar">
+          <b>巡检记录</b>
+          <div id="dutyStrip"></div>
+          <button id="endDuty" hidden>结束并交卷</button>
+        </div>
+        <div id="dutyBulletin"></div>
+        <div id="dutyOptions" role="group" aria-label="调度方案"></div>
+        <div id="dutyLive"></div>
+      </section>
       <section class="pane" id="coach">
         <div class="bar">
           <h2 id="step"></h2>
@@ -121,6 +133,9 @@
         </button>
         <button data-module="corridor" data-exercise="corridor">
           <b>06</b>街区通行
+        </button>
+        <button data-module="duty" data-exercise="duty">
+          <b>07</b>综合值班
         </button>
       </section>
       <section class="pane" id="chapter" aria-labelledby="introTitle">
@@ -189,6 +204,15 @@
                 </dd>
                 <dt class="dualOnly">任务占用</dt>
                 <dd class="dualOnly" id="occupancyRule"></dd>
+              </dl>
+            </section>
+            <section class="dutyRules">
+              <h2>值班条件</h2>
+              <dl>
+                <dt>火警</dt><dd>暂停巡检至热像回传。首派机留守火点。</dd>
+                <dt>通行</dt><dd>共享段一次一机，释放当秒可进入。绕行不占段。</dd>
+                <dt>占用</dt><dd>抢占申请会被拒。交付完毕且无冲突才得资源分。</dd>
+                <dt>巡检</dt><dd>到断点确认后续巡，各点不重不漏。截止当秒计入。</dd>
               </dl>
             </section>
             <section class="passRules">
@@ -291,6 +315,7 @@
     </dialog>
     <dialog class="pane" id="assumptions">
       <h2>模拟参数与假设</h2>
+      <div id="dutyParams" class="dutyRules"></div>
       <div class="passRules">
         <p id="passParams"></p>
         <p>
@@ -362,11 +387,14 @@
     <script src="slots-map.js"></script>
     <script src="corridor.js"></script>
     <script src="corridor-map.js"></script>
+    <script src="duty.js"></script>
+    <script src="duty-map.js"></script>
     <script src="map.js"></script>
     <script src="dual-ui.js"></script>
     <script src="recovery-ui.js"></script>
     <script src="slots-ui.js"></script>
     <script src="corridor-ui.js"></script>
+    <script src="duty-ui.js"></script>
     <script src="center.js"></script>
     <script src="training.js"></script>
   </body>

@@ -7,6 +7,7 @@ const exerciseButtons = document.querySelectorAll("[data-exercise]");
 const levelButtons = document.querySelectorAll("[data-level]");
 const initial = new URLSearchParams(location.search);
 const lessons = new Map([
+  ["duty", { name: "综合值班", model: duty, ui: dutyUI }],
   ["multi", { name: "多任务调度", model: dual, ui: pairUI }],
   ["recovery", { name: "任务恢复", model: recovery, ui: recoveryUI }],
   ["corridor", { name: "街区通行协调", model: corridor, ui: corridorUI }],
@@ -17,6 +18,7 @@ const createLesson = (key, level, variant) =>
     ? lessons.get(key).model.start(level, variant)
     : mission.start(key === "endurance" ? "endurance" : "standard");
 const lesson = () => lessons.get(state.exercise);
+const isDuty = () => state.exercise === "duty";
 const isDual = () => state.exercise === "multi";
 const isRecovery = () => state.exercise === "recovery";
 const isCorridor = () => state.exercise === "corridor";
@@ -207,6 +209,7 @@ function setBrief() {
       button.dataset.exercise === state.exercise,
     );
   el("recoveryParams").hidden = !isRecovery();
+  if (isDuty()) return dutyUI.brief();
   if (isCorridor()) return corridorUI.brief();
   if (isSlots()) return slotsUI.brief();
   if (isRecovery()) return recoveryUI.brief();
@@ -283,6 +286,8 @@ function refresh() {
   el("comparison").hidden = !!lesson();
   document.body.classList.toggle("corridor", isCorridor());
   el("passDesk").hidden = !isCorridor();
+  document.body.classList.toggle("duty", isDuty());
+  el("dutyDesk").hidden = !isDuty();
   el("slotDesk").hidden = !isSlots();
   el("pairs").hidden = !multi;
   el("restoreDesk").hidden = !restoring;
@@ -293,10 +298,10 @@ function refresh() {
       : "火情侦察";
   el("singleDeadline").hidden = !!lesson();
   el("dualDeadline").hidden = !lesson();
-  const exam = (multi || restoring || isCorridor()) && s.level === "exam";
+  const exam = s.level === "exam" && !!s.variant;
   el("retry").textContent = exam
     ? "同题重试"
-    : restoring || isSlots() || isCorridor()
+    : restoring || isSlots() || isCorridor() || isDuty()
       ? "重新练习"
       : multi
         ? "重新分配"
@@ -467,6 +472,11 @@ function resetTraining(retry = false, variant = state.variant) {
     "slotRows",
     "slotTimeline",
     "slotParams",
+    "dutyOptions",
+    "dutyStrip",
+    "dutyParams",
+    "dutyLive",
+    "dutyBulletin",
     "passOptions",
     "reservations",
     "passParams",
@@ -481,7 +491,7 @@ function resetTraining(retry = false, variant = state.variant) {
 el("restart").onclick = el("reset").onclick = () => resetTraining();
 el("nextVariant").onclick = el("briefVariant").onclick = () => {
   if (
-    (isDual() || isRecovery() || isCorridor()) &&
+    state.variant &&
     state.level === "exam" &&
     ["brief", "done"].includes(state.stage)
   )

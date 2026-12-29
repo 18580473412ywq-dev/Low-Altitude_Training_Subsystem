@@ -1,0 +1,76 @@
+#map:not(.duty-map) .dutyOnly,
+#map.duty-map > .legend,
+#map.duty-map .home,
+#map.duty-map .fire,
+#map.duty-map .pin:not(.dutyPin) {
+  display: none;
+}
+.dutyTag {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  background: #0b2744f5;
+  color: #eff7ff;
+  border: 1px solid #b2d7f2;
+  padding: 0.18rem 0.52rem;
+  box-shadow: 0 2px 6px #01183373;
+  border-radius: 0.42rem;
+  font-size: 0.93rem;
+  font-weight: 600;
+  line-height: 1.4;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.dutyTag[data-point^="P"] {
+  font:
+    bold 0.94rem/1.25 Consolas,
+    "Microsoft YaHei UI",
+    monospace;
+  padding: 0.16rem 0.38rem;
+  border-style: dashed;
+}
+.dutyTag[data-point="X"] {
+  background: #ffcd78;
+  color: #231906;
+  border-color: #fff1c6;
+}
+.dutyTag[data-point="M"] {
+  background: #164681;
+}
+.dutyTag[data-point="F"] {
+  background: #942f20;
+  border-color: #ffc6aa;
+}
+.dutyTag.complete {
+  background: #064439;
+  color: #b8ffe3;
+  border: 1px solid var(--mint);
+}
+.dutyTag.complete::before {
+  content: "✓ ";
+}
+.dutyState {
+  border-color: #b6d6f36e;
+  background-color: #07213ae8;
+}
+.dutyState.busy {
+  border-color: var(--cyan);
+  color: var(--cyan);
+}
+.dutyPin {
+  color: var(--unit-color);
+  border-color: currentColor;
+  padding: 0.24rem 0.5rem;
+  font-size: 1.08rem;
+  gap: 0.34rem;
+}
+.dutyPin svg {
+  width: 1rem;
+  height: 1rem;
+}
+.dutyPin:enabled {
+  background: #10598e;
+  box-shadow: 0 0 0 0.2rem #7bdfff55;
+}
+.dutyPin[aria-pressed="true"] {
+  background: #775218;
+}

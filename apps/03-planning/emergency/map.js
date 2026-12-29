@@ -33,7 +33,7 @@ const view = (() => {
   }
   const fire = marker("div", "fire", "<span>火情现场</span>");
   const road = marker("div", "fire water", "<span>道路积水</span>");
-  let recoveryLayer, slotsLayer, passLayer;
+  let recoveryLayer, slotsLayer, passLayer, dutyLayer;
   road.hidden = true;
   function xy([east, south]) {
     const p = new T.Vector3(pos.x + east, pos.y, pos.z + south).project(camera);
@@ -74,6 +74,13 @@ const view = (() => {
     map.classList.toggle("recovery-map", restoring);
     map.classList.toggle("slots-map", s.exercise === "slots");
     map.classList.toggle("pass-map", s.exercise === "corridor");
+    map.classList.toggle("duty-map", s.exercise === "duty");
+    if (s.exercise === "duty") {
+      dutyLayer ??= createDutyMap({ marker });
+      dutyLayer(s, paths);
+      routes.innerHTML = paths.join("");
+      return;
+    }
     if (s.exercise === "corridor") {
       fire.hidden = road.hidden = true;
       passLayer ??= createPassMap({ marker });

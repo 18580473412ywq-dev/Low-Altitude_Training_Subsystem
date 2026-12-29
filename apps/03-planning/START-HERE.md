@@ -1,6 +1,6 @@
 # 03 调度员训练 · 开发交接
 
-当前版本为 [V0.6 街区通行评审修订](docs/V0.6.md)。双击本目录 [启动规划.cmd](启动规划.cmd) 或 [启动应急.cmd](启动应急.cmd)，在两级训练中心左侧选模块、右侧选层级，点击「接受任务」。选「06 街区通行」可体验两道独立考核。详见 [最新交接](HANDOFF.md) 和 [累计路线图](docs/ROADMAP.md)。
+当前版本为 [V0.7 综合任务与训练评估 Demo](docs/V0.7.md)，待评审。双击本目录 [启动规划.cmd](启动规划.cmd) 或 [启动应急.cmd](启动应急.cmd)，在两级训练中心左侧选模块、右侧选层级，点击「接受任务」。选「07 综合值班 → 进阶训练」可体验火情侦察、反向支援与断点接巡。详见 [最新交接](HANDOFF.md) 和 [累计路线图](docs/ROADMAP.md)。
 
 ## 获取与运行
 
@@ -23,7 +23,7 @@ git pull --ff-only origin work/03-planning
 运行只需支持 WebGL 的浏览器和同分支相邻的 `apps/01-scene` 离线资源。无需服务器、网络或另拉 01 分支。修改前读根目录 AGENTS.md、README.md、本模块 HANDOFF.md 最新记录、路线图和对应版本演示。旧版交接包和增量补丁仅适用于其注明的历史基点。
 
 - [01 协同巡检](index.html) 可选 5 机或 10 机，02 应急派遣保留基础派遣和续航约束。
-- [03 多任务](docs/V0.3.md)、[04 任务恢复](docs/V0.4.md)、[05 起降排序](docs/V0.5.md)、[06 街区通行](docs/V0.6.md) 均保留三层训练。当前页面内记忆选关与考核题号，重试清空本局记录。
+- [03 多任务](docs/V0.3.md)、[04 任务恢复](docs/V0.4.md)、[05 起降排序](docs/V0.5.md)、[06 街区通行](docs/V0.6.md)、[07 综合值班](docs/V0.7.md) 均保留三层训练。当前页面内记忆选关与考核题号，重试清空本局记录。
 - 仅修改 apps/03-planning。每轮评审修改和新 Demo 分别提交，按 AGENTS.md 追加交接。交付后等用户反馈。
 
 ## 串行回归
@@ -32,6 +32,8 @@ git pull --ff-only origin work/03-planning
 
 ```powershell
 $dir = 'apps/03-planning/emergency'
+node "$dir/test-duty.cjs"
+node "$dir/test-duty-ui.cjs" --realtime
 node "$dir/test-corridor.cjs"
 node "$dir/test-corridor-ui.cjs" --realtime
 node "$dir/test-center.cjs"
