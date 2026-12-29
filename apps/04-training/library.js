@@ -65,7 +65,10 @@ byId("guide").onclick = () =>
   showInfo("操作指南", [
     "选择左侧机型，视角会自动复位。左键拖动旋转，右键或按住 Shift 拖动平移，滚轮缩放。双击模型任意部位可放大近看。",
     "使用俯视、正视或侧视检查布局。右上角显示源模型坐标轴。自由视角和视角复位都可返回初始构图。",
-    "旋翼试转仅展示绕轴运动。点击停止后保持当前桨位，重新选择机型可恢复初始桨位。",
+    "单击桨叶、桨毂或电机打开动力组件，也可从右栏按编号选桨。青色圈标出当前桨，橙点标出改动。点近看选中桨检查桨根。",
+    "选择桨型会装上教学桨并设定预设叶宽。修改原厂桨的几何参数会切换到直叶。叶宽是参考弦长，桨距角取叶身 75% 处，表中原厂叶宽与桨距仅为替换预设。转速可单独修改，试转使用演示转速。",
+    "单个、左右对称或全机决定下次调整和恢复的范围。只同步本次改动的参数，选择桨型时会同时设置预设叶宽。全机含 9 号尾推，直径和叶宽按升力、尾推各自基准同比换算并限制在可调区间。尾推无对称桨。",
+    "教学桨与速度不用于飞行计算。恢复全机将停止试转，切换或重选机型、离开页面会清除改动。停止试转保留当前桨位。",
     "参数实验保留 V0.1 的独立参数机、JSON 和单机批跑。三架展示机型不参与这项仿真。",
   ]);
 
@@ -73,6 +76,7 @@ function selectModel(item) {
   byId("inspect").textContent =
     "近看" + { "UAV-01": "电路板", "EVT-01": "前桨毂", "EVT-02": "尾推桨" }[item.id];
   viewer.show(item.id);
+  editor.reset();
   for (const card of byId("choices").children) {
     card.setAttribute("aria-pressed", card.dataset.id === item.id);
     card.querySelector("span").id = card.dataset.id === item.id ? "code" : "";
@@ -99,9 +103,10 @@ function selectModel(item) {
       '转换方法、归属与参考资料见 <a href="SOURCES.md" target="_blank">SOURCES.md</a>。',
     ]);
 }
-let viewer;
+let viewer, editor;
 try {
   viewer = createViewer(byId("viewport"), byId("axes"));
+  editor = createEditor(viewer);
   const cards = fleet.map((item) => {
     const card = document.createElement("button");
     card.className = "card";

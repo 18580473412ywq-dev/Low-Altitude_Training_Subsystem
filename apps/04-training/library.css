@@ -556,6 +556,9 @@ dialog a {
   .card {
     padding: 8px 11px;
   }
+  #choices {
+    min-height: 0;
+  }
   .card img {
     max-height: 12vh;
   }
@@ -665,5 +668,216 @@ dialog a {
   }
   .card strong {
     font-size: 12px;
+  }
+}
+
+.tabs {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0;
+  padding: 0;
+  font-size: clamp(13px, 1vw, 16px);
+}
+.tabs button {
+  height: 100%;
+  color: var(--muted);
+  border-bottom: 2px solid transparent;
+  gap: 6px;
+}
+.tabs button[aria-pressed="true"] {
+  color: var(--accent);
+  border-color: var(--accent);
+  background: #132535;
+}
+.tabs svg {
+  color: inherit;
+}
+#editor:not([hidden]) {
+  --gap: clamp(7px, 1.46vh, 17px);
+  --btn: clamp(27px, 4.3vh, 38px);
+  display: grid;
+  padding: calc(var(--gap) * 1.5) calc(var(--inset) * 0.86);
+  gap: var(--gap);
+  font-size: 13px;
+  border-top: 1px solid var(--edge);
+}
+.line {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  color: #b1c6d9;
+}
+.line strong {
+  color: white;
+  font-size: 15px;
+}
+.line output,
+#near {
+  color: var(--accent);
+  font-size: 12px;
+}
+#near:hover {
+  text-decoration: underline;
+}
+#tree,
+.segments,
+#liftUnits,
+#tailUnit {
+  display: grid;
+  gap: 5px;
+}
+#tree {
+  display: flex;
+}
+#liftUnits {
+  flex: 1;
+  grid-template-columns: repeat(4, 1fr);
+}
+#tailUnit:empty {
+  display: none;
+}
+#tailUnit button {
+  padding: 0 7px;
+}
+#tree button,
+.segments button,
+#factory {
+  min-height: var(--btn);
+  color: #bacddd;
+  background: #172639;
+  border: 1px solid #2b4055;
+  border-radius: 6px;
+  font-size: 13px;
+  position: relative;
+}
+#tree button {
+  font: 600 13px var(--mono);
+}
+#tree .changed::after {
+  content: "";
+  position: absolute;
+  top: 3px;
+  right: 3px;
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: #ffb366;
+}
+#tree .paired {
+  border-color: #266b8e;
+  color: #90dff6;
+}
+#tree button:hover,
+.segments button:hover,
+#factory:hover {
+  border-color: var(--accent);
+  color: white;
+}
+#tree button[aria-pressed="true"],
+.segments button[aria-pressed="true"] {
+  color: var(--accent);
+  background: #113d53;
+  border-color: var(--accent);
+}
+#scope {
+  grid-template-columns: repeat(3, 1fr);
+  padding-bottom: var(--gap);
+  border-bottom: 1px solid var(--edge);
+}
+#scope button:disabled {
+  opacity: 0.35;
+  cursor: default;
+  border-color: #2b4055;
+}
+#shapes {
+  grid-template-columns: repeat(4, 1fr);
+}
+#shapes button {
+  flex-direction: column;
+  gap: 2px;
+  padding: 6px 0;
+}
+#shapes svg {
+  width: 77%;
+  height: 20px;
+  stroke: none;
+  fill: currentColor;
+}
+#fields {
+  display: grid;
+  gap: var(--gap);
+  margin: 5px 0;
+}
+.field {
+  display: grid;
+  grid-template-columns: 2.2em minmax(35px, 1fr) 54px 25px;
+  align-items: center;
+  gap: 6px;
+  color: #b8ccdf;
+}
+.field input {
+  width: 100%;
+  min-width: 0;
+  margin: 0;
+  accent-color: var(--accent);
+}
+.field input[type="range"] {
+  cursor: pointer;
+}
+.field input[type="number"] {
+  font: 14px var(--mono);
+  text-align: center;
+  border: 1px solid #324860;
+  border-radius: 4px;
+  background: #091421;
+  color: #e5f5ff;
+  padding: 5px 0;
+}
+.field input::-webkit-inner-spin-button {
+  appearance: none;
+}
+.field span {
+  font: 12px var(--mono);
+  color: var(--muted);
+}
+#editNote {
+  font-size: 12px;
+  line-height: 1.6;
+  color: var(--muted);
+}
+@media (max-height: 830px) {
+  #editor:not([hidden]) {
+    --gap: 8px;
+    --btn: 29px;
+  }
+}
+@media (max-height: 685px) {
+  #editor:not([hidden]) {
+    --gap: 5px;
+    --btn: 24px;
+    padding: 6px 11px;
+    font-size: 12px;
+  }
+  .line strong {
+    font-size: 13px;
+  }
+  #shapes button {
+    gap: 0;
+    padding: 2px 0;
+    font-size: 12px;
+  }
+  #shapes svg {
+    height: 13px;
+  }
+  .field input[type="number"] {
+    padding: 3px 0;
+    font-size: 13px;
+  }
+  #fields {
+    margin: 0;
+    gap: 4px;
+  }
+  #editNote {
+    line-height: 1.4;
   }
 }

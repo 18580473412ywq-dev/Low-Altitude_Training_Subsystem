@@ -39,6 +39,7 @@ const { chromium } = require(
       require("url").pathToFileURL(__dirname + "/index.html").href,
     );
     await require("./test-library.cjs")(page);
+    await require("./test-editor.cjs")(page);
     await page.click('a[href="experiment.html"]');
     await page.waitForURL("**/experiment.html");
     const state = () =>

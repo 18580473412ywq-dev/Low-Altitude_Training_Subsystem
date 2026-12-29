@@ -17,7 +17,9 @@ function createViewer(canvas, axes) {
   rim.position.set(2, 2, 3);
   const fill = new T.DirectionalLight(0xc7deff, 0.76);
   fill.position.set(-3, 1, -3);
-  scene.add(key, rim, fill, new T.HemisphereLight(0xedf7ff, 0x90afda, 1.2));
+  const bounce = new T.DirectionalLight(0xd2e8ff, 0.9);
+  bounce.position.set(-1, -2, -1);
+  scene.add(key, rim, fill, bounce, new T.HemisphereLight(0xedf7ff, 0x90afda, 1.2));
 
   const finishes = {
     fuselage: 0xeaf2fa,
@@ -117,6 +119,10 @@ function createViewer(canvas, axes) {
         color,
         specular: metal ? 0xa2afbe : 0x253247,
         shininess: metal ? 63 : 28,
+        // Keep the white arm trim stable where the two OBJ surfaces coincide.
+        polygonOffset: part.name === "cf2_6",
+        polygonOffsetFactor: -1,
+        polygonOffsetUnits: -1,
         side: T.DoubleSide,
       });
       if (!colors) paint(material, part, id === "EVT-01");
@@ -137,10 +143,10 @@ function createViewer(canvas, axes) {
       node.name = part.name;
       node.castShadow = node.receiveShadow = true;
       if (part.rotor) {
-        const { center, axis, sign, sweep } = part.rotor;
+        const { center } = part.rotor;
         node.position.fromArray(center);
         geo.translate(...center.map((v) => -v));
-        rotors.push({ node, axis: new V(...axis).normalize(), sign, sweep });
+        rotors.push(powerUnit(id, rotors.length + 1, node, part.rotor));
       }
       body.add(node);
     }
@@ -151,6 +157,17 @@ function createViewer(canvas, axes) {
     const span = Math.max(size.x, size.z);
     const model = { root, body, rotors, size, span };
     model.links = addDetails(model);
+    for (const r of rotors) {
+      r.hub = body.children.find((n) => /hub/i.test(n.name) && n.name.includes(r.number));
+      for (const n of [
+        r.node,
+        r.hub,
+        ...r.node.children,
+        ...model.links.filter((l) => l.userData.mount === r.number),
+      ]) {
+        if (n) n.userData.unit = r.number;
+      }
+    }
     return model;
   }
 
@@ -225,7 +242,7 @@ function createViewer(canvas, axes) {
   floor.rotation.x = -Math.PI / 2;
   scene.add(floor);
 
-  let current, yaw, pitch, distance, zoom, angle, spinning, frame, lastTime;
+  let current, yaw, pitch, distance, zoom, spinning, frame, lastTime;
   const pan = new V();
   const views = { top: [0, 89.999], front: [0, 0], side: [90, 0] };
   const free = { "UAV-01": [22, 26], "EVT-01": [34, 30], "EVT-02": [36, 26] };
@@ -326,6 +343,7 @@ function createViewer(canvas, axes) {
     $("percent").textContent = Math.round(100 * zoom) + "%";
   }
   function reset(name = "free") {
+    anchored = false;
     const degrees = views[name] || free[current.root.name];
     [yaw, pitch] = degrees.map((a) => (a * Math.PI) / 180);
     viewName(name);
@@ -338,14 +356,18 @@ function createViewer(canvas, axes) {
   }
   function tick(t) {
     if (!spinning) return;
-    angle = (angle + Math.min(80, t - lastTime) * 0.0024) % tau;
+    const dt = Math.max(0, t - lastTime);
     lastTime = t;
-    for (const { node, axis, sign } of current.rotors)
-      node.quaternion.setFromAxisAngle(axis, angle * sign);
+    for (const r of current.rotors) {
+      r.angle = (r.angle + (dt * r.settings.rpm * tau) / 60000) % tau;
+      r.node.quaternion.setFromAxisAngle(r.axis, r.angle * r.sign);
+    }
     renderer.render(scene, camera);
     frame = requestAnimationFrame(tick);
   }
   function spin(active) {
+    const idle = current && current.rotors.every((r) => r.settings.rpm === 0);
+    if (idle) active = false;
     spinning = active;
     cancelAnimationFrame(frame);
     if (active) {
@@ -357,16 +379,24 @@ function createViewer(canvas, axes) {
       .querySelector("use")
       .setAttribute("href", active ? "#stop" : "#play");
     $("spin").querySelector("span").textContent = active ? "停止试转" : "旋翼试转";
-    $("motion").textContent = active ? "旋翼试转中 · 示意转速" : "旋翼静止";
+    $("motion").textContent = idle
+      ? "全机 0 rpm · 请调高转速"
+      : active
+        ? "旋翼试转中 · 示意转速"
+        : "旋翼静止";
     $("motion").parentElement.classList.toggle("active", active);
   }
 
   function load(id) {
-    spin(false);
     $("links").checked = true;
     drag = null;
-    angle = 0;
     if (current) {
+      clearHighlight();
+      for (const r of current.rotors)
+        if (r.settings.style) {
+          r.stock.geometry.dispose();
+          r.stock.material.dispose();
+        }
       scene.remove(current.root);
       current.root.traverse((mesh) => {
         if (mesh.isMesh) {
@@ -376,6 +406,7 @@ function createViewer(canvas, axes) {
       });
     }
     current = makeModel(id);
+    spin(false);
     const { span, size } = current;
     scene.add(current.root);
     key.position.set(1, 3, -0.95).multiplyScalar(span);
@@ -428,6 +459,67 @@ function createViewer(canvas, axes) {
     viewName("free");
     setZoom(level);
   }
+  let selected, guide, anchored;
+  function clearHighlight() {
+    if (!selected) return;
+    for (const o of [selected.node, selected.hub]) if (o) o.material.emissive.set(0);
+    selected.stock.material.emissive.set(0);
+    guide.removeFromParent();
+    guide.geometry.dispose();
+    guide.material.dispose();
+    guide = selected = null;
+  }
+  function updateDetails() {
+    for (const link of current.links)
+      link.visible =
+        $("links").checked &&
+        !current.rotors.some((r) => r.node === link.parent && r.settings.style);
+  }
+  function highlight(r) {
+    updateDetails();
+    const idle = current.rotors.every((u) => u.settings.rpm === 0);
+    if (idle || !spinning) spin(false);
+    if (!r) anchored = false;
+    const follow = anchored && r && (r !== selected || guide?.scale.x !== r.sweep * 0.518);
+    if (r !== selected) clearHighlight();
+    if (r) {
+      if (!guide) {
+        const points = Array.from(
+          { length: 128 },
+          (_, j) => new V(Math.cos((j * tau) / 128), Math.sin((j * tau) / 128), 0),
+        );
+        guide = new T.LineLoop(
+          new T.BufferGeometry().setFromPoints(points),
+          new T.LineBasicMaterial({
+            color: 0x54ddff,
+            transparent: true,
+            opacity: 0.58,
+            depthWrite: false,
+          }),
+        );
+        current.root.add(guide);
+      }
+      selected = r;
+      guide.scale.setScalar(r.sweep * 0.518);
+      guide.position.copy(r.node.getWorldPosition(new V()));
+      guide.quaternion.setFromUnitVectors(
+        new V(0, 0, 1),
+        r.axis.clone().transformDirection(current.body.matrixWorld),
+      );
+      r.node.material.emissive.set(0x006980);
+      if (r.hub) r.hub.material.emissive.set(0x004363);
+    }
+    if (follow) closeUp(r);
+    else render();
+  }
+  function closeUp(r) {
+    anchored = true;
+    yaw = r.kind === "tail" ? 2.8 : 0.43;
+    // The four forward Lift + Cruise rotors sit below their supports.
+    pitch = r.kind === "tail" ? 0.17 : r.kind === "lift" && r.number % 2 ? -1.03 : 1.06;
+    const width = Math.min(1, camera.aspect);
+    focus(r.node.getWorldPosition(new V()), (distance * width * 0.38) / r.sweep);
+  }
   function pick(e, objects) {
     const box = canvas.getBoundingClientRect(),
       ray = new T.Raycaster();
@@ -440,12 +532,34 @@ function createViewer(canvas, axes) {
     );
     return ray.intersectObjects(objects, true).find((hit) => hit.object.visible);
   }
+  function unitAt(e) {
+    const hit = pick(e, [current.body]);
+    if (!hit) return;
+    if (hit.object.name === "cf2_4" || hit.object.name === "示意板卡与电机环") {
+      const p = current.body.worldToLocal(hit.point);
+      return current.rotors.find(
+        ({ node }) => Math.hypot(node.position.x - p.x, node.position.y - p.y) < 0.0034,
+      );
+    }
+    // Only accept the visible end of this unit's own support. Never cast
+    // through a wing or the fuselage to an occluded propeller.
+    const support = /^Rotor_([1357])_Support$/.exec(hit.object.name);
+    if (support && current.root.name === "EVT-02") {
+      const r = current.rotors[Number(support[1]) - 1];
+      const delta = current.body.worldToLocal(hit.point).sub(r.node.position);
+      if (delta.length() < 0.55 && delta.cross(r.axis).length() < 0.28) return r;
+    }
+    return current.rotors[hit.object.userData.unit - 1];
+  }
   canvas.ondblclick = (e) => {
+    anchored = false;
     const hit = pick(e, [current.body]);
     if (hit) focus(hit.point, Math.max(zoom * 2, 2.5));
   };
   $("inspect").onclick = () => {
+    anchored = false;
     const { root, body, rotors } = current;
+    yaw = (free[root.name][0] * Math.PI) / 180;
     const target = new V();
     if (root.name === "UAV-01") {
       target.copy(body.localToWorld(new V(0, 0, 0.011)));
@@ -464,7 +578,16 @@ function createViewer(canvas, axes) {
   canvas.oncontextmenu = (e) => e.preventDefault();
   canvas.onpointerdown = (e) => {
     canvas.setPointerCapture(e.pointerId);
-    drag = { x: e.clientX, y: e.clientY, move: e.button !== 0 || e.shiftKey };
+    drag = { x: e.clientX, y: e.clientY, move: e.button !== 0 || e.shiftKey, moved: false };
+  };
+  canvas.onpointerup = (e) => {
+    const tap =
+      drag && !drag.moved && !drag.move && Math.hypot(e.clientX - drag.x, e.clientY - drag.y) <= 4;
+    drag = null;
+    if (tap) {
+      const r = unitAt(e);
+      if (r) canvas.dispatchEvent(new CustomEvent("unitpick", { detail: r.number }));
+    }
   };
   canvas.onlostpointercapture = () => {
     drag = null;
@@ -473,6 +596,9 @@ function createViewer(canvas, axes) {
     if (!drag) return;
     const x = e.clientX - drag.x,
       y = e.clientY - drag.y;
+    if (!drag.moved && Math.hypot(x, y) <= 4) return;
+    anchored = false;
+    drag.moved = true;
     drag.x = e.clientX;
     drag.y = e.clientY;
     if (drag.move) {
@@ -491,7 +617,7 @@ function createViewer(canvas, axes) {
     setZoom(zoom * Math.exp(-e.deltaY * 0.001));
   };
   $("links").onchange = (e) => {
-    for (const link of current.links) link.visible = e.target.checked;
+    updateDetails();
     render();
   };
   $("plus").onclick = () => setZoom(zoom * 1.2);
@@ -502,6 +628,9 @@ function createViewer(canvas, axes) {
   new ResizeObserver(resize).observe(canvas);
   return {
     thumbnails,
+    highlight,
+    closeUp,
+    spin,
     show(id) {
       load(id);
       reset();

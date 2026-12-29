@@ -109,13 +109,18 @@
         </div>
       </section>
       <aside class="profile">
-        <h2>
-          <svg><use href="#doc" /></svg>机型信息
+        <h2 class="tabs">
+          <button id="overview" aria-pressed="true">
+            <svg><use href="#doc" /></svg>机型信息
+          </button>
+          <button id="power" aria-pressed="false">
+            <svg><use href="#rotor" /></svg>动力组件
+          </button>
         </h2>
         <article aria-live="polite">
           <h1 id="name"></h1>
           <p id="type"></p>
-          <h3>基础参数</h3>
+          <h3>原厂参数</h3>
           <dl id="specs"></dl>
           <button id="inspect" title="也可双击模型任意位置放大">局部近看</button>
           <label id="overlay"><input type="checkbox" id="links" checked />显示教学补绘</label>
@@ -123,6 +128,25 @@
             <svg><use href="#source" /></svg>模型来源与说明
           </button>
         </article>
+        <section id="editor" hidden aria-label="动力组件编辑">
+          <div class="line">
+            <strong id="currentUnit"></strong><button id="near">近看选中桨</button>
+          </div>
+          <div id="tree" role="group" aria-label="动力结构树">
+            <div id="liftUnits" role="group" aria-label="升力旋翼"></div>
+            <div id="tailUnit" role="group" aria-label="尾部推进桨"></div>
+          </div>
+          <div class="line"><span>同步范围</span><output id="targets"></output></div>
+          <div id="scope" class="segments" role="group" aria-label="同步范围">
+            <button data-scope="one">单个</button><button data-scope="pair">左右对称</button
+            ><button data-scope="all">全机</button>
+          </div>
+          <div class="line"><strong>桨叶方案</strong><output id="installed"></output></div>
+          <div id="shapes" class="segments" role="group" aria-label="更换教学桨"></div>
+          <div id="fields"></div>
+          <button id="factory">恢复原厂</button>
+          <p id="editNote"></p>
+        </section>
       </aside>
     </main>
     <footer>
@@ -130,9 +154,9 @@
         <svg><use href="#rotor" /></svg><span id="motion" aria-live="polite">旋翼静止</span>
       </div>
       <div class="hints">
-        <svg><use href="#mouse" /></svg>左键旋转 <b></b> 右键平移 <b></b> 滚轮缩放
+        <svg><use href="#mouse" /></svg>点桨编辑 <b></b> 左键旋转 <b></b> 右键平移 <b></b> 滚轮缩放
       </div>
-      <div><span>DEMO</span> V0.2</div>
+      <div><span>DEMO</span> V0.3</div>
     </footer>
     <dialog id="info">
       <form method="dialog"><button aria-label="关闭">×</button></form>
@@ -147,7 +171,9 @@
     <script src="models/EVT-01.js"></script>
     <script src="models/EVT-02.js"></script>
     <script src="details.js"></script>
+    <script src="blades.js"></script>
     <script src="viewer.js"></script>
+    <script src="editor.js"></script>
     <script src="library.js"></script>
   </body>
 </html>
