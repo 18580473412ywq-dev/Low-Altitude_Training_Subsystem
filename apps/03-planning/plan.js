@@ -72,18 +72,25 @@ let n,
 const fleet = () => units.slice(0, n || 5),
   route = (u) => points.filter((p) => p.owner === u),
   done = () => points.filter((p) => p.done).length;
+const initialFleet =
+  new URLSearchParams(location.search).get("fleet") === "10" ? 10 : 5;
+if (initialFleet === 10) ui("centerLink").href += "&fleet=10";
+ui("tips").onclick = () => ui("manual").showModal();
+ui("manual").onclose = () => {
+  last = performance.now();
+};
 function preset() {
-  n = 5;
+  n = initialFleet;
   points = [];
   for (let j = 0; j < 3; j++)
-    for (let i = 0; i < n; i++)
+    for (let i = 0; i < 5; i++)
       points.push({
         v: new T.Vector3(
           -5030 + (i - 2) * 330 + [95, -60, 45][j],
           220 + j * 45,
           4480 - j * 360,
         ),
-        owner: units[i],
+        owner: units[points.length % n],
       });
   selected = units[0];
   home();
@@ -109,8 +116,9 @@ function choose(item) {
   draw();
 }
 function draw() {
-  ui("count").textContent = n + " / 10";
-  ui("total").textContent = points.length + " 点";
+  ui("count").textContent = n + " 架";
+  ui("fleet").classList.toggle("expanded", n > 5);
+  ui("total").textContent = points.length + " 个";
   for (const [key, data] of [
     ["fleet", fleet()],
     ["list", points],
@@ -118,7 +126,7 @@ function draw() {
     ui(key).innerHTML = data
       .map(
         (a, i) =>
-          `<button class="${selected === a ? "active" : ""}" style="--c:${(a.owner || a).color}"><span></span>${a.id ? a.id + "　" + (i ? "四旋翼" : "EveAir") : "P" + (i + 1) + "　" + a.owner.id + (a.manual ? " · 手动" : "")}</button>`,
+          `<button data-id="${a.id || ""}" class="${selected === a ? "active" : ""}" style="--c:${(a.owner || a).color}"><span></span>${a.id ? a.id + "　" + (i ? "四旋翼" : "EveAir") : "P" + (i + 1) + "　" + a.owner.id + (a.manual ? " · 手动" : "")}</button>`,
       )
       .join("");
     Array.from(ui(key).children).forEach(
@@ -129,7 +137,7 @@ function draw() {
     k = points.indexOf(p);
   ui("detail").innerHTML =
     k < 0
-      ? `<h3>${p.id} · ${p === units[0] ? "EveAir eVTOL" : "四旋翼"}</h3><div id="telemetry"></div>`
+      ? `<h3>${p.id} · ${p === units[0] ? "EveAir eVTOL" : "四旋翼"}</h3><p id="route"></p><details><summary>位置详情</summary><div id="telemetry"></div></details>`
       : `<h3>航点 P${k + 1}</h3><label>执行机</label><select id="owner"><option value="">自动 · 当前 ${p.owner.id}</option>${fleet()
           .map(
             (u) =>
@@ -177,7 +185,12 @@ function draw() {
   ui("auto").disabled = locked;
   ui("start").disabled = !ready || running || done() === points.length;
   ui("pause").disabled = !running;
-  ui("start").textContent = locked && !running ? "▶ 继续" : "▶ 开始";
+  ui("start").textContent =
+    locked && done() === points.length
+      ? "已完成"
+      : locked && !running
+        ? "▶ 继续"
+        : "▶ 开始";
   ui("tags").replaceChildren();
   for (const [i, a] of [...points, ...fleet()].entries()) {
     const b = document.createElement("button");
@@ -204,7 +217,19 @@ function progressUI() {
           : "已暂停";
   ui("pct").textContent = Math.floor(100 * ratio) + "%";
   ui("bar").value = ratio;
-  ui("summary").textContent = "已完成 " + d + " / " + points.length + " 个航点";
+  ui("summary").textContent = d + " / " + points.length + " 个航点";
+  const finished = locked && ratio === 1;
+  ui("progressName").textContent = finished ? "巡检复盘" : "巡检进度";
+  ui("report").hidden = !finished;
+  ui("auto").hidden = ui("assignmentHint").hidden = locked;
+  if (finished) {
+    const active = fleet().filter((u) => route(u).length);
+    ui("report").textContent =
+      active.length +
+      " 架执行，" +
+      (n - active.length) +
+      " 架空闲。全部航点已完成。";
+  }
   ui("clock").textContent = [elapsed / 60, elapsed % 60]
     .map((x) => String(Math.floor(x)).padStart(2, "0"))
     .join(":");
@@ -216,7 +241,9 @@ function progressUI() {
       : c === r.length
         ? "完成"
         : c + "/" + r.length;
-    if (selected === u)
+    if (selected === u) {
+      ui("route").textContent =
+        r.map((p) => "P" + (points.indexOf(p) + 1)).join(" → ") || "暂无航点";
       ui("telemetry").innerHTML =
         "东向 " +
         Math.round(u.v.x + 5030) +
@@ -224,13 +251,8 @@ function progressUI() {
         Math.round(4300 - u.v.z) +
         " m<br>海拔 " +
         Math.round(u.v.y) +
-        " m<br>进度 " +
-        c +
-        " / " +
-        r.length +
-        "<p>" +
-        r.map((p) => "P" + (points.indexOf(p) + 1)).join(" → ") +
-        "</p>";
+        " m";
+    }
   });
   points.forEach((p, i) => {
     ui("list").children[i].firstChild.textContent = p.done
@@ -379,7 +401,7 @@ let last = 0;
 function frame(now) {
   const dt = Math.max(0, Math.min(0.5, (now - last) / 1000));
   last = now;
-  if (running) advance(dt * 4);
+  if (running && !ui("manual").open) advance(dt * 4);
   camera.position.set(0, 0.84 * zoom, 0.543 * zoom).add(pos);
   camera.lookAt(pos);
   fleet().forEach((u, i) => {

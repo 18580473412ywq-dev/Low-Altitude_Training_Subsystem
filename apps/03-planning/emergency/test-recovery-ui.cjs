@@ -171,6 +171,8 @@ const { chromium } = require("../../01-scene/node_modules/playwright-core");
       await p.waitForSelector("#review[open]");
       assert.match(await read("result"), new RegExp(`${score}\\s*/\\s*4`));
       assert.match(await read("events"), /巡检|续巡/);
+      assert.ok(await p.isHidden("#decisions"));
+      await click("#decisionLog summary");
       assert.match(await read("decisions"), /01:00/);
       const last = await p.locator("#decisions li").last().innerText();
       assert.match(last, /P4/);

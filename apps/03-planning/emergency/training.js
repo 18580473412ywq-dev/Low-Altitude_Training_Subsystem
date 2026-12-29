@@ -63,7 +63,7 @@ function updateCard(id) {
   const impact = !calc.eligible
     ? "—"
     : id === "B"
-      ? "延误 3 分钟"
+      ? "延误 3 分"
       : mission.interrupted(state)
         ? "已中断"
         : "无影响";
@@ -74,9 +74,14 @@ function updateCard(id) {
       : !calc.eligible
         ? '<span class="bad">续航不足</span>'
         : `<span class="eta ${ok ? "ok" : "warn"}">${clock(calc.eta)}</span>`;
+  // Keep both budgets in the same unit when either includes seconds.
+  const range =
+    calc.remaining % 60 === 0 && calc.needed % 60 === 0
+      ? calc.remaining / 60 + " 分 / " + calc.needed / 60 + " 分"
+      : clock(calc.remaining) + " / " + clock(calc.needed);
   node.innerHTML = `<span class="unit"><span class="id">${id}</span>${status}</span>
  <span>${unit.thermal ? "热成像" : "仅可见光"}</span>
- <span class="range ${calc.reserve < 0 ? "bad" : ""}">${clock(calc.remaining)} / ${clock(calc.needed)}</span>
+ <span class="range ${calc.reserve < 0 ? "bad" : ""}">${range}</span>
  ${arrival}<span>${impact}</span>`;
 }
 function decision() {
@@ -93,8 +98,8 @@ function decision() {
       message:
         state.exercise === "endurance"
           ? "点选最近的 A 机，核对往返续航。"
-          : "点机标或表格中的一行，预览航线和回传时刻。",
-      preview: "都能按时回传时，优先让 B 继续巡检。",
+          : "点机标或表格行预览航线。",
+      preview: "均能按时回传时，优先保留巡检。",
       action: "请选择飞行器",
     };
   const calc = mission.estimate(state, selection);
@@ -132,14 +137,14 @@ function decision() {
   const consequence = update
     ? active === selection
       ? margin < 0
-        ? "点其他机预览改派，也可维持原机观察超时结果。"
-        : "可直接维持原机，或点其他机比较。"
+        ? "可改派，维持原机会超时。"
+        : "可维持原机或改派。"
       : selection === "B"
         ? "确认后 B 暂停巡检，C 返回待命点。"
         : "确认后 B 返回巡检线。点 B 可恢复原选择。"
     : selection === "B"
-      ? "调走 B 会中断巡检。可点其他机比较，或确认派遣。"
-      : "B 继续巡检。确认后开始计时。";
+      ? "调走 B 会中断巡检。"
+      : "B 继续巡检。";
   return {
     title,
     message,
@@ -165,7 +170,7 @@ function tracking() {
     ? (owner === "B" ? "巡检暂停" : "巡检已中断") + "，预计延误 3 分钟。"
     : "B 机继续巡检。";
   const title = ended
-    ? "指挥员已收到首帧"
+    ? "首帧已回传"
     : outbound
       ? "等待现场更新"
       : state.time >= state.deadline
@@ -184,15 +189,14 @@ function tracking() {
     preview: ended
       ? "复盘可从 01:00 重试。"
       : outbound
-        ? "到 01:00 自动暂停，请按新截止复核。"
+        ? "01:00 暂停复核。"
         : "收到首帧后自动复盘。",
     action: ended ? "查看复盘" : outbound ? "快进至复核" : "快进至回传",
   };
 }
 function setBrief() {
   const extra = state.exercise === "endurance";
-  el("introTitle").textContent = isSlots() ? "低空调度训练" : "城市应急派遣";
-  el("exercises").hidden = state.stage !== "brief";
+  center.render();
   el("levels").hidden = !lesson() || state.stage !== "brief";
   el("guideTitle").textContent = "操作步骤";
   for (const button of exerciseButtons)
@@ -256,8 +260,9 @@ for (const button of levelButtons)
   };
 for (const button of exerciseButtons)
   button.onclick = () => {
-    if (state.stage !== "brief" || state.exercise === button.dataset.exercise)
-      return;
+    if (state.stage !== "brief") return;
+    center.select(button.dataset.exercise);
+    if (state.exercise === button.dataset.exercise) return refresh();
     state = createLesson(button.dataset.exercise);
     refresh();
   };
@@ -278,7 +283,9 @@ function refresh() {
   el("restoreDesk").hidden = !restoring;
   el("scenario").textContent = lesson()
     ? lesson().name + "　" + pairUI.levelName()
-    : "深圳湾火情侦察";
+    : s.exercise === "endurance"
+      ? "续航约束"
+      : "火情侦察";
   el("singleDeadline").hidden = !!lesson();
   el("dualDeadline").hidden = !lesson();
   const exam = (multi || restoring) && s.level === "exam";
@@ -294,7 +301,7 @@ function refresh() {
   el("compareRelief").hidden = !restoring || s.finished == null;
   el("recordHeading").textContent =
     multi || restoring ? "分项成绩" : "决策记录";
-  el("decisionTitle").textContent = restoring ? "任务时间线" : "当时的选择";
+  el("decisionTitle").textContent = restoring ? "任务时间线" : "决策详情";
   el("accept").disabled = !ready;
   el("accept").textContent = !ready
     ? "正在载入地图…"
@@ -302,9 +309,6 @@ function refresh() {
       ? "接受任务"
       : "返回当前任务";
   if (!lesson()) el("goal").textContent = clock(s.deadline);
-  el("duration").textContent = intro
-    ? "深圳湾　·　训练约 3～5 分钟"
-    : "操作规则　·　已暂停计时";
   if (intro) {
     setBrief();
     if (!el("brief").open) el("brief").showModal();
@@ -321,23 +325,21 @@ function refresh() {
   }
   el("deadline").textContent = clock(s.deadline);
   el("old").hidden = !update;
-  el("phase").textContent =
-    (s.exercise === "endurance" ? "续航约束 · " : "") +
-    {
-      pick: "首次派遣 · 暂停",
-      outbound: "执行中",
-      update: "现场更新 · 暂停",
-      final: "执行中",
-      done: "任务结束",
-    }[s.stage];
+  el("phase").textContent = {
+    pick: "首次派遣",
+    outbound: "执行中",
+    update: "时限更新",
+    final: "执行中",
+    done: "任务结束",
+  }[s.stage];
   const hint = picking ? decision() : tracking();
   if (picking) mission.ids.forEach(updateCard);
   const stage = done ? 3 : s.first && !outbound ? 2 : 1;
   el("step").textContent = hint.title;
   el("number").textContent = picking
-    ? "0" + stage + " / 03"
+    ? stage + " / 3"
     : done
-      ? "03 / 03"
+      ? "3 / 3"
       : clock(Math.ceil((outbound ? 60 : s.due) - s.time)) + " 后";
   const fraction = picking
     ? stage / 3
@@ -356,6 +358,7 @@ function refresh() {
   drawMap();
 }
 function showReview() {
+  el("decisionLog").open = false;
   if (lesson()) return lesson().ui.review();
   const margin = state.deadline - state.time;
   el("result").className = margin >= 0 ? "ok" : "bad";
@@ -372,9 +375,7 @@ function showReview() {
     "　/　截止 " +
     clock(state.deadline) +
     "　/　" +
-    (mission.interrupted(state)
-      ? "巡检曾中断，预计延误 3 分钟"
-      : "巡检持续执行，未延误");
+    (mission.interrupted(state) ? "巡检延误 3 分钟" : "巡检未延误");
   const extra = state.exercise === "endurance";
   el("reviewTitle").textContent = extra ? "续航约束 · 派遣复盘" : "派遣复盘";
   el("fuel").hidden = !extra;
@@ -384,14 +385,21 @@ function showReview() {
       mission.owner(state),
     );
     el("fuel").textContent =
-      `到场剩余 ${clock(remaining)}　返航需 ${clock(returnTime)}　余量 ${clock(reserve)}`;
+      `返航余量 ${clock(reserve)}　·　到场剩余 ${clock(remaining)}，返航需 ${clock(returnTime)}`;
+  }
+  const log = new Map();
+  for (const { time, note } of state.events) {
+    if (!log.has(time)) log.set(time, new Set());
+    log.get(time).add(note);
   }
   el("events").replaceChildren(
-    ...state.events.map(({ time, note }) => {
+    ...Array.from(log, ([time, notes]) => {
       const li = document.createElement("li"),
-        stamp = document.createElement("time");
+        stamp = document.createElement("time"),
+        actions = document.createElement("span");
       stamp.textContent = clock(time);
-      li.append(stamp, note);
+      actions.textContent = [...notes].join("。");
+      li.append(stamp, actions);
       return li;
     }),
   );
@@ -401,7 +409,10 @@ function resume() {
   last = performance.now();
 }
 el("brief").oncancel = (e) => {
-  if (state.stage === "brief") e.preventDefault();
+  if (state.stage === "brief") {
+    e.preventDefault();
+    center.back();
+  }
 };
 el("brief").onclose = resume;
 el("accept").onclick = () => {
@@ -410,6 +421,7 @@ el("accept").onclick = () => {
   refresh();
 };
 el("help").onclick = () => {
+  center.rules(true);
   setBrief();
   el("brief").showModal();
 };
@@ -429,6 +441,7 @@ el("go").onclick = () => {
 };
 function resetTraining(retry = false, variant = state.variant) {
   el("review").close();
+  center.rules(false);
   state = createLesson(state.exercise, state.level, variant);
   selection = snapshot = null;
   notice = "";
@@ -497,14 +510,14 @@ function animate(now) {
   last = now;
   requestAnimationFrame(animate);
 }
+const center = trainingCenter();
 refresh();
 view
   .load(drawMap)
   .then(() => {
     ready = true;
     refresh();
-    if (el("brief").open && !el("assumptions").open)
-      el("accept").focus({ preventScroll: true });
+    if (el("brief").open && !el("assumptions").open) center.focus();
     requestAnimationFrame(animate);
   })
   .catch((error) => {

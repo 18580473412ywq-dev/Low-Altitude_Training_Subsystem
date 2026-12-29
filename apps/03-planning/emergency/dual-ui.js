@@ -7,7 +7,7 @@ const pairUI = (() => {
   const task = (key) => dual.job(state, key);
   const patrol = () =>
     dual.assigned(state, "B")
-      ? "B 暂停巡检，预设延误 3 分钟，不计分。"
+      ? "巡检暂停，预设延误 3 分钟（不计分）。"
       : "B 机继续巡检。";
 
   function describe(id) {
@@ -89,7 +89,7 @@ const pairUI = (() => {
       row.dataset.job = key;
       const title = document.createElement("button");
       title.className = "jobTitle";
-      title.innerHTML = `<b>${job.name}</b><span>${job.payload}　截止 ${clock(job.deadline)}</span>`;
+      title.innerHTML = `<b>${job.name}</b><span>${job.payload}</span>`;
       title.onclick = () => chooseRow(key);
       row.append(title);
       const f = dual.flight(state, key);
@@ -157,8 +157,8 @@ const pairUI = (() => {
     el("number").textContent = "已分配 " + count + "/2";
     el("progress").style.width = count * 50 + "%";
 
-    let message = complete ? summary : "每行选一架飞机，时间为预计回传时刻。";
-    let preview = "同机执行时段不得重叠。";
+    let message = complete ? summary : "每行选一机，表内为预计回传时刻。";
+    let preview = "同机不能同时执行两项任务。";
     if (notice) {
       message = notice;
       if (notice.includes("已分配"))
@@ -185,7 +185,7 @@ const pairUI = (() => {
       message = complete ? summary : "先处理道路积水，比较 A、B 的回传时刻。";
       preview = `${clock(task("fire").release)} 将收到新任务，首派后不能改派。`;
     } else if (complete) {
-      preview = "两项均可按时回传，确认后同时出发。";
+      preview = "均能按时回传，确认后同时出发。";
     } else if (count === 0) {
       preview = "先在火情行选 B 机，查看虚线航线。";
     } else if (state.plan.fire === "B") {
@@ -254,7 +254,7 @@ const pairUI = (() => {
     return `<div class="lane">
       <div class="bar">
         <b>${job.name}　${id} 机</b>
-        <span>${job.payload}　截止 ${clock(job.deadline)}</span>
+        <span>${job.payload}</span>
         <span>${received ? "实际" : "预计"} ${clock(received?.time ?? eta)}</span>
         <b class="${color}">${status}</b>
       </div>
@@ -359,7 +359,7 @@ const pairUI = (() => {
     const other = dual.assess(state).passed
       ? options.find((s) => !dual.assess(s).passed)
       : best;
-    return `若改为${summary(other)}，可得 ${dual.assess(other).score} 分。与本次相差 ${Math.abs(dual.assess(state).score - dual.assess(other).score)} 分。`;
+    return `若改为${summary(other)}，可得 ${dual.assess(other).score} 分。`;
   }
   function review() {
     const { score, conflict, passed } = dual.assess(state);
@@ -372,7 +372,7 @@ const pairUI = (() => {
     el("result").className = passed ? "ok" : "warn";
     el("result").textContent = verdict + "　" + score + " / 2 分";
     el("impact").textContent =
-      (conflict ? "同机占用冲突。" : "同机占用无重叠。") + patrol();
+      (conflict ? "同机占用冲突。" : "无占用冲突。") + patrol();
     el("fuel").hidden = false;
     el("fuel").textContent = conflict
       ? "同一架飞机的执行时段重叠，整关未达标。"

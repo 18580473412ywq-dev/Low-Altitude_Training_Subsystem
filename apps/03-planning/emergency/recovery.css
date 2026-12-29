@@ -1,10 +1,3 @@
-/* All exercises share one brief; the recovery panel uses the same coach. */
-#exercises {
-  grid-template-columns: repeat(4, 1fr) 1.25fr;
-}
-#exercises button {
-  padding-inline: 0.2rem;
-}
 .recovery .normalParams {
   display: none;
 }
@@ -149,7 +142,7 @@
 .recovery #review :is(#decisions li, #events li) {
   padding-block: 0.32rem;
 }
-.recovery #review :is(h1, #events, #decisionLog h3, #fuel, .bottom) {
+.recovery #review :is(h1, #events, #fuel, .bottom) {
   margin-block: 0.52rem 0;
 }
 @media (max-height: 700px), (max-width: 1050px) {
@@ -175,7 +168,7 @@
   .recovery #step {
     font-size: 1.15rem;
   }
-  .recovery #review :is(h1, #events, #decisionLog h3, #fuel, .bottom) {
+  .recovery #review :is(h1, #events, #fuel, .bottom) {
     margin-block: 0.33rem 0;
   }
   .recovery #review h1 {
@@ -192,9 +185,6 @@
   }
 }
 @media (max-width: 700px) {
-  #exercises {
-    grid-template-columns: 1fr 1fr;
-  }
   #visitStrip {
     gap: 0.22rem;
   }

@@ -79,7 +79,7 @@ const slotsUI = (() => {
         return `<div class="slotEntry ${active ? "using" : ""}">
         <button class="slotGrid" data-request="${r.id}" aria-pressed="${selection === r.id}" ${editable ? "" : "disabled"}>
           <span><b>${r.id}</b> ${phaseName(r)}${editable ? `<small>${r.energy === null ? "地面" : "空中"}</small>` : ""}</span>
-          <span>${clock(r.at)}</span><span>${seconds(r.actualWait)}</span><span>${seconds(r.duration)}</span>
+          <span>${seconds(r.actualWait)}</span><span>${seconds(r.duration)}</span>
           <span>${clock(r.latest)}</span><span>${energy(r)}</span>
         </button>
         <div class="slotMove">${arrows}</div>
@@ -141,12 +141,12 @@ const slotsUI = (() => {
       ? `${chosen.id} 计划 ${clock(chosen.start)} 进入，${clock(chosen.end)} 释放。`
       : adjustment
         ? `${lock}，仅可调整待排飞机。`
-        : "初始按机号排列，用 ↑ ↓ 调整顺序。";
+        : "用 ↑ ↓ 调序，点时段查看计划。";
     let hint = chosen
       ? chosen.energy === null
         ? "地面等待不耗电，核对出场时限。"
         : `当前续航 ${energy(chosen)}，进场需 ${seconds(chosen.duration)}。`
-      : "确认前核对进入时刻和可等待时间。";
+      : "核对最晚进入时刻。";
     if (high()) {
       if (!state.nextId) {
         if (!adjustment) detail = "当前按机号排列，保留原顺序也需选择。";
@@ -181,7 +181,7 @@ const slotsUI = (() => {
       : state.stage === "done"
         ? "H 实际占用"
         : "H 占用计划";
-    el("slotUnit").textContent = "时刻为分:秒　时长为秒";
+    el("slotUnit").textContent = "时刻（分:秒）";
     el("step").textContent = title;
     el("message").className = "";
     el("message").textContent = message;
@@ -235,7 +235,7 @@ const slotsUI = (() => {
     el("fuel").hidden = false;
     el("fuel").textContent = legal
       ? "全部请求已完成，H 占用无重叠。　1 分"
-      : "未完成全部合法起降，起降位使用项 0 分。";
+      : "未完成全部合法起降，H 独占项 0 分。";
     el("recordHeading").textContent = "实际记录　每机 1 分";
     const marks = rows.map((r) => {
       const outcome = !r.done
@@ -249,10 +249,10 @@ const slotsUI = (() => {
             : r.margin === 0
               ? "准时"
               : `提前 ${seconds(r.margin)}`;
-      return `<li><strong>${r.id} ${phaseName(r)}</strong><span>${clock(r.at)}</span><span>${r.done ? clock(r.entered) + "–" + clock(r.released) : "—"}</span><span>${seconds(r.actualWait)}</span><span>${outcome}</span><b class="${r.met ? "ok" : "warn"}">${Number(r.met)} 分</b></li>`;
+      return `<li><strong>${r.id} ${phaseName(r)}</strong><span>${r.done ? clock(r.entered) + "–" + clock(r.released) : "—"}</span><span>${seconds(r.actualWait)}</span><span>${outcome}</span><b class="${r.met ? "ok" : "warn"}">${Number(r.met)} 分</b></li>`;
     });
     el("events").innerHTML =
-      '<li class="slotLogHead"><span>请求</span><span>申请时刻</span><span>进入–释放</span><span>实等</span><span>实际结果</span><span>得分</span></li>' +
+      '<li class="slotLogHead"><span>请求</span><span>进入–释放</span><span>实等</span><span>实际结果</span><span>得分</span></li>' +
       marks.join("");
     el("decisionTitle").textContent = "提交方案对照";
     el("backupRule").textContent = "预计进入时刻，早晚相对调序前的计划";

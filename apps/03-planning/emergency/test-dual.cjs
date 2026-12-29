@@ -94,10 +94,11 @@ console.log(
       /^时间\s+00:00$/,
     );
     assert.equal(await p.innerText(".pairHead span:first-child"), "任务");
-    for (const [key, text] of [
-      ["fire", "热成像　截止 04:00"],
-      ["road", "可见光　截止 02:30"],
+    for (const [key, text, deadline] of [
+      ["fire", "热成像", "火情 04:00"],
+      ["road", "可见光", "积水 02:30"],
     ]) {
+      assert.ok((await read("dualDeadline")).includes(deadline));
       const title = p.locator(`[data-job=${key}] .jobTitle`);
       assert.equal(await title.locator("span").innerText(), text);
       assert.ok(
@@ -192,6 +193,7 @@ console.log(
     await go();
     await click("#reset");
     assert.deepEqual(await get(), dual.start());
+    await click("[data-module=single]");
     await click("[data-exercise=standard]");
     await click("#accept");
     assert.ok(await p.isVisible("#comparison"));

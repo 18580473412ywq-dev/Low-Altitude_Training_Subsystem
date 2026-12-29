@@ -194,13 +194,16 @@ console.log(
       console.log(name, "->", relative);
     }
     assert.equal(await read("accept"), "接受任务");
-    assert.equal(await read("restart"), "重新接受任务");
+    assert.equal(await read("restart"), "返回选关");
+    await click("#instructions");
     assert.deepEqual(await p.locator("#brief dt:visible").allTextContents(), [
       "载荷",
       "续航",
       "回传时限",
       "巡检影响",
     ]);
+    await checkLayout("rules");
+    await click("#instructions");
     await checkLayout("brief");
     await p.setViewportSize({ width: 1366, height: 768 });
     await click("#params");
@@ -230,7 +233,7 @@ console.log(
     assert.equal(checkpoint.state.time, 60);
     assert.match(await read("message"), /超时 01:00/);
     await click("#help");
-    assert.match(await read("duration"), /操作规则/);
+    assert.match(await read("introTitle"), /操作规则/);
     assert.equal(await read("goal"), "04:00");
     await p.keyboard.press("Escape");
     await unit("B");
@@ -248,6 +251,7 @@ console.log(
     await p.waitForTimeout(850);
     await shot("flight");
     await p.waitForSelector("#review[open]", { timeout: 22000 });
+    assert.equal(await p.locator("#events time").count(), 2);
     assert.match(await read("result"), /提前 00:30/);
     assert.match(await read("impact"), /03:30.*延误 3/);
     assert.match(await read("events"), /派出 C，预计 05:00，巡检继续/);
@@ -288,6 +292,7 @@ console.log(
     await go();
     await click("#reset");
     assert.deepEqual((await data()).state, m.start());
+    await click("[data-module=patrol]");
     await click('a[href="../index.html"]');
     await p.waitForFunction(
       () =>
@@ -296,8 +301,10 @@ console.log(
         n === 5 &&
         points.length === 15,
     );
-    await click('a[href="emergency/index.html"]');
+    await click("#centerLink");
     await p.waitForSelector("#brief[open]");
+    await p.waitForSelector("#launchPatrol:visible");
+    await click("[data-module=single]");
     await p.waitForSelector("#accept:enabled");
     await click('[data-exercise="endurance"]');
     await click("#params");
@@ -335,13 +342,14 @@ console.log(
     await go();
     await go();
     assert.match(await read("events"), /A 未派出，往返缺 30 秒/);
-    assert.match(await read("fuel"), /剩余 03:00.*需 03:00.*余量 00:00/);
+    assert.match(await read("fuel"), /余量 00:00.*剩余 03:00.*需 03:00/);
+    assert.equal(await p.locator("#events time").count(), 2);
     assert.match(await read("result"), /提前 00:30/);
     await click("#retry");
     assert.deepEqual(await data(), saved);
     await go();
     await go();
-    assert.match(await read("fuel"), /剩余 05:00.*需 05:00.*余量 00:00/);
+    assert.match(await read("fuel"), /余量 00:00.*剩余 05:00.*需 05:00/);
     await click("#restart");
     assert.ok(
       await p.isVisible("[data-exercise=endurance][aria-pressed=true]"),

@@ -83,8 +83,8 @@ const recoveryUI = (() => {
           const p = model.response(s, delay);
           return `<button data-response="${delay}" aria-pressed="${selection === "B" && s.delay === delay}">
           <b>${delay ? "悬停核实 60 秒再派" : "立即改派 B 机"}</b>
-          <span>回传时刻　<strong>${clock(p.eta)}</strong></span>
-          <span>扣除返航后余 ${clock(p.reserve)}</span>
+          <span>回传 <strong>${clock(p.eta)}</strong></span>
+          <span>返航余量 ${clock(p.reserve)}</span>
         </button>`;
         })
         .join("")}</div>`;
@@ -110,10 +110,9 @@ const recoveryUI = (() => {
     }
     const who = s.replacement || "B";
     const info = s.stop
-      ? `断点 ${coord(s.stop.point)}　${clock(s.stop.time)} 中断`
+      ? `${clock(s.stop.time)} 中断 · 待巡 P${s.stop.next}`
       : `B 机原计划 ${clock(model.baseline)} 巡完`;
     const active = s.stage === "waiting" ? "B" : who;
-    const budget = clock(model.remaining(s, active));
     const back = clock(model.reserve(s, active));
     return `<div class="patrolStatus"><b>${info}</b>
       <div>${mission.ids
@@ -133,7 +132,7 @@ const recoveryUI = (() => {
           return `<span><b>${id}</b>　${kind || (s.replacement === id ? "已到达" : "待命")}　${clock(model.remaining(s, id))}</span>`;
         })
         .join("")}</div>
-      <span>${active} 机剩余 ${budget}，从当前位置直返后余 ${back}</span></div>`;
+      <span>${active} 机当前直返余 ${back}</span></div>`;
   }
   function coach() {
     const s = state,
@@ -144,11 +143,11 @@ const recoveryUI = (() => {
         return [
           "执行原巡检",
           "B 机依次飞往 P1 至 P4。",
-          "原计划 " + clock(model.baseline) + " 巡完。",
+          "遇突发事件自动暂停。",
           "快进至突发事件",
         ];
       case "dispatch": {
-        const stop = `断点 ${coord(s.stop.point)}，B 剩余 ${clock(s.stop.remaining)}。`;
+        const stop = `待巡 P${s.stop.next}，B 剩余 ${clock(s.stop.remaining)}。`;
         if (!selection)
           return [
             "选择应急响应",
@@ -267,7 +266,7 @@ const recoveryUI = (() => {
     el("dualDeadline").innerHTML =
       `截止　<span>热像 <strong>${clock(c.due)}</strong></span><span>巡检 <strong>${clock(c.deadline)}</strong></span>`;
     el("patrolOwner").textContent = s.owner
-      ? `巡检责任机　${s.owner}`
+      ? `巡检机　${s.owner}`
       : s.replacement
         ? `接替机　${s.replacement}`
         : "巡检中断";
@@ -313,8 +312,8 @@ const recoveryUI = (() => {
     el("result").textContent =
       (grade.passed ? "全部达标" : "未达标") + `　${grade.score} / 4 分`;
     el("impact").textContent = s.abandoned
-      ? `未恢复巡检，交卷时已中断 ${clock(grade.interruption)}。未巡完，无法计算完工延误。`
-      : `中断 ${clock(grade.interruption)}（${clock(s.stop.time)} 至 ${clock(s.restored)}），比原计划 ${clock(model.baseline)} 晚 ${clock(grade.delay)} 巡完。`;
+      ? `未恢复巡检，交卷时已中断 ${clock(grade.interruption)}。`
+      : `巡检中断 ${clock(grade.interruption)}，比原计划晚 ${clock(grade.delay)} 巡完。`;
     const decision = s.events.find((e) => e.kind === "relieve");
     const home = s.legs.find((l) => l.kind === "home");
     const wait = (home?.start ?? s.time) - s.report.time;

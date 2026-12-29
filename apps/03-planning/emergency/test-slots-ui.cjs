@@ -182,6 +182,10 @@ const { chromium } = require("../../01-scene/node_modules/playwright-core");
         new RegExp(`${points}\\s*/\\s*${max}`),
       );
       assert.match(await read("#review"), /等待|已等|实等/);
+      assert.ok(await p.isHidden("#decisions"));
+      await click("#decisionLog summary");
+      assert.equal(await p.locator("#decisions li:visible").count(),s.plans.length);
+      await click("#decisionLog summary");
       return s;
     }
     async function stop(id, deficit) {

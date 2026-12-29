@@ -1,0 +1,174 @@
+body {
+  font-family: "Microsoft YaHei UI", sans-serif;
+  grid-template: 56px minmax(0, 1fr) 60px / clamp(208px, 18vw, 300px) minmax(
+      0,
+      1fr
+    ) clamp(216px, 18vw, 300px);
+  background: linear-gradient(145deg, #183952, #091b30);
+}
+header,
+footer,
+dialog {
+  background: linear-gradient(150deg, #234765, #0d253e);
+  border-color: #85b7dc55;
+}
+button,
+input,
+select,
+#centerLink {
+  background: #c4e5ff12;
+  border: 1px solid #aedfff52;
+  border-radius: 8px;
+  color: white;
+}
+#centerLink {
+  padding: 8px 12px;
+  text-decoration: none;
+}
+#centerLink:hover {
+  background: #2871a8;
+}
+.primary {
+  background: linear-gradient(145deg, #1ea8ff, #0864ff);
+  border-color: #79d9ffb8;
+  font-weight: bold;
+}
+strong:before {
+  content: "";
+  display: inline-block;
+  background: #50f5ff;
+  width: 5px;
+  height: 1em;
+  vertical-align: -2px;
+  border-radius: 3px;
+  margin-right: 10px;
+}
+aside {
+  padding: 14px;
+}
+#fleet {
+  display: grid;
+  grid-template-columns: 1fr;
+}
+#fleet.expanded {
+  grid-template-columns: repeat(2, 1fr);
+  column-gap: 4px;
+}
+#fleet.expanded button {
+  font-size: 0;
+}
+#fleet.expanded button::before {
+  content: attr(data-id);
+  font-size: 13px;
+}
+#fleet.expanded span {
+  font-size: 12px;
+}
+#fleet button,
+#list button {
+  background: #3c607652;
+}
+#fleet button:is(:hover, .active),
+#list button:is(:hover, .active) {
+  background: #1769ae;
+}
+summary {
+  color: #83e8ff;
+  cursor: pointer;
+}
+em {
+  font-style: normal;
+}
+#detail {
+  line-height: 1.55;
+}
+#detail p {
+  overflow-wrap: anywhere;
+}
+#report {
+  line-height: 1.8;
+  color: #7af5cf;
+}
+#list {
+  flex: 1;
+}
+#list,
+#fleet,
+aside {
+  scrollbar-width: thin;
+  scrollbar-color: #517798 transparent;
+}
+#detail select option {
+  background: #0d253e;
+}
+#manual {
+  padding: 24px;
+  width: min(480px, 90vw);
+  color: white;
+  line-height: 1.65;
+  border-radius: 18px;
+}
+#manual::backdrop {
+  background: #081d3566;
+  backdrop-filter: blur(5px);
+}
+#manual button {
+  width: 100%;
+  margin-top: 16px;
+}
+#manual h3 {
+  font-size: 20px;
+  color: #83e8ff;
+}
+@media (max-height: 700px), (max-width: 1100px) {
+  body {
+    grid-template-rows: 48px minmax(0, 1fr) 50px;
+    font-size: 13px;
+  }
+  aside {
+    padding: 9px;
+  }
+  header,
+  footer {
+    padding: 0 12px;
+  }
+  h3 {
+    margin: 2px 0 6px;
+  }
+  hr {
+    margin: 9px 0;
+  }
+  #detail label,
+  #detail button,
+  p {
+    margin: 5px 0;
+  }
+  #fleet button,
+  #list button,
+  button,
+  input,
+  select,
+  #centerLink {
+    padding: 5px 6px;
+  }
+  #detail {
+    line-height: 1.32;
+  }
+  #assignmentHint {
+    display: none;
+  }
+  #fleet {
+    grid-template-columns: repeat(2, 1fr);
+    column-gap: 4px;
+  }
+  #fleet button {
+    font-size: 0;
+  }
+  #fleet button::before {
+    content: attr(data-id);
+    font-size: 13px;
+  }
+  #fleet span {
+    font-size: 12px;
+  }
+}

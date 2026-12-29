@@ -687,12 +687,6 @@ table {
   }
 }
 
-#exercises {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 0.52rem;
-  margin-top: 0.82rem;
-}
 #exercises button[aria-pressed="true"] {
   background: linear-gradient(145deg, #168ff4, #0966d9);
   border-color: #7ad9ff;
@@ -840,9 +834,6 @@ body.dual .singleOnly {
 .dual #impact {
   margin: 0 0 0.7rem;
 }
-#decisionLog h3 {
-  margin: 0.75rem 0 0.5rem;
-}
 #decisions li {
   display: grid;
   grid-template-columns: 3.8rem 1fr 9rem 7rem;
@@ -852,28 +843,6 @@ body.dual .singleOnly {
 }
 #decisions span:last-child {
   text-align: right;
-}
-#levels {
-  display: flex;
-  margin-top: 0.68rem;
-  border-bottom: 1px solid var(--line);
-  gap: 1.2rem;
-}
-#levels button {
-  border: 0;
-  border-radius: 0;
-  border-bottom: 0.18rem solid transparent;
-  background: transparent;
-  color: var(--text);
-  padding: 0.45rem 0.35rem;
-}
-#levels button:hover,
-#levels button[aria-pressed="true"] {
-  color: var(--cyan);
-  border-color: var(--cyan);
-}
-#levels #briefVariant {
-  margin-left: auto;
 }
 .dual #number {
   font-size: 0.94rem;
@@ -889,7 +858,7 @@ body.dual .singleOnly {
   margin-left: 0.65rem;
 }
 @media (max-height: 600px) {
-  .dual #review :is(h1, #impact, #fuel, #events, #decisionLog h3) {
+  .dual #review :is(h1, #impact, #fuel, #events) {
     margin-block: 0.32rem;
   }
   .dual #review li {
@@ -901,7 +870,7 @@ body.dual .singleOnly {
     margin: 0.65rem 0 0.8rem;
     padding: 0.6rem 1rem;
   }
-  .dual #brief :is(dd, li) {
+  .dual #rules :is(dd, li) {
     margin-bottom: 0.35rem;
   }
   .dual .bottom {
@@ -911,9 +880,6 @@ body.dual .singleOnly {
 @media (max-height: 665px) {
   .dual dialog.pane {
     padding: 0.85rem 1.3rem;
-  }
-  .dual #brief :is(#exercises, #levels) {
-    margin-top: 0.42rem;
   }
   .dual .guide h2 {
     margin-bottom: 0.4rem;
@@ -928,9 +894,6 @@ body.dual .singleOnly {
   }
 }
 @media (max-width: 700px) {
-  #exercises {
-    grid-template-columns: 1fr;
-  }
   .water span {
     bottom: -2rem;
     right: auto;
@@ -952,20 +915,20 @@ body.dual .singleOnly {
   text-align: right;
 }
 @media (min-width: 860px) and (max-width: 970px) {
-  .dual .identity,
-  .dual #phase {
+  .identity,
+  #phase {
     display: flex;
   }
-  .dual #desk {
+  body:not(.tracking) #desk {
     grid-template-columns: 1.9fr 1fr;
     max-height: none;
     overflow: visible;
   }
-  .dual #coach [role="status"] {
+  body:not(.tracking) #coach [role="status"] {
     display: grid;
     gap: 0.22rem;
   }
-  .dual :is(#pairs, #coach) {
+  body:not(.tracking) :is(#pairs, #coach, #comparison) {
     padding: 0.62rem 0.7rem;
   }
   .dual .pairRow .jobTitle {

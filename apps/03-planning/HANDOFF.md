@@ -99,6 +99,12 @@
 - 双击启动规划.cmd 或启动应急.cmd，选择 03 多任务调度。仓库根目录运行 npm.cmd install --prefix apps/01-scene --no-save --no-package-lock playwright-core@1.56.1、node apps/03-planning/emergency/test-dual.cjs、node apps/03-planning/emergency/test.cjs，在 apps/01-scene/node_modules 运行 node ../../03-planning/test.cjs。三个测试均退出 0，覆盖双事件、应急两练习、离线入口及原巡检。系统默认浏览器关联待接手设备验证。
 - 仿真限制同 V0.3。界面整改和新增样关待接手方实现，教学参数及评审反馈待收集。
 
+### 2026-12-29 · 跨设备分支已合并，V0.3 待评审
+
+- 按用户要求从 HTTPS 远端拉取并合并 `work/03-planning`（`dcb4013`）到本机主分支。合并前逐文件比较，03 可运行代码与本机 V0.3 一致，本次带入跨设备交接和验收说明。
+- 双击「启动规划.cmd」或「启动应急.cmd」，选择「03 多任务调度」，接受任务后给火情派 B、给积水派 A，确认分配并查看两项回传及复盘。
+- 从仓库根目录运行 `node apps/03-planning/emergency/test-dual.cjs` 和 `node apps/03-planning/emergency/test.cjs`，在 `apps/01-scene/node_modules` 运行 `node ../../03-planning/test.cjs`，均退出 0。双任务测试确认离线 Edge、分配冲突、执行、复盘、重试和旧关入口通过。未验证 Windows 默认浏览器关联。
+- 当前等待用户检验。模拟限制同 V0.3，远端最新提交中的界面整改与进阶、考核样关仍为待实现事项。
 ### 2026-12-27 · V0.3 调度界面整改，待评审
 
 - 从 `work/03-planning` 的 `dcb4013` 干净检出开始。按反馈简化顶栏为「时间」「任务分配」，保留分配和首项回传停表。任务列左对齐，用底色区分当前行，去掉两条彩边，载荷与截止时间放在第二行。未改仿真模型。
@@ -238,3 +244,38 @@ try { node $entry } finally { Pop-Location }
 
 - 已读取两个启动脚本，在离线 Edge 中分别打开其指向的 `emergency/index.html`，均加载成功。起降十种顺序、两轮未选拦截、锁定与重排耗电、同刻释放、续航不足终止、重试和切关通过。核对 960×540 至 1440×900 的起降界面，进阶 6 倍速走时与快进一致。旧单任务八种决策、多任务九种原方案及三种变式、恢复双考题和 12 倍速走时、三维巡检回归通过。
 - **遗留与发布**　起降时长和耗电仍为教学假设，未模拟滑行、备降、尾流间隔和真实安全储备。成绩不跨会话保存。V0.5 待本人评审，收到反馈后再安排下一步。此前“只读”仅描述当时的连接状态。本窗口未推送，由评审窗口统一发布，实际远端交付提交号以发布后核验回执为准。
+
+### 2026-12-29 · V0.5 合入本机 main，待评审
+
+- 按用户要求合并远端 `work/03-planning` 的 `5ad9bff`。交接文档冲突保留双方记录，运行文件与远端版本一致。
+- 双击「启动规划.cmd」或「启动应急.cmd」，选择「05 集中起降排序」，再选基础、进阶或考核并接受任务。按 [V0.5 演示](docs/V0.5.md)可在进阶选 A、B，快进至 00:20，再把 C 提到 B 前面。确认并快进后，01:40 完成。
+- 从根目录运行上一节列出的九条回归脚本，均退出 0。V0.5 的十种排序、进阶重排、安全终止、两轮主动选择和 6 倍速走时通过，V0.4 的两道考核和 12 倍速走时通过。基础派遣、续航、多任务三个层级、两个入口目标、旧巡检均通过。未验证 Windows 默认浏览器关联。
+- 本轮仅合并到本机，等待用户检验。模拟限制同 V0.5，未收到合并后评审反馈。
+
+### 2026-12-29 · V0.5 训练中心与实操界面评审修改，待评审
+
+- **用户反馈**　参照 01，用主窗口选模块、子窗口选关卡或层级。精简六类训练的操作和复盘，保留影响判断的截止、续航、占用、直达、换题和重试。
+- **本轮改动**　[训练中心](docs/center.jpg)左侧五个模块，右侧显示深圳湾预览、关卡与三项目标。默认选应急派遣，基础派遣和续航约束为两关。其余三个调度模块保留基础、进阶、考核。× 收起子窗口，「返回选关」结束本局并保留当前关卡。执行中打开规则会停表，模拟参数按需查看。原有四个调度模型和计分未改。多任务截止集中到顶栏，接替机保留可用、接入、巡完与返航余量。起降队列显示已等、占用、最晚进入和剩余续航，原始申请时刻在模拟参数中。单任务复盘按同一时刻合并记录，多任务、任务恢复与集中起降的决定过程可展开查看。
+- **巡检**　[三维巡检](index.html)仍直接进入五机预设，新设 [十机开局](index.html?fleet=10)，均为 15 个预设航点，沿用 5～10 架增减、编辑和自动分配。位置详情按需展开，结果在右侧。重置保留规划，恢复预设还原所选机队。截图见[巡检](docs/patrol.jpg)、[起降](docs/queue.jpg)、[恢复复盘](docs/review.jpg)。选关配图来自本项目三维场景。
+- **运行与演示**　保留相邻 01-scene 目录。双击 [启动规划.cmd](启动规划.cmd) 或 [启动应急.cmd](启动应急.cmd)，均进入 [训练中心](emergency/index.html)。选择「02 应急派遣 → 续航约束 → 接受任务」。尝试 A，返航缺 30 秒。改选 C 确认并快进，01:00 把任务改派给 B，快进至 03:30，提前 30 秒。可回到 01:00 重试。点「返回选关」试 [05 集中起降进阶](emergency/index.html?exercise=slots&level=advanced)，按 [V0.5 演示](docs/V0.5.md)复核新请求。
+- **回归命令**　根目录 PowerShell，使用已有 01-scene 的 playwright-core 和本机 Edge。巡检截图写入临时目录。test-center.cjs 可选设置 PLAN03_SHOTS 指向截图目录，PLAN03_APP 指向另一工作树的 emergency 目录。
+
+```powershell
+$dir = 'apps/03-planning/emergency'
+node "$dir/test.cjs"
+node "$dir/test-dispatch.cjs"
+node "$dir/test-dual.cjs"
+node "$dir/test-levels.cjs"
+node "$dir/test-recovery.cjs"
+node "$dir/test-recovery-ui.cjs" --realtime
+node "$dir/test-slots.cjs"
+node "$dir/test-slots-ui.cjs" --realtime
+node "$dir/test-center.cjs"
+$entry = (Resolve-Path -LiteralPath 'apps/03-planning/test.cjs').Path
+$temporary = [System.IO.Directory]::CreateTempSubdirectory('planning03-check-')
+Push-Location -LiteralPath $temporary.FullName
+try { node $entry } finally { Pop-Location }
+```
+
+- **实际结果**　上述 10 份脚本均退出 0。离线 Edge 验证两个启动脚本的目标。960×540 和 1366×768 逐关检查选关、规则、操作、复盘和返回，修正小窗派遣按钮裁切、起降列错位及十机图标遮挡。旧脚本覆盖 1280×720 至 2457×1378 的单任务界面、各层级直达与重试、续航拒派、多任务时限和占用、恢复双题、起降十种顺序及终止。恢复 12 倍速、起降 6 倍速与快进一致。五机编辑、十机执行和复位均通过。
+- **发布与限制**　本机 main 单独提交，基于 https-origin/work/03-planning 的 5ad9bff 在独立工作树移植本轮修改，保留双方交接。远端哈希以推送核验回执为准。未改公共资源。未验证系统默认浏览器关联及移动端。所有时限、能耗、占用均为教学模拟，成绩和巡检编辑不跨页面保存。等待本轮反馈，未进入 V0.6。

@@ -77,7 +77,7 @@ body:not(.slots) .slotRules,
 }
 #slotDesk {
   --moves: 6.3rem;
-  --cols: 1.38fr 0.85fr 0.81fr 0.78fr 1.03fr 1fr;
+  --cols: 1.3fr 0.86fr 0.86fr 1fr 1fr;
 }
 .slotEntry {
   grid-template-columns: minmax(0, 1fr) var(--moves);
@@ -142,7 +142,7 @@ body:not(.slots) .slotRules,
 }
 .slots #events li {
   display: grid;
-  grid-template-columns: 1.05fr 0.96fr 1.5fr 0.85fr 1.92fr 0.5fr;
+  grid-template-columns: 1fr 1.6fr 0.85fr 1.92fr 0.5fr;
   gap: 0.45rem;
   font-variant-numeric: tabular-nums;
   padding: 0.35rem 0.2rem;
@@ -195,7 +195,7 @@ body:not(.slots) .slotRules,
   }
   .slots
     #review
-    :is(#result, #impact, #events, #decisionLog h3, #fuel, .bottom) {
+    :is(#result, #impact, #events, #fuel, .bottom) {
     margin: 0.32rem 0 0;
   }
   .slots #review :is(#events li, #decisions li) {

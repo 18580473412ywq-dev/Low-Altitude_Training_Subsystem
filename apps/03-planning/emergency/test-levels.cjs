@@ -76,6 +76,8 @@ const { chromium } = require("../../01-scene/node_modules/playwright-core");
       if (s.level === "exam") {
         assert.match(await read("result"), score === 2 ? /两项达标/ : /未达标/);
       }
+      assert.ok(await p.isHidden("#decisions"));
+      await click("#decisionLog summary");
       assert.match(await read("decisions"), /00:00/);
       assert.match(await read("impact"), /重叠|冲突|占用/);
       if (Object.values(s.plan).includes("B")) {
