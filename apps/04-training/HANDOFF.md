@@ -241,3 +241,11 @@ node test-lab.cjs 7 离线 Edge 1440×860 和 960×540 通过，三机各六项 
 924f6e3 只能读取末端摘要，截图中相同曲线难分辨，SVG 还继承了图标的粗描边。清除文字描边，增加鼠标、触摸及方向键共用的逐点光标和同一时刻差值。node test-lab.cjs 7 通过，键盘 30 → 29，鼠标落到第 28 个间隔即 7 s，原厂 105.30、改装 122.64 m，按未舍入值计算差 +17.35 m。原厂重合差为零，两尺寸测试未见页面或面板溢出。
 
 图证　[v07-cursor](review/v07/v07-cursor.png) · [v07-cursor-small](review/v07/v07-cursor-small.png)
+
+## 2026-12-29 · V0.8 离线跨系统接入
+
+45aec86 → 04 接入页。双击启动，选机 → 性能验证 → 运行六项 → 系统接入 → 导出 → 在接收页读文件。[操作与版本](README.md) 记录三种入口及共享 JSON 的局部扩展。沿用 01（0ad4e42）、02（c054d34）、03（plan.js 34a5e81）和原有资源，无新下载，不修改原系统。与独立 03 分支 8b1cf9b 的新版巡检未联调。
+
+node test-lab.cjs 8 通过，离线 Edge 从下载文件实际重装并复算。1440×860 和 960×540。自由飞行拒绝 UAV 和篡改动力。110% 动力、10 m/s 正侧风，EVT-01/02 手动水平速度 29.212/40.436 m/s，爬升 7.791/7.846 m/s，初加速 10.501/9.465 m/s²。正式模式恢复标准 Eve，速度姿态清零，拒绝 O 和拖入，接入前后 H01 至 H02 顺序评分均 0→30→70→100，最终海拔 2.39 m、速度与转速零。规则由 04 添加。02 三机相机前偏 0.018/2.15/3.25 m，视场 84/68/74°，清除效果后两侧红通道平均差 0，亮度 55% 时差 46.66/43.81/41.63。03 预设路线首秒 F02–04 位移 5.477/29.212/40.436 m，手工保留 P2 后分配 4/1/2/3/5，暂停、继续、15 点完成与复位通过。无页面错误或外网请求。以上均为离线仿真，未做真实飞行或仪器标定。
+
+图证　[v08](review/v08/v08.png) · [v08-flight](review/v08/v08-flight.png) · [v08-flight-small](review/v08/v08-flight-small.png) · [v08-formal](review/v08/v08-formal.png) · [v08-sensor](review/v08/v08-sensor.png) · [v08-sensor-small](review/v08/v08-sensor-small.png) · [v08-planning](review/v08/v08-planning.png) · [v08-planning-small](review/v08/v08-planning-small.png)

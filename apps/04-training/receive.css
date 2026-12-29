@@ -1,0 +1,65 @@
+#transfer {
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 6px 1.5vw;
+  flex-wrap: nowrap;
+  font: 14px "Microsoft YaHei";
+  background: #0d263b;
+  color: #dceefe;
+  border-bottom: 1px solid #28516a;
+  grid-column: 1/-1;
+}
+#transfer button,
+#transfer label,
+#transfer select {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  white-space: nowrap;
+  font: inherit;
+  padding: 6px 10px;
+  width: auto;
+  margin: 0;
+  border: 1px solid #3e6481;
+  border-radius: 5px;
+  color: #e1f6ff;
+  background: #153954;
+  cursor: pointer;
+}
+#transfer label:has(:disabled) {
+  opacity: 0.5;
+  cursor: default;
+}
+#receipt {
+  color: #75eaff;
+  font: inherit;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+#transfer button[aria-pressed="true"] {
+  background: #51d7fa;
+  color: #081a28;
+}
+@media (max-width: 1150px), (max-height: 650px) {
+  #transfer {
+    font-size: 12px;
+    gap: 8px;
+    padding: 4px 9px;
+  }
+  #transfer label,
+  #transfer button,
+  #transfer select {
+    padding: 4px 7px;
+  }
+}
+#transfer b {
+  background: none;
+  position: static;
+  padding: 0;
+}
+#transfer [hidden] {
+  display: none;
+}

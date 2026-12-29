@@ -1,0 +1,140 @@
+<!doctype html>
+<html lang="zh-CN">
+  <meta charset="utf-8" /><title>01 飞行 · 04 接入</title>
+  <style>
+    body {
+      background: #0b1927;
+      color: #eff8ff;
+      margin: 0;
+      font: 14px "Microsoft YaHei";
+      overflow: hidden;
+    }
+    body > canvas {
+      position: absolute;
+      inset: 0;
+      z-index: -1;
+    }
+    #hud,
+    #bar,
+    #notice {
+      background: #09182eea;
+      border: 1px solid #285070;
+      border-radius: 8px;
+      line-height: 1.9;
+      padding: 12px 16px;
+      position: absolute;
+    }
+    #hud {
+      left: 1.6vw;
+      top: 11%;
+      width: 235px;
+    }
+    #hud b,
+    #guide {
+      color: #71e7ff;
+    }
+    #bar {
+      left: 50%;
+      bottom: 5%;
+      transform: translateX(-50%);
+      text-align: center;
+      white-space: nowrap;
+    }
+    #bar button {
+      background: #142b45;
+      color: white;
+      border: 1px solid #3d5d7a;
+      margin: 4px;
+      padding: 6px;
+      font: inherit;
+      cursor: pointer;
+      border-radius: 5px;
+    }
+    #bar .active {
+      background: #1675ad;
+    }
+    #notice {
+      right: 2vw;
+      top: 12%;
+      color: #ffc581;
+    }
+    a {
+      color: white;
+      background: #0b172bea;
+      position: absolute;
+      right: 0;
+      bottom: 0;
+      font-size: 12px;
+      padding: 2px 6px;
+    }
+    @media (max-width: 1100px), (max-height: 660px) {
+      body {
+        font-size: 12px;
+      }
+      #hud,
+      #bar {
+        padding: 6px 10px;
+      }
+      #hud {
+        width: 191px;
+      }
+      #bar button {
+        margin: 2px;
+      }
+    }
+  </style>
+  <body>
+    <link rel="stylesheet" href="receive.css" />
+    <div id="transfer">
+      <b>01 · 深圳</b><button id="free">自由飞行</button><button id="formal">正式训练</button
+      ><button id="restart">重新开始</button
+      ><label>接收 JSON · O<input id="receive" type="file" accept=".json" hidden disabled /></label
+      ><output id="receipt" role="status">加载本地场景…</output>
+    </div>
+    <div id="hud">
+      <b id="craft"></b>
+      <div id="profile"></div>
+      <div id="telemetry"></div>
+      <div id="mark"></div>
+    </div>
+    <section id="bar">
+      <div><b id="phase"></b>　<span id="guide"></span></div>
+      <div id="controls"></div>
+      W / S 前后　A / D 偏航　Z / X 横移　E / Q 升降　·　拖动环视
+    </section>
+    <span id="notice" hidden></span><input id="start" type="hidden" value="ground" />
+    <a href="../01-scene/ASSETS.md" target="_blank"
+      >© OpenStreetMap contributors · ODbL / Mapzen / EveAir · CC BY 4.0（旋翼拆分）</a
+    >
+    <script src="../01-scene/vendor/three.min.js"></script>
+    <script src="../01-scene/vendor/GLTFLoader.js"></script>
+    <script src="../01-scene/assets/eve.js"></script>
+    <script src="../01-scene/lighting.js"></script>
+    <script src="../01-scene/world.js"></script>
+    <script src="../01-scene/city.js"></script>
+    <script src="../01-scene/model.js"></script>
+    <script src="../01-scene/aircraft.js"></script>
+    <div hidden>
+      <canvas id="displays" width="1440" height="415"></canvas><span id="bearing"></span
+      ><span id="conditions"></span>
+    </div>
+    <script src="../01-scene/controls.js"></script>
+    <script>
+      window.airframes = {};
+    </script>
+    <script src="models/UAV-01.js"></script>
+    <script src="models/EVT-01.js"></script>
+    <script src="models/EVT-02.js"></script>
+    <script src="micro.js"></script>
+    <script src="details.js"></script>
+    <script src="source-blade.js"></script>
+    <script src="blades.js"></script>
+    <script src="fittings.js"></script>
+    <script src="structure.js"></script>
+    <script src="airframe.js"></script>
+    <script src="engine.js"></script>
+    <script src="exchange.js"></script>
+    <script src="receiver.js"></script>
+    <script src="fly.js"></script>
+  </body>
+</html>

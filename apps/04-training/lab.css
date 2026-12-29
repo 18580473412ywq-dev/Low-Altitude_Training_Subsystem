@@ -386,3 +386,13 @@ nav a {
 #readout:empty {
   display: none;
 }
+#lab #receivers .checkStrip {
+  margin-top: 10px;
+}
+#lab #receivers p {
+  margin: 4px 0 0;
+}
+#receivers a {
+  color: #75eaff;
+  text-decoration: none;
+}

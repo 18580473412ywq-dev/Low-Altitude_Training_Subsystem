@@ -88,77 +88,7 @@ const Lab = (() => {
       parameters: copy(params()),
     };
   }
-  function check(d) {
-    const fail = () => {
-      throw Error("设计文件的机型、字段或范围不符合约定");
-    };
-    if (!d || !fleet.some((x) => x.id === d.id)) fail();
-    const id = d.id,
-      wing = id === "EVT-02",
-      micro = id === "UAV-01";
-    const exact = (o, keys) => {
-      if (
-        !o ||
-        typeof o !== "object" ||
-        Array.isArray(o) ||
-        Object.keys(o).sort().join(",") !== keys.sort().join(",")
-      )
-        fail();
-    };
-    const range = (v, min, max, step = 1) => {
-      if (
-        !Number.isFinite(v) ||
-        v < min ||
-        v > max ||
-        Math.abs(v / step - Math.round(v / step)) > 1e-6
-      )
-        fail();
-    };
-    if (!Object.hasOwn(d, "requested"))
-      d.requested = { length: d.frame?.length, span: d.frame?.span };
-    exact(d, ["id", "frame", "requested", "rotors", "inputs"]);
-    exact(d.requested, ["length", "span"]);
-    range(d.requested.length, micro ? 92 : wing ? 90 : 88, micro ? 130 : 125);
-    range(d.requested.span, wing ? 95 : 100, wing ? 125 : 100);
-    const f = d.frame;
-    const choices = {
-      battery: ["none", "standard", "large"],
-      payload: ["none", "camera", "cargo"],
-      shield: ["none", "guard", "duct"],
-      support: ["stock", "brace"],
-      tip: wing ? ["stock", "swept", "raised"] : ["stock"],
-      foil: wing ? ["stock", "camber", "thin"] : ["stock"],
-    };
-    exact(f, [...Object.keys(choices), "length", "thickness", "span", "chord", "extension"]);
-    for (const [k, list] of Object.entries(choices)) if (!list.includes(f[k])) fail();
-    range(f.length, micro ? 92 : wing ? 90 : 88, micro ? 130 : 125);
-    range(f.thickness, 75, wing ? 110 : 135);
-    range(f.span, wing ? 95 : 100, wing ? 125 : 100);
-    range(f.chord, wing ? 80 : 100, wing ? 125 : 100);
-    range(f.extension, 0, wing ? 480 : 0, 10);
-    if (!Array.isArray(d.rotors) || d.rotors.length !== (wing ? 9 : 4)) fail();
-    const props = airframes[id].parts.filter((p) => p.rotor);
-    d.rotors.forEach((s, i) => {
-      const r = powerUnit(id, i + 1, {}, props[i].rotor);
-      sourceProfile(r);
-      exact(s, Object.keys(r.defaults));
-      if (s.style !== null && !Object.keys(bladeStyles).includes(s.style)) fail();
-      for (const [k, field] of Object.entries(fieldsFor(r, s.style)))
-        range(s[k], ...field.slice(2));
-    });
-    const x = d.inputs;
-    exact(x, Object.keys(aero.inputs(id)));
-    for (const [k, field] of Object.entries(aero.fields))
-      range(x[k], field[2], k === "load" && micro ? 0.1 : field[3], field[4]);
-    if (
-      !["estimate", "manual", "solver"].includes(x.source) ||
-      (x.source === "estimate" && x.cd !== aero.presets[id].cd) ||
-      typeof x.reference !== "string" ||
-      x.reference.length > 80
-    )
-      fail();
-    return d;
-  }
+  const check = checkDesign;
   function apply(raw) {
     const d = check(copy(raw));
     ui.busy = true;
