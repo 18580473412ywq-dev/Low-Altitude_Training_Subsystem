@@ -86,7 +86,11 @@ Lab.add("tests", (root) => {
   }
   Lab.controls($("testEnv"), ["wind", "direction", "alpha"], refresh);
   function compute() {
-    return { ...Lab.packet("04-trials"), validation: runTrials(aero, Lab.base, Lab.design) };
+    return {
+      ...Lab.packet("04-trials"),
+      model_version: modelVersion,
+      validation: runTrials(aero, Lab.base, Lab.design),
+    };
   }
   $("startTrials").onclick = () => {
     Lab.proof = compute();
@@ -99,6 +103,7 @@ Lab.add("tests", (root) => {
     $("importRun"),
     (record) => {
       const p = compute();
+      if (!Object.hasOwn(record, "model_version")) record.model_version = modelVersion;
       verifyRun(record, p);
       Lab.proof = p;
       refresh();

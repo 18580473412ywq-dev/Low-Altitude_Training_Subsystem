@@ -30,9 +30,51 @@ module.exports = async ({
   }
   await click("nav-handoff");
   await shot("v08");
+  await click("return3d");
+  await model("EVT-01");
+  await get(() => {
+    viewer.model.structure.apply({ length: 115, thickness: 110 });
+    Lab.sync();
+  });
+  await click("nav-tests");
+  await click("startTrials");
+  const extended = await download("saveRun");
   const open = async (name) => {
-    await page.goto(file(name + ".html"));
+    if (name === "planning" && process.env.PATROL_8B) {
+      const fs = require("node:fs"),
+        path = require("node:path");
+      const html = fs
+        .readFileSync(path.join(__dirname, "planning.html"), "utf8")
+        .replace('<meta charset="utf-8" />', '<meta charset="utf-8" /><base href="../">')
+        .replace("../03-planning/plan.js", "outputs/plan-8b.js");
+      fs.writeFileSync(path.join(__dirname, "outputs", "v8plan.html"), html);
+      await page.goto(file("outputs/v8plan.html"));
+    } else await page.goto(file(name + ".html"));
     await page.waitForSelector("#receive:enabled", { state: "attached" });
+    for (const [width, height] of [
+      [1440, 860],
+      [1366, 768],
+      [960, 540],
+    ]) {
+      await page.setViewportSize({ width, height });
+      const target = { flight: "restart", planning: "unload", sensor: "eveBack" }[name];
+      await click(target);
+      const [chooser] = await Promise.all([
+        page.waitForEvent("filechooser"),
+        page.click("#transfer label"),
+      ]);
+      await chooser.setFiles([]);
+      assert(
+        await get(() =>
+          [...document.querySelectorAll("#transfer button,#transfer label,#transfer select")].every(
+            (b) => {
+              const r = b.getBoundingClientRect();
+              return b.contains(document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2));
+            },
+          ),
+        ),
+      );
+    }
   };
   const send = async (n, match = packets[n].scenario_id) => {
     await load("receive", packets[n]);
@@ -77,8 +119,25 @@ module.exports = async ({
     console.log("standard", baseline);
     assert.deepEqual(baseline.scores, [0, 30, 70, 100]);
     await click("free");
+    await load("receive", { ...packets[1], model_version: "wrong" });
+    await page.waitForFunction(() => $("receipt").textContent.includes("未接入"));
     await send(0, "仅接收");
-    assert.equal(await get(() => flight04.plane), null);
+    assert(await get(() => flight04.plane === null));
+    await load("receive", extended);
+    await page.waitForFunction(() => flight04.plane?.response.inertia > 1);
+    const rigid = await get(() => {
+      const { response, m } = flight04.plane;
+      grounded = false;
+      motors = true;
+      pos.y = 20;
+      keys.add("KeyW");
+      mode = "manual";
+      for (let i = 0; i < 30; i++) flight04.step(1 / 60);
+      return [response.inertia, m.structure.state.length, response.accel, -velocity.z * 2];
+    });
+    console.log("inertia", rigid);
+    assert(rigid[0] > 1.32 && rigid[1] === 115 && Math.abs(rigid[2] / rigid[0] - rigid[3]) < 0.001);
+    await click("free");
     await load("receive", tampered);
     await page.waitForFunction(() => $("receipt").textContent.includes("重算"));
     for (const n of [1, 2]) {
@@ -90,7 +149,23 @@ module.exports = async ({
             aircraft.group.children.includes(flight04.plane.m.root),
         ),
       );
-      if (n === 1) await shot("v08-flight-small");
+      if (n === 1) {
+        await shot("v08-flight-small");
+        const drift = await get(() =>
+          [30, 60, 120].map((hz) => {
+            $("restart").click();
+            grounded = false;
+            motors = true;
+            pos.y = 13;
+            const x = pos.x;
+            for (let i = 0; i < 10 * hz; i++) flight04.step(1 / hz);
+            return pos.x - x;
+          }),
+        );
+        console.log("10s drift", drift);
+        assert(drift[0] > 2 && Math.max(...drift) - Math.min(...drift) < 1e-7);
+        await click("restart");
+      }
       const data = await get(() => {
         const ticks = (n) => {
           while (n--) flight04.step(1 / 60);
@@ -132,12 +207,14 @@ module.exports = async ({
     await page.evaluate((p) => {
       const f = new File([JSON.stringify(p)], "delayed.json");
       const text = f.text.bind(f);
-      f.text = () => new Promise((resolve) => (window.finish = () => resolve(text())));
+      File.prototype.text = () => new Promise((resolve) => (window.finish = () => resolve(text())));
       const dt = new DataTransfer();
       dt.items.add(f);
-      window.dispatchEvent(new DragEvent("drop", { dataTransfer: dt, bubbles: true }));
+      document.dispatchEvent(new DragEvent("drop", { dataTransfer: dt, bubbles: true }));
+      delete File.prototype.text;
       document.getElementById("formal").click();
-      window.finish?.();
+      if (!window.finish) throw Error("延迟读取未触发");
+      window.finish();
     }, packets[1]);
     await page.keyboard.press("Shift+o");
     await page.keyboard.press("o");
@@ -219,12 +296,16 @@ module.exports = async ({
         await shot("v08-sensor");
       }
     }
+    await page.setViewportSize({ width: 1366, height: 768 });
     await click("eveBack");
+    await shot("v08-restore");
     assert(await get(() => !sense04.plane && aircraft.exterior.eve.visible));
   }
   if (process.env.PORT === "planning" || !process.env.PORT) {
     await small();
     await open("planning");
+    await click("tips");
+    await page.click("#manual button");
     for (const i of [0, 1, 2]) {
       await page.selectOption("#slot", "F0" + (i + 2));
       await send(i);
@@ -265,8 +346,22 @@ module.exports = async ({
         return !running && done() === 15;
       }),
     );
+    if (process.env.PATROL_8B) {
+      assert.match(await page.innerText("#report"), /全部航点已完成/);
+      await shot("v08-8b");
+    }
     await click("reset");
     assert(await get(() => !locked && done() === 0 && elapsed === 0));
+    await get(() => {
+      points.forEach((p, i) => {
+        p.manual = true;
+        p.owner = units[1];
+        p.v.x = -5030 + (i % 2 ? 2000 : -2000);
+      });
+      draw();
+    });
+    assert(await page.isDisabled("#start"));
+    assert.match(await page.innerText("#state"), /续航不足/);
   }
   page.setDefaultTimeout(12000);
 };

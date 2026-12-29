@@ -12,7 +12,8 @@ function centerView() {
 const flight04 = (() => {
   const standard = gears.map((g) => ({ ...g })),
     wind = new T.Vector3();
-  let plane = null,
+  let gust = 0,
+    plane = null,
     formal = false,
     score = 0,
     ready = false,
@@ -34,6 +35,7 @@ const flight04 = (() => {
     plane = next;
     standard.forEach((g, i) => Object.assign(gears[i], g));
     wind.setScalar(0);
+    gust = 0;
     if (plane) {
       const { response: r, m, design: d } = plane;
       aircraft.exterior.eve.visible = false;
@@ -65,10 +67,15 @@ const flight04 = (() => {
   }
   function step(dt) {
     move(dt);
-    if (plane && !grounded && !["T", "L"].includes(mode)) {
-      velocity.addScaledVector(wind, dt);
+    // Original horizontal control damps velocity to zero every hover step.
+    // Integrate a separate first-order wind response exactly over dt.
+    if (plane && !grounded && ["H", "manual"].includes(mode)) {
+      const tau = 2,
+        increment = (tau - gust) * -Math.expm1(-dt / tau);
+      pos.addScaledVector(wind, tau * (dt - increment));
+      gust += increment;
       city.constrain(pos, velocity);
-    }
+    } else gust = 0;
     if (!formal) return;
     if (score === 0 && !grounded && pos.y >= 11.95) score = 30;
     if (
@@ -83,11 +90,11 @@ const flight04 = (() => {
     if (score === 70 && grounded && nearest().index === 1 && !motors && rpm === 0) score = 100;
   }
   function hud() {
-    $("notice").hidden = performance.now() >= messageEnd;
+    $("notice").hidden = performance.now() >= messageEnd || score === 100;
     $("phase").textContent = phase();
     $("guide").textContent = guide();
     $("telemetry").textContent =
-      `高度 ${pos.y.toFixed(1)} m　速度 ${velocity.length().toFixed(1)} m/s`;
+      `高度 ${pos.y.toFixed(1)} m　地速 ${velocity.clone().addScaledVector(wind, gust).length().toFixed(1)} m/s`;
     $("mark").textContent = formal
       ? `${score} / 100　起飞 30 · 到 H02 40 · 落地停桨 30`
       : "教学响应 · 非实机数据";

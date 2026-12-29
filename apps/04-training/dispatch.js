@@ -1,4 +1,8 @@
 (() => {
+  ui("tips").onclick = () => ui("manual").showModal();
+  ui("manual").onclose = () => {
+    last = performance.now();
+  };
   const slot = ui("slot"),
     oldDraw = draw;
   const rx = receive04(
@@ -52,6 +56,7 @@
       (u.plane ? ` · 续航 ${r.minutes.toFixed(1)} min` : "")
     );
   }
+  let currentSlot, wasLocked;
   draw = function () {
     oldDraw();
     if (slot.length !== n - 1) {
@@ -64,6 +69,11 @@
       if (fleet().some((u) => u.id === current)) slot.value = current;
     }
     if (selected.id && selected !== units[0]) slot.value = selected.id;
+    if (slot.value !== currentSlot || locked !== wasLocked) {
+      currentSlot = slot.value;
+      wasLocked = locked;
+      rx.cancel();
+    }
     slot.disabled = ui("unload").disabled = locked;
     ui("receive").disabled = !ready || locked;
     fleet().forEach((u, i) => {
@@ -107,6 +117,7 @@
   };
   ui("auto").onclick = assign;
   advance = function (dt) {
+    if (ui("manual").open) return;
     elapsed += dt;
     for (const u of fleet()) {
       let remaining = dt;

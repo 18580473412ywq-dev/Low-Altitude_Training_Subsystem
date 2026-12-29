@@ -154,9 +154,28 @@ function runTrials(engine, stock, design) {
   );
   return { method: "04-lumped-1", datasets };
 }
+const modelVersion = "04-3f3912f";
 function verifyRun(record, expected) {
-  if (JSON.stringify(record) !== JSON.stringify(expected))
-    throw Error("记录缺失、过期或与重算不符");
+  // Allow property reordering and last-bit transcendental differences across CPUs.
+  function same(a, b) {
+    if (a === b) return true;
+    if (Number.isFinite(a) && Number.isFinite(b))
+      return Math.abs(a - b) <= 1e-11 * Math.max(1, Math.abs(b));
+    if (
+      !a ||
+      !b ||
+      typeof a !== "object" ||
+      typeof b !== "object" ||
+      Array.isArray(a) !== Array.isArray(b)
+    )
+      return false;
+    const keys = Object.keys(b);
+    return (
+      keys.length === Object.keys(a).length &&
+      keys.every((k) => Object.hasOwn(a, k) && same(a[k], b[k]))
+    );
+  }
+  if (!same(record, expected)) throw Error("记录缺失、过期或与重算不符");
 }
 
 function checkPacket(p) {
@@ -164,6 +183,7 @@ function checkPacket(p) {
     p?.schema_version !== "1.0" ||
     p.module !== "04-trials" ||
     p.seed !== 404 ||
+    (Object.hasOwn(p, "model_version") && p.model_version !== modelVersion) ||
     p.scenario_id !== p.parameters?.id
   )
     throw Error("请选择 04 性能验证文件");

@@ -249,3 +249,11 @@ node test-lab.cjs 7 离线 Edge 1440×860 和 960×540 通过，三机各六项 
 node test-lab.cjs 8 通过，离线 Edge 从下载文件实际重装并复算。1440×860 和 960×540。自由飞行拒绝 UAV 和篡改动力。110% 动力、10 m/s 正侧风，EVT-01/02 手动水平速度 29.212/40.436 m/s，爬升 7.791/7.846 m/s，初加速 10.501/9.465 m/s²。正式模式恢复标准 Eve，速度姿态清零，拒绝 O 和拖入，接入前后 H01 至 H02 顺序评分均 0→30→70→100，最终海拔 2.39 m、速度与转速零。规则由 04 添加。02 三机相机前偏 0.018/2.15/3.25 m，视场 84/68/74°，清除效果后两侧红通道平均差 0，亮度 55% 时差 46.66/43.81/41.63。03 预设路线首秒 F02–04 位移 5.477/29.212/40.436 m，手工保留 P2 后分配 4/1/2/3/5，暂停、继续、15 点完成与复位通过。无页面错误或外网请求。以上均为离线仿真，未做真实飞行或仪器标定。
 
 图证　[v08](review/v08/v08.png) · [v08-flight](review/v08/v08-flight.png) · [v08-flight-small](review/v08/v08-flight-small.png) · [v08-formal](review/v08/v08-formal.png) · [v08-sensor](review/v08/v08-sensor.png) · [v08-sensor-small](review/v08/v08-sensor-small.png) · [v08-planning](review/v08/v08-planning.png) · [v08-planning-small](review/v08/v08-planning-small.png)
+
+## 2026-12-29 · V0.8 优化与双版本巡检复核
+
+48af2a5 受原控制器每步消除悬停速度影响，非零风下悬停 10 s 仍零漂移。改为独立积分一阶响应，EVT-01 10 m/s 正侧风、30/60/120 Hz 步进均漂移 2.332402 m，差小于 1e-7 m。臂长 115%、厚度 110% 导入后惯量比 1.3821，7.603 / 1.3821 = 5.501 m/s²，实测吻合。另补机模版本与浮点末位容差、迟到文件读取、切换机位及超续航检查。
+
+按评审反馈，补 960×540、1366×768、1440×860 三接收页真实点击恢复和文件选择，02 的标签遮挡已排除。node test-lab.cjs 7 8 及分项复测通过。除当前 03 外，在 04 忽略目录用 git show origin/work/03-planning:apps/03-planning/plan.js 输出 outputs/plan-8b.js，核对 blob 13c49f56a980d2fd338daf9e1f29b5de5cf63e0f。PowerShell 设 PORT=planning、PATROL_8B=1 再运行 node test-lab.cjs 8，临时组合 8b1cf9b 巡检脚本，验证三机接收、手动归属、相同分配与位移、15/15 完成和复盘、超续航阻止启动。未合并或发布该副本，不含应急中心。
+
+图证　[v08-restore](review/v08/v08-restore.png) · [v08-8b](review/v08/v08-8b.png)

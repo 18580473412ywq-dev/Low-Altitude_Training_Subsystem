@@ -178,7 +178,16 @@
       margin-top: 15px;
       color: #ffaaaa;
     }
+    #manual {
+      background: #142940;
+      color: white;
+      border: 1px solid #397091;
+      border-radius: 10px;
+      line-height: 2;
+    }
     #fleet {
+      overflow: auto;
+      max-height: 49%;
       flex-shrink: 0;
     }
   </style>
@@ -227,8 +236,16 @@
     ><output id="receipt" role="status">加载本地场景…</output>
   </div>
   <header>
-    <b>◈　SZ / 03</b>　<strong>任务规划与协同控制</strong><small>V0.1</small><i></i>深圳湾　☀
-    晴　14:00　<b>● 离线模拟</b><button id="preset">恢复深圳湾预设</button>
+    <b>◈　SZ / 03</b>　<strong>任务规划与协同控制</strong><small>巡检</small><i></i>深圳湾　☀
+    晴　14:00　<b>● 离线模拟</b><button id="preset">恢复深圳湾预设</button
+    ><button id="tips">规则</button>
+    <dialog id="manual">
+      <form method="dialog">
+        接入验证机型后，指定须保留的手动航点，再自动分配。<br />超出预计续航的机位需先改派。重置保留已接入的机型。
+        <p><button>关闭</button></p>
+      </form>
+    </dialog>
+    <a hidden id="centerLink" href="index.html?from=patrol">04</a>
   </header>
   <aside>
     <h3>机队 <b id="count"></b></h3>
@@ -248,11 +265,12 @@
     <article>单击新增航点　·　拖动平移　·　滚轮缩放　|　© OpenStreetMap contributors</article>
   </main>
   <aside>
-    <h3>巡检进度 <span id="pct"></span></h3>
+    <h3><em id="progressName">巡检进度</em> <span id="pct"></span></h3>
     <progress id="bar" max="1"></progress>
     <p id="summary"></p>
+    <div id="report" hidden></div>
     <button id="auto" class="primary">自动分配任务</button>
-    <p>
+    <p id="assignmentHint">
       <small>保留手动归属，按预计完成时间和续航分配。重置后可编辑。</small>
     </p>
     <hr />
