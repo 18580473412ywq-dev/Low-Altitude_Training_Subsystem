@@ -128,10 +128,6 @@ function createViewer(canvas, axes) {
         color,
         specular: metal ? 0xa2afbe : 0x253247,
         shininess: metal ? 63 : 28,
-        // Keep the white arm trim stable where the two OBJ surfaces coincide.
-        polygonOffset: part.name === "cf2_6",
-        polygonOffsetFactor: -1,
-        polygonOffsetUnits: -1,
         side: T.DoubleSide,
       });
       if (!colors) paint(material, part, id === "EVT-01");
@@ -175,6 +171,7 @@ function createViewer(canvas, axes) {
     const size = box.getSize(new V());
     const span = Math.max(size.x, size.z);
     const model = { root, body, rotors, size, span };
+    if (colors) prepareMicro(model);
     model.links = addDetails(model);
     for (const r of rotors) {
       r.hub = body.children.find((n) => /hub/i.test(n.name) && n.name.includes(r.number));
@@ -564,7 +561,7 @@ function createViewer(canvas, axes) {
   function unitAt(e) {
     const hit = pick(e, [current.body, current.structure.kit]);
     if (!hit) return;
-    if (hit.object.name === "cf2_4" || hit.object.name === "示意板卡与电机环") {
+    if (hit.object.name === "cf2_4" || hit.object.name === "电机饰环") {
       const p = current.body.worldToLocal(hit.point);
       return current.rotors.find(
         ({ node }) => Math.hypot(node.position.x - p.x, node.position.y - p.y) < 0.0034,
@@ -591,8 +588,8 @@ function createViewer(canvas, axes) {
     yaw = (free[root.name][0] * Math.PI) / 180;
     const target = new V();
     if (root.name === "UAV-01") {
-      target.copy(body.localToWorld(new V(0, 0, 0.011 + body.getObjectByName("cf2_1").position.z)));
-      pitch = 0.91;
+      target.copy(body.localToWorld(new V(0, 0, 0.009 + body.getObjectByName("cf2_3").position.z)));
+      pitch = 1.1;
     } else if (root.name === "EVT-01") {
       rotors[1].node.getWorldPosition(target);
       pitch = -0.35;
@@ -601,7 +598,7 @@ function createViewer(canvas, axes) {
       yaw = 2.53;
       pitch = 0.25;
     }
-    focus(target, root.name === "EVT-01" ? 7 : 3.4);
+    focus(target, root.name === "EVT-01" ? 7 : root.name === "UAV-01" ? 3 : 3.4);
   };
   let drag;
   canvas.oncontextmenu = (e) => e.preventDefault();

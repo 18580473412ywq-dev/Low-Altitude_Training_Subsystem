@@ -14,7 +14,7 @@ const fleet = [
       ["机体高度", "31.02", "mm"],
     ],
     detail: "质量取自 XML，尺寸由可视网格测得。桨轴由电机外圆拟合。",
-    note: "Bitcraze Crazyflie 2 的简化模型，源于 whoenig 的 ROS 描述。保留可视网格及 XML 材质色，省略碰撞体。试转方向按对角同向演示。",
+    note: "Bitcraze Crazyflie 2 的简化模型，源于 whoenig 的 ROS 描述。保留原始网格基准，展示配色另作处理，省略碰撞体。机头沿 +X。01 至 04 对应 M4、M3、M2、M1。按俯视旋向，01、03 使用镜像校正的顺时针展示桨，02、04 使用逆时针源桨。",
     license:
       '© 2024 whoenig · <a href="models/Crazyflie-LICENSE.txt" target="_blank">MIT 许可全文</a>',
   },
@@ -76,7 +76,7 @@ byId("guide").onclick = () =>
 
 function selectModel(item) {
   byId("inspect").textContent =
-    "近看" + { "UAV-01": "电路板", "EVT-01": "前桨毂", "EVT-02": "尾推桨" }[item.id];
+    "近看" + { "UAV-01": "电池和主板", "EVT-01": "前桨毂", "EVT-02": "尾推桨" }[item.id];
   viewer.show(item.id);
   editor.reset();
   assembly.reset();
@@ -97,7 +97,9 @@ function selectModel(item) {
       item.detail,
       item.note,
       ...(item.license
-        ? ["板卡开窗内的小板、芯片、轴帽与电机装饰环为教学补绘，可关闭查看原模型。"]
+        ? [
+            "电池包覆、线束、臂根元件、电机饰环与轴帽为可关闭的补绘。白色机臂和桨叶做了展示修正，整机结构中的原厂叠加显示未经修正的源网格。",
+          ]
         : [
             "原工程部分部件之间有间隙。可关闭补绘的桨根连接杆和支撑轴以检查原网格。桨尖色带与机身涂装仅用于区分部件。",
           ]),

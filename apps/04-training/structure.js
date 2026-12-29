@@ -117,8 +117,12 @@ function createStructure(model) {
     for (const { node, geometry, xyz, center } of original) {
       if (links.includes(node)) continue;
       const g = new T.BufferGeometry();
-      g.setAttribute("position", new T.BufferAttribute(xyz, 3));
-      g.setIndex(geometry.index.clone());
+      g.setAttribute("position", new T.BufferAttribute(geometry.userData.source || xyz, 3));
+      g.setIndex(
+        geometry.userData.faces
+          ? new T.BufferAttribute(geometry.userData.faces, 1)
+          : geometry.index.clone(),
+      );
       const ghost = new T.Mesh(
         g,
         new T.MeshBasicMaterial({
@@ -198,7 +202,7 @@ function createStructure(model) {
       const i = centers.findIndex((c) => (c.x - center.x) * dx > 0 && (c.y - center.y) * dy > 0);
       if (i >= 0) p.add(shift(i + 1));
     }
-    if (part === "示意板卡与电机环" && far && state.exploded) p.z += 0.56 * 0.015;
+    if (part === "cf2_5" && p.z > 0.011 && state.exploded) p.z += 0.59 * 0.015;
     if (part === "cf2_6" && Math.abs(p.z + 0.001217) < 0.000001)
       p.z = 0.004223 - (0.00544 * state.thickness) / 100;
   }
@@ -344,10 +348,10 @@ function createStructure(model) {
         deform(item, wingEdit ? wingPoint : null);
         node.position.z += explode * 0.37;
       } else if (micro) {
-        if (/^cf2_[456]$/.test(name) || name === "示意板卡与电机环")
+        if (/^cf2_[456]$/.test(name) || name === "电机饰环" || name === "板卡与臂根")
           deform(item, armEdit || s.exploded ? (p) => microArm(p, name) : null);
-        if (name === "cf2_1" || name === "示意板卡与电机环") node.position.z += explode * 0.59;
-        if (name === "cf2_4") node.position.z += explode * 1.15;
+        if (name === "cf2_1" || name === "cf2_2") node.position.z += explode * 0.59;
+        if (name === "cf2_4" || name === "电机饰环") node.position.z += explode * 1.15;
         if (name === "cf2_6") node.position.z -= explode * 0.62;
       } else if (/^LandingGear|主起落架/.test(name)) node.position.z -= explode * 0.9;
       else if (/^Tail/.test(name)) node.position.x += explode * 0.7;

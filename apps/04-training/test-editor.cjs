@@ -349,7 +349,7 @@ module.exports = async function testEditor(page) {
   assert.equal(await page.evaluate(() => window.toDispose), 0);
   assert.equal(await page.getAttribute("#spin", "aria-pressed"), "false");
   assert.deepEqual(await page.evaluate(() => ({ ...viewer.renderer.info.memory })), {
-    geometries: 16,
+    geometries: 18,
     textures: 2,
   });
 };

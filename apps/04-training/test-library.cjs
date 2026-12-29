@@ -203,7 +203,7 @@ module.exports = async function library(page) {
     assert.equal(await page.getAttribute("#spin", "aria-pressed"), "false");
     assert.equal(base.parts, exp.parts);
     assert.equal(base.triangles, exp.triangles);
-    assert.equal(base.links, [5, 18, 12, 5][i]);
+    assert.equal(base.links, [7, 18, 12, 7][i]);
     assert.equal(base.memory.geometries, base.parts + base.links + 1);
     close(base.size, exp.size);
     assert(base.extent > 0.5 && base.extent < 0.89);
@@ -238,6 +238,12 @@ module.exports = async function library(page) {
         for (let k = 0; k < positions.count; k++) {
           p.fromBufferAttribute(positions, k);
           original.fromArray(raw, 3 * k).sub(node.position);
+          if (viewer.model.root.name === "UAV-01" && j % 2 === 0) {
+            const a = ([-36.70565, 0, -44.56027, 0][j] * Math.PI) / 90;
+            const { x, y } = original;
+            original.x = x * Math.cos(a) + y * Math.sin(a);
+            original.y = x * Math.sin(a) - y * Math.cos(a);
+          }
           shift = Math.max(shift, p.distanceTo(original));
           radius = Math.max(radius, p.cross(axis).length());
         }

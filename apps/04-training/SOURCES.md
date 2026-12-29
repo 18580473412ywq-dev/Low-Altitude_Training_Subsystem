@@ -14,7 +14,13 @@
 
 - 按 cf2.xml 中 visual 的顺序和材质读取 assets/cf2_0.obj 至 cf2_6.obj 的三角面、法线，保留七种 RGBA，RGB 以 sRGB 显示。省略 32 个碰撞体。按 ROS 机体系解释 X 向前、Y 向左、Z 向上，映射到 Three.js 的 (−Y, Z, −X)。视觉网格无附加旋转或偏移。根节点 z = 0.1 m 是初始世界高度，居中预览时消去。质量来自 inertial 的 0.027 kg。
 - cf2_0 依 XY 象限拆成四组，每组 792 面，检测无跨象限三角形。用 cf2_4 电机圆柱的去重 XY 顶点拟合中心，再用桨毂顶面外圈复核。最大偏差 0.00025 mm 以内。绕 +Z 转动，轴心高度取毂面 11.203 和 14.703 mm 的中点。四轴 XY 约为 (32.0171, 31.9540)、(−33.2985, 31.9540)、(−33.2986, −33.3619)、(32.0171, −33.3619) mm。对角轴距约 92.37 mm。扫掠直径由最远顶点到轴线距离的两倍求得。
-- 对照同提交的 [cf2.png](https://raw.githubusercontent.com/google-deepmind/mujoco_menagerie/0b8773ab17a2472e819ac366cd9f73d4df352435/bitcraze_crazyflie_2/cf2.png)，核对板卡、排针、黑白机架、四台电机及桨叶。XML 用整机合力和力矩驱动，未单独指定四桨转向，网页按对角同向演示。
+- 对照同提交的 [cf2.png](https://raw.githubusercontent.com/google-deepmind/mujoco_menagerie/0b8773ab17a2472e819ac366cd9f73d4df352435/bitcraze_crazyflie_2/cf2.png)，核对板卡、排针、黑白机架、四台电机及桨叶。XML 用整机合力和力矩驱动，未单独指定四桨转向，网页的展示修正见下。
+
+### UAV-01 展示修正与候选核验（2026-12-29）
+
+- 比对 [Bitcraze crazyflie-simulation](https://github.com/bitcraze/crazyflie-simulation/tree/38388c9da728fa98a2f00f195d55eed484e85d11) 的 [MIT 声明](https://github.com/bitcraze/crazyflie-simulation/blob/38388c9da728fa98a2f00f195d55eed484e85d11/LICENSE)、[官方网格说明](https://www.bitcraze.io/documentation/repository/crazyflie-simulation/main/functional_areas/meshes/) 和 [装配照片](https://www.bitcraze.io/documentation/tutorials/getting-started-with-crazyflie-2-x/)。本地候选 ZIP SHA-256 为 `34BAF1BAF567340D4EB291A0947B50EA3CCFFB8A337646D34C82424633A4079C`。2.1 简化模型 cf2_assembly.stl 有 3,322 面，独立旋向桨各 278 面。SDF 安装点为 ±31 mm，对角距 87.68 mm。现用七个 OBJ 的轴距为 92.37 mm，每组桨 792 面，保留其机型和配合尺寸。未引入候选模型、照片、非商用机械文件或其他 CAD。
+- 按 [官方 SDF](https://github.com/bitcraze/crazyflie-simulation/blob/38388c9da728fa98a2f00f195d55eed484e85d11/simulator_files/gazebo/crazyflie/model.sdf) 与 [桨叶安装图](https://www.bitcraze.io/images/getting-started/21-prop-placement.png) 作展示映射。机头沿 +X，俯视 01 左前 M4 顺、02 左后 M3 逆、03 右后 M2 顺、04 右前 M1 逆。源桨四组手性相同。[micro.js](micro.js) 只在加载时将 01、03 关于各自长轴与 +Z 张成的平面镜像，法线同步反射并交换三角面后两点。保留两叶本有的弯度、钝边与不对称。75% 半径垂直于叶片长轴切片，切向最外两点的连线相对运动方向向上约 12.02° 和 13.06°。这是一种视觉截面量法。
+- 机臂白筋共面位置从 4.223 抬至 4.258 mm。调整显示色，并把电池开窗内原补绘的电路板改为包覆、电量和极性标识。线束、臂端焊盘、元件、灯、电机圈和轴帽为独立可关闭的教学补绘。整机结构的金色叠加使用未修正的源顶点和面序，恢复原厂取展示基准。`models/UAV-01.js` 与许可文件原样保留。
 
 ## NASA UAM 参考机型
 
