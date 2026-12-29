@@ -71,7 +71,10 @@ const output = process.env.PLAN03_SHOTS;
       await click("#briefVariant");
       await click("[data-module=slots]");
       await click("[data-module=multi]");
-      assert.deepEqual(await p.evaluate(() => [state.level,state.variant]), ["exam",2]);
+      assert.deepEqual(await p.evaluate(() => [state.level, state.variant]), [
+        "exam",
+        2,
+      ]);
       await click("[data-module=single]");
       for (const key of [
         "standard",
@@ -79,6 +82,7 @@ const output = process.env.PLAN03_SHOTS;
         "multi",
         "recovery",
         "slots",
+        "corridor",
       ]) {
         const single = key === "standard" || key === "endurance";
         await click("[data-module=" + (single ? "single" : key) + "]");
@@ -115,6 +119,10 @@ const output = process.env.PLAN03_SHOTS;
           await click("[data-relief=A]");
           await snap(key + "-plan");
           await go(4);
+        } else if (key === "corridor") {
+          await click("[data-pass=A]");
+          await snap(key + "-plan");
+          await go(5);
         } else {
           await click("[data-request=B]");
           assert.deepEqual(
@@ -137,7 +145,10 @@ const output = process.env.PLAN03_SHOTS;
           assert.ok(await p.isVisible("#decisions"));
         }
         await click("#restart");
-        assert.equal(await p.locator("#decisionLog").getAttribute("open"), null);
+        assert.equal(
+          await p.locator("#decisionLog").getAttribute("open"),
+          null,
+        );
         assert.equal(await p.evaluate(() => state.exercise), key);
         assert.ok(await p.isVisible("#exercises"));
         console.log(width, key, "PASS");

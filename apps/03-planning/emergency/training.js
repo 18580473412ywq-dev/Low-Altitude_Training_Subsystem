@@ -9,6 +9,7 @@ const initial = new URLSearchParams(location.search);
 const lessons = new Map([
   ["multi", { name: "多任务调度", model: dual, ui: pairUI }],
   ["recovery", { name: "任务恢复", model: recovery, ui: recoveryUI }],
+  ["corridor", { name: "街区通行协调", model: corridor, ui: corridorUI }],
   ["slots", { name: "集中起降排序", model: slots, ui: slotsUI }],
 ]);
 const createLesson = (key, level, variant) =>
@@ -18,6 +19,7 @@ const createLesson = (key, level, variant) =>
 const lesson = () => lessons.get(state.exercise);
 const isDual = () => state.exercise === "multi";
 const isRecovery = () => state.exercise === "recovery";
+const isCorridor = () => state.exercise === "corridor";
 const isSlots = () => state.exercise === "slots";
 const engine = () => lesson()?.model ?? mission;
 let state = createLesson(
@@ -205,6 +207,7 @@ function setBrief() {
       button.dataset.exercise === state.exercise,
     );
   el("recoveryParams").hidden = !isRecovery();
+  if (isCorridor()) return corridorUI.brief();
   if (isSlots()) return slotsUI.brief();
   if (isRecovery()) return recoveryUI.brief();
   el("occupancyRule").textContent = "同机执行时段不得重叠，调走 B 会暂停巡检。";
@@ -278,6 +281,8 @@ function refresh() {
   document.body.classList.toggle("slots", isSlots());
   document.body.classList.toggle("tracking", !lesson() && !picking && !intro);
   el("comparison").hidden = !!lesson();
+  document.body.classList.toggle("corridor", isCorridor());
+  el("passDesk").hidden = !isCorridor();
   el("slotDesk").hidden = !isSlots();
   el("pairs").hidden = !multi;
   el("restoreDesk").hidden = !restoring;
@@ -291,7 +296,7 @@ function refresh() {
   const exam = (multi || restoring) && s.level === "exam";
   el("retry").textContent = exam
     ? "同题重试"
-    : restoring || isSlots()
+    : restoring || isSlots() || isCorridor()
       ? "重新练习"
       : multi
         ? "重新分配"
@@ -462,6 +467,10 @@ function resetTraining(retry = false, variant = state.variant) {
     "slotRows",
     "slotTimeline",
     "slotParams",
+    "passOptions",
+    "reservations",
+    "passParams",
+    "restriction",
   ])
     el(id).replaceChildren();
   if (retry) engine().accept(state);

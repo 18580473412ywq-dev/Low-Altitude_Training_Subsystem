@@ -10,6 +10,7 @@
     <link rel="stylesheet" href="slots.css" />
     <link rel="stylesheet" href="slots-map.css" />
     <link rel="stylesheet" href="center.css" />
+    <link rel="stylesheet" href="corridor.css" />
   </head>
   <body data-stage="brief">
     <main id="map" aria-label="深圳湾三维态势图">
@@ -81,6 +82,13 @@
         </div>
         <div id="slotRows"></div>
       </section>
+      <section id="passDesk" class="pane" aria-label="双向通行排程" hidden>
+        <div class="bar">
+          <b id="passTitle"></b><span id="restriction"></span>
+        </div>
+        <div id="reservations"></div>
+        <div id="passOptions" role="group" aria-label="选择通行方案"></div>
+      </section>
       <section class="pane" id="coach">
         <div class="bar">
           <h2 id="step"></h2>
@@ -110,6 +118,9 @@
         </button>
         <button data-module="slots" data-exercise="slots">
           <b>05</b>集中起降
+        </button>
+        <button data-module="corridor" data-exercise="corridor">
+          <b>06</b>街区通行
         </button>
       </section>
       <section class="pane" id="chapter" aria-labelledby="introTitle">
@@ -178,6 +189,19 @@
                 </dd>
                 <dt class="dualOnly">任务占用</dt>
                 <dd class="dualOnly" id="occupancyRule"></dd>
+              </dl>
+            </section>
+            <section class="passRules">
+              <h2>通行条件</h2>
+              <dl>
+                <dt>方向</dt>
+                <dd>A 向东、B 向西，共用一段单向通道。</dd>
+                <dt>独占</dt>
+                <dd>一次只准一机。释放当秒可反向进入。</dd>
+                <dt>关闭</dt>
+                <dd>整段占用须避开关闭期。可在关闭时释放、重开时进入。</dd>
+                <dt>交付</dt>
+                <dd>出段后还需 20 秒送达。恰好截止也计分。</dd>
               </dl>
             </section>
             <section class="slotRules">
@@ -267,6 +291,15 @@
     </dialog>
     <dialog class="pane" id="assumptions">
       <h2>模拟参数与假设</h2>
+      <div class="passRules">
+        <p id="passParams"></p>
+        <p>
+          时间为仿真分、秒。直接通行和绕行都从入口出发，到对侧出口后还要飞到交付点。绕行不占用共享段。
+        </p>
+        <p>
+          本关使用固定时长，未计算电量、风场或安全间隔。地图仅示意方向与进度。
+        </p>
+      </div>
       <div class="slotRules">
         <p>
           教学参数。下表只列当前已收到的请求。时刻按分、秒显示，时长以秒计。
@@ -327,10 +360,13 @@
     <script src="recovery-map.js"></script>
     <script src="slots.js"></script>
     <script src="slots-map.js"></script>
+    <script src="corridor.js"></script>
+    <script src="corridor-map.js"></script>
     <script src="map.js"></script>
     <script src="dual-ui.js"></script>
     <script src="recovery-ui.js"></script>
     <script src="slots-ui.js"></script>
+    <script src="corridor-ui.js"></script>
     <script src="center.js"></script>
     <script src="training.js"></script>
   </body>

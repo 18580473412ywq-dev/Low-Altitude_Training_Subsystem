@@ -53,6 +53,7 @@ function trainingCenter() {
         "到达断点后确认续巡，4 个巡检点不重不漏。",
       ];
     }
+    if (isCorridor()) return corridorUI.summary();
     const known = slots.start(state.level);
     slots.accept(known);
     const [a, b] = slots.plan(known);
