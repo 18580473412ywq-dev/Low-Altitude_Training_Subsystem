@@ -257,7 +257,7 @@ for (const button of levelButtons)
     state = createLesson(
       state.exercise,
       button.dataset.level,
-      state.level === button.dataset.level ? state.variant : 1,
+      button.dataset.level === "exam" ? center.examNumber(state.exercise) : 1,
     );
     refresh();
   };
@@ -293,7 +293,7 @@ function refresh() {
       : "火情侦察";
   el("singleDeadline").hidden = !!lesson();
   el("dualDeadline").hidden = !lesson();
-  const exam = (multi || restoring) && s.level === "exam";
+  const exam = (multi || restoring || isCorridor()) && s.level === "exam";
   el("retry").textContent = exam
     ? "同题重试"
     : restoring || isSlots() || isCorridor()
@@ -481,7 +481,7 @@ function resetTraining(retry = false, variant = state.variant) {
 el("restart").onclick = el("reset").onclick = () => resetTraining();
 el("nextVariant").onclick = el("briefVariant").onclick = () => {
   if (
-    (isDual() || isRecovery()) &&
+    (isDual() || isRecovery() || isCorridor()) &&
     state.level === "exam" &&
     ["brief", "done"].includes(state.stage)
   )

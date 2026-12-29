@@ -8,12 +8,15 @@ const corridor = (() => {
     advanced: { due: { A: 60, B: 120 }, closed: [40, 80], bypass: 75 },
     exam: { due: { A: 130, B: 60 }, closed: [50, 70], bypass: 95 },
   };
-  const config = (s) => settings[s.level];
+  const alternate = { due: { A: 65, B: 110 }, closed: [55, 90], bypass: 70 };
+  const config = (s) =>
+    s.level === "exam" && s.variant === 2 ? alternate : settings[s.level];
   const overlaps = ([a, b], [x, y]) => a < y && x < b;
   const flying = (s) => s.stage === "run";
-  function start(level) {
+  function start(level, variant) {
     return {
       exercise: "corridor",
+      variant: level === "exam" ? (Number(variant) === 2 ? 2 : 1) : null,
       level: Object.hasOwn(settings, level) ? level : "basic",
       stage: "brief",
       time: 0,
@@ -128,6 +131,23 @@ const corridor = (() => {
   }
   const closed = (s) =>
     !!s.closure && s.time >= s.closure[0] && s.time < s.closure[1];
+  // Recreate only alternatives the dispatcher could have seen at that stop.
+  function comparison(s) {
+    if (s.stage !== "done") return null;
+    const order = { ...s, stage: "order", time: 0 };
+    const first = preview(order, s.first);
+    if (!s.closure) return { first, A: preview(order, "A"), B: preview(order, "B") };
+    const revision = { ...s, time: s.decisions[1].time, stage: "revise", flights: first };
+    const pending = first[1];
+    return {
+      first,
+      wait: preview(revision, "wait")[1],
+      bypass: preview(revision, "bypass")[1],
+      overlap: overlaps([pending.entry, pending.end], s.closure)
+        ? [Math.max(pending.entry, s.closure[0]), Math.min(pending.end, s.closure[1])]
+        : null,
+    };
+  }
   function assess(s) {
     const { conflict, blocked } = safety(s.flights, s.closure);
     const checks = [
@@ -159,6 +179,7 @@ const corridor = (() => {
     phase,
     occupied,
     closed,
+    comparison,
     assess,
   };
 })();

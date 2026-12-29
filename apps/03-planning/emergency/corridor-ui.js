@@ -102,7 +102,7 @@ const corridorUI = (() => {
      </div>`;
     };
     el("reservations").innerHTML =
-      '<div class="passLine headings"><span>方向</span><span>状态</span><span>入口至出口</span><span>送达</span></div>' +
+      '<div class="passLine headings"><span>方向</span><span>状态</span><span>入口至出口</span><span>' + (choosing ? '预计送达' : s.stage === 'done' ? '实际送达' : '送达时刻') + '</span></div>' +
       row("A") +
       row("B");
     el("passOptions").hidden = !choosing;
@@ -202,14 +202,9 @@ const corridorUI = (() => {
     el("message").textContent = message;
     el("message").className = warn ? "warn" : "";
     el("preview").textContent = hint;
-    el("number").textContent =
-      "已送达 " +
-      s.flights.filter((f) => m.phase(f, s.time) === "delivered").length +
-      "/2";
-    el("progress").style.width =
-      (s.stage === "done"
-        ? 100
-        : (100 * s.time) / Math.max(1, ...s.flights.map((f) => f.eta))) + "%";
+    const delivered = s.flights.filter((f) => m.phase(f, s.time) === "delivered").length;
+    el("number").textContent = "已送达 " + delivered + "/2";
+    el("progress").style.width = 50 * delivered + "%";
     el("go").disabled = m.options(s).length > 0 && !s.choice;
     el("go").classList.toggle("caution", !!warn);
     el("go").textContent = action;
@@ -228,10 +223,13 @@ const corridorUI = (() => {
     el("result").className = passed ? "ok" : "warn";
     el("result").textContent =
       (passed ? "全部达标" : "未达标") + "　" + score + " / 4 分";
+    const c = m.comparison(s);
+    const pending = c.first[1];
+    const orderDelay = pending.eta - pending.due;
     el("impact").textContent = !checks[0]
-      ? "同时进入会造成对向冲突，已拦截两机。"
+      ? "00:00 两机申请冲突，均被拦截，无实际占用或交付。"
       : !checks[1]
-        ? "后机时段与关闭期重叠，已拒绝放行。"
+        ? pending.id + " 机申请 " + interval([pending.entry, pending.end]) + "，与关闭期重叠 " + interval(c.overlap) + "，拒绝放行。"
         : passed
           ? "共享段使用合规，两机按时交付。"
           : "通行合规，仍有配送超时。";
@@ -245,7 +243,7 @@ const corridorUI = (() => {
         "关闭期",
         s.closure
           ? interval(s.closure) + (checks[1] ? "　已避开" : "　计划重叠")
-          : "全程开放",
+          : "未收到关闭通知，无已知冲突",
       ],
     ];
     for (const id of ["A", "B"]) {
@@ -270,32 +268,41 @@ const corridorUI = (() => {
       .join("");
     el("fuel").hidden = false;
     if (s.closure) {
-      const f = s.flights[1],
-        due = f.due;
-      const compare = (label, end) =>
-        label + " " + clock(end) + (end > due ? " 超时" : " 达标");
-      el("fuel").textContent =
-        f.id +
-        " 机送达对照　" +
-        compare("等待", s.closure[1] + m.crossing + m.handoff) +
-        "　" +
-        compare("绕行", m.bulletin + m.config(s).bypass + m.handoff);
-    } else
-      el("fuel").textContent =
-        "按当前开放条件分时通行，首机 01:00 送达，后机 01:40 送达。";
+      const chosen = s.decisions[1].choice;
+      const compare = (key, label) =>
+        label + (chosen === key ? "（实际）" : "（假设）") + clock(c[key].eta) +
+        (c[key].eta > pending.due ? " 超时" : " 达标");
+      const diff = c.wait.eta - c.bypass.eta;
+      el("fuel").textContent = pending.id + " 送达对照　" +
+        compare("wait", "等待") + "，" + compare("bypass", "绕行") +
+        "。绕行比等待" + (diff === 0 ? "用时相同。" : (diff > 0 ? "早 " : "晚 ") + Math.abs(diff) + " 秒。") +
+        (orderDelay > 0
+          ? " 首轮排后已预计 " + clock(pending.eta) + " 送达，比截止晚 " + orderDelay + " 秒。"
+          : "");
+    } else if (!checks[0]) {
+      el("fuel").textContent = "仅按 00:00 已知条件假设分时放行。A 先则 A " +
+        clock(c.A[0].eta) + "、B " + clock(c.A[1].eta) + "，B 先则 B " +
+        clock(c.B[0].eta) + "、A " + clock(c.B[1].eta) + "。";
+    } else {
+      const [first, second] = s.flights;
+      const alt = c[second.id];
+      el("fuel").textContent = "实际 " + first.id + " 先行。假设改为 " + second.id +
+        " 先，" + second.id + " 将早 " + (second.eta - alt[0].eta) + " 秒送达（" + clock(alt[0].eta) +
+        "），" + first.id + " 将晚 " + (alt[1].eta - first.eta) + " 秒（" + clock(alt[1].eta) + "）。";
+    }
     el("decisionTitle").textContent = "通行记录";
     el("backupRule").textContent = "";
     el("decisions").innerHTML =
       s.decisions
         .map(
           (d) =>
-            `<li><time>${clock(d.time)}</time><span>${labels[d.choice]}</span></li>`,
+            `<li><time>${clock(d.time)}</time><span>申请 · ${labels[d.choice]}${d.time === m.bulletin ? "（已知关闭 " + interval(s.closure) + "）" : ""}</span></li>`,
         )
         .join("") +
       s.flights
         .map(
           (f) =>
-            `<li><time>${f.id} 机</time><span>${f.refused ? "申请被拒" : f.via === "direct" ? "实际占用" : "独立绕行"}　${interval([f.entry, f.end])}</span></li>`,
+            `<li><time>${f.id} 机</time><span>${f.refused ? "申请被拒" : f.via === "direct" ? "实际占用" : "实际绕行"}　${interval([f.entry, f.end])}</span></li>`,
         )
         .join("");
     el("review").showModal();

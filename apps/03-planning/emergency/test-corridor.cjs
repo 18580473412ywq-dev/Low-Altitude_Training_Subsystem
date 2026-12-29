@@ -15,13 +15,14 @@ function decide(s, k) {
       assert.equal(f[key], forecast[i][key]);
   }
 }
-function play(level, first, change, tick) {
-  const s = m.start(level);
+function play(level, first, change, tick, variant = 1) {
+  const s = m.start(level, variant);
   assert.equal(m.select(s, first), false);
   assert.ok(m.accept(s));
   assert.equal(m.accept(s), false);
   assert.equal(m.select(s, "wait"), false);
   assert.equal(s.closure, null);
+  assert.equal(s.choice, null);
   decide(s, first);
   while (m.flying(s)) {
     const now = s.time;
@@ -31,6 +32,10 @@ function play(level, first, change, tick) {
     if (s.stage === "revise") {
       assert.equal(s.time, 20);
       assert.equal(m.occupied(s), first);
+      assert.equal(s.choice, null);
+      assert.equal(m.commit(s), false);
+      if (level === "exam")
+        assert.deepEqual(s.closure, variant === 2 ? [55, 90] : [50, 70]);
       const old = structuredClone(s.flights);
       m.step(s, Infinity);
       assert.equal(m.select(s, first), false);
@@ -53,7 +58,7 @@ function play(level, first, change, tick) {
   return s;
 }
 let count = 0;
-for (const [level, first, change, score, end] of [
+for (const [level, first, change, score, end, variant] of [
   ["basic", "A", null, 4, 100],
   ["basic", "B", null, 3, 100],
   ...["basic", "advanced", "exam"].map((l) => [l, "both", null, 1, 0]),
@@ -69,13 +74,26 @@ for (const [level, first, change, score, end] of [
   ["exam", "A", "keep", 2, 60],
   ["exam", "A", "wait", 3, 130],
   ["exam", "A", "bypass", 3, 135],
+  ["exam", "both", null, 1, 0, 2],
+  ["exam", "A", "keep", 2, 60, 2],
+  ["exam", "A", "wait", 3, 150, 2],
+  ["exam", "A", "bypass", 4, 110, 2],
+  ["exam", "B", "keep", 2, 60, 2],
+  ["exam", "B", "wait", 3, 150, 2],
+  ["exam", "B", "bypass", 3, 110, 2],
 ]) {
-  const s = play(level, first, change, Infinity);
+  const s = play(level, first, change, Infinity, variant);
   assert.equal(s.time, end);
   assert.equal(m.assess(s).score, score);
   assert.equal(m.assess(s).passed, score === 4);
-  assert.deepEqual(play(level, first, change, "next"), s);
-  assert.deepEqual(play(level, first, change, 0.37), s);
+  assert.deepEqual(play(level, first, change, "next", variant), s);
+  assert.deepEqual(play(level, first, change, 0.37, variant), s);
+  if (first === "both") {
+    assert.equal(s.closure, null);
+    assert.equal(s.decisions.length, 1);
+    assert.equal(m.occupied(s), null);
+    assert.deepEqual(m.assess(s).checks, [false, true, false, false]);
+  }
   if (change === "keep") assert.equal(m.phase(s.flights[1], s.time), "refused");
   count++;
 }
@@ -95,6 +113,21 @@ assert.equal(m.closed({ ...exam, time: 50 }), true);
 assert.equal(m.closed({ ...exam, time: 70 }), false);
 assert.equal(m.occupied({ ...exam, time: 70 }), "A");
 assert.equal(m.assess({ ...exam, time: 129.99 }).checks[2], false);
+const second = play("exam", "A", "bypass", "next", 2);
+assert.deepEqual(m.config(second).due, { A: 65, B: 110 });
+assert.equal(second.flights[1].entry, 20);
+assert.equal(second.flights[1].end, 90);
+assert.equal(m.closed({ ...second, time: 55 }), true);
+assert.equal(m.closed({ ...second, time: 90 }), false);
+assert.deepEqual(m.assess({ ...second, time: 109.99 }).checks, [
+  true,
+  true,
+  true,
+  false,
+]);
+assert.deepEqual(m.start("exam", "2"), m.start("exam", 2));
+assert.deepEqual(m.start("exam", "99"), m.start("exam", 1));
+assert.deepEqual(m.start("advanced", 2), m.start("advanced"));
 assert.equal(m.start("missing").level, "basic");
 console.log(
   "PASS",

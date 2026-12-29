@@ -121,3 +121,9 @@ body:not(.corridor) .passRules,
     padding: 0.38rem 0.7rem;
   }
 }
+
+@media (max-height: 600px) {
+  .corridor #review { padding-block: 0.65rem; }
+  .corridor #review #decisions li { padding-block: 0.1rem; }
+  .corridor #review #decisionLog summary { padding-block: 0.12rem; }
+}
