@@ -202,7 +202,6 @@ function createStructure(model) {
       const i = centers.findIndex((c) => (c.x - center.x) * dx > 0 && (c.y - center.y) * dy > 0);
       if (i >= 0) p.add(shift(i + 1));
     }
-    if (part === "cf2_5" && p.z > 0.011 && state.exploded) p.z += 0.59 * 0.015;
     if (part === "cf2_6" && Math.abs(p.z + 0.001217) < 0.000001)
       p.z = 0.004223 - (0.00544 * state.thickness) / 100;
   }
@@ -348,9 +347,10 @@ function createStructure(model) {
         deform(item, wingEdit ? wingPoint : null);
         node.position.z += explode * 0.37;
       } else if (micro) {
-        if (/^cf2_[456]$/.test(name) || name === "电机饰环" || name === "板卡与臂根")
+        if (/^cf2_[46]$/.test(name) || name === "电机饰环" || name === "护臂")
           deform(item, armEdit || s.exploded ? (p) => microArm(p, name) : null);
-        if (name === "cf2_1" || name === "cf2_2") node.position.z += explode * 0.59;
+        if (name === "上壳") node.position.z += explode * 0.85;
+        if (name === "环形腰封") node.position.z += explode * 0.43;
         if (name === "cf2_4" || name === "电机饰环") node.position.z += explode * 1.15;
         if (name === "cf2_6") node.position.z -= explode * 0.62;
       } else if (/^LandingGear|主起落架/.test(name)) node.position.z -= explode * 0.9;

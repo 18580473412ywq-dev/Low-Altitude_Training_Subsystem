@@ -6,6 +6,7 @@
     <title>机型库 · 04 集群加速训练</title>
     <link rel="stylesheet" href="library.css" />
     <link rel="stylesheet" href="lab.css" />
+    <link rel="stylesheet" href="experiment.css" />
   </head>
   <body>
     <svg class="symbols" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
@@ -66,7 +67,7 @@
         <a href="index.html" aria-current="page"
           ><svg><use href="#box" /></svg>机型库</a
         >
-        <a href="experiment.html"
+        <a id="nav-experiment" href="#experiment"
           ><svg><use href="#sliders" /></svg>参数实验</a
         >
       </nav>
@@ -141,7 +142,7 @@
         <article aria-live="polite">
           <h1 id="name"></h1>
           <p id="type"></p>
-          <h3>原厂参数</h3>
+          <h3 id="specTitle">原厂参数</h3>
           <dl id="specs"></dl>
           <button id="inspect" title="也可双击模型任意位置放大">局部近看</button>
           <label id="overlay"><input type="checkbox" id="links" checked />显示教学补绘</label>
@@ -187,7 +188,25 @@
           <p id="frameNote" aria-live="polite"></p>
         </section>
       </aside>
+      <aside id="experiment" class="experimentOnly" aria-label="参数实验"></aside>
+      <section id="traces" class="experimentOnly" aria-label="实时估算曲线"></section>
     </main>
+    <dialog id="batchBox" aria-labelledby="batchTitle">
+      <form method="dialog"><button aria-label="关闭批跑">×</button></form>
+      <h2 id="batchTitle">垂直仿真 · 512 组对比</h2>
+      <p id="report" role="status"></p>
+      <div id="rows"></div>
+    </dialog>
+    <dialog id="archive" aria-labelledby="oldTitle">
+      <form method="dialog"><button aria-label="关闭复核">×</button></form>
+      <h2 id="oldTitle">V0.1 数值复核</h2>
+      <p>旧版参数没有对应的库机型。这里的数值独立计算，不改动当前设计。</p>
+      <div id="legacyFields"></div>
+      <p id="legacyResult" role="status"></p>
+      <div class="expActions">
+        <button id="oldAuto">自动估算面积</button><button id="oldSave">保存旧版 JSON</button>
+      </div>
+    </dialog>
     <section id="lab" hidden>
       <div class="bar labhead">
         <div class="row">
@@ -236,5 +255,6 @@
     <script src="trials.js"></script>
     <script src="transfer.js"></script>
     <script src="search.js"></script>
+    <script src="app.js"></script>
   </body>
 </html>

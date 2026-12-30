@@ -297,7 +297,7 @@ module.exports = async function assemblyTest(page) {
     await model("UAV-01");
     assert.equal(await page.evaluate(() => window.live.size), 0);
     const clean = await status();
-    assert.deepEqual(clean.memory, { geometries: 18, textures: 2 });
+    assert.deepEqual(clean.memory, { geometries: 16, textures: 2 });
     assert(!clean.exploded && !clean.overlay && clean.parts.length === 0);
     await page.setViewportSize({ width: 1440, height: 860 });
   }

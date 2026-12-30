@@ -11,8 +11,8 @@ const expected = {
     origin: "MuJoCo Menagerie",
     unit: mm,
     parts: 10,
-    triangles: 9434,
-    size: [0.097982, 0.03102, 0.105502],
+    triangles: 11086,
+    size: [0.099378, 0.028367, 0.106735],
     blades: [2, 2, 2, 2],
     centers: [
       [32.0171, 31.954, 12.953],
@@ -203,7 +203,7 @@ module.exports = async function library(page) {
     assert.equal(await page.getAttribute("#spin", "aria-pressed"), "false");
     assert.equal(base.parts, exp.parts);
     assert.equal(base.triangles, exp.triangles);
-    assert.equal(base.links, [7, 18, 12, 7][i]);
+    assert.equal(base.links, [5, 18, 12, 5][i]);
     assert.equal(base.memory.geometries, base.parts + base.links + 1);
     close(base.size, exp.size);
     assert(base.extent > 0.5 && base.extent < 0.89);
@@ -256,7 +256,7 @@ module.exports = async function library(page) {
     await page.click("#credits");
     assert.equal(await page.innerText("#origin"), exp.origin);
     assert((await page.innerText("#copy")).includes(exp.origin));
-    await page.click("dialog button");
+    await page.click("#info button");
     const joints = await page.evaluate(
       "(" + require("./test-joints.cjs").toString() + ")(viewer.model,THREE)",
     );

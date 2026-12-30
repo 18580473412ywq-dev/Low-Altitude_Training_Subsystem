@@ -427,7 +427,7 @@ function createViewer(canvas, axes) {
     yaw = (free[root.name][0] * Math.PI) / 180;
     const target = new V();
     if (root.name === "UAV-01") {
-      target.copy(body.localToWorld(new V(0, 0, 0.009 + body.getObjectByName("cf2_3").position.z)));
+      target.copy(body.localToWorld(new V(0, 0, 0.01 + body.getObjectByName("上壳").position.z)));
       pitch = 1.1;
     } else if (root.name === "EVT-01") {
       rotors[1].node.getWorldPosition(target);

@@ -49,7 +49,7 @@ const Lab = (() => {
     $("summary").textContent =
       `${d.id} · ${fmt(m.mass)} kg　推重比 ${fmt(m.ratio)}　${m.issues[0] || "查看指标 →"}`;
     $("summary").classList.toggle("bad", !!m.issues.length);
-    if (ui.page !== "fleet") status();
+    if (!workspace.hidden) status();
   }
   function status() {
     $("labId").textContent = ui.design.id + "   /   " + $("name").textContent;
@@ -92,6 +92,7 @@ const Lab = (() => {
   const check = checkDesign;
   function apply(raw) {
     const d = check(copy(raw));
+    if (sessions && d.id !== ui.design.id) sessions.set(ui.design.id, copy(params()));
     ui.busy = true;
     try {
       selectModel(fleet.find((x) => x.id === d.id));
@@ -156,7 +157,20 @@ const Lab = (() => {
       e.preventDefault();
       open(id);
     };
-    nav.insertBefore(b, nav.lastElementChild);
+    nav.append(b);
+  }
+  // Keep design data only. Never retain another airframe's WebGL objects.
+  let sessions;
+  function choose(item) {
+    const testing = ui.page === "experiment";
+    if (testing && item.id === ui.design.id) return;
+    if (item.id !== ui.design.id && sessions?.has(item.id)) {
+      apply(sessions.get(item.id));
+    } else {
+      sessions?.set(ui.design.id, copy(params()));
+      selectModel(item);
+    }
+    if (testing) open("experiment");
   }
   function open(id) {
     ui.onLeave?.();
@@ -164,12 +178,21 @@ const Lab = (() => {
     ui.page = id;
     for (const b of nav.children) b.removeAttribute("aria-current");
     (id === "fleet" ? nav.firstElementChild : $("nav-" + id)).setAttribute("aria-current", "page");
-    workspace.hidden = id === "fleet";
+    const testing = id === "experiment";
+    workspace.hidden = id === "fleet" || testing;
+    document.querySelector("main").classList.toggle("testing", testing);
+    if (testing || location.hash === "#experiment") {
+      history.replaceState(null, "", testing ? "#experiment" : location.href.split("#")[0]);
+    }
+    document.title = (testing ? "参数实验" : title[id] || "机型库") + " · 04 集群加速训练";
     document.querySelector("main").classList.toggle("concealed", !workspace.hidden);
     $("labContent").replaceChildren();
     if (workspace.hidden) {
-      viewer.highlight(null);
       editor.close();
+      if (testing) {
+        sessions ??= new Map();
+        ui.onLeave = ui.experiment();
+      }
       return;
     }
     viewer.spin(false);
@@ -304,6 +327,7 @@ const Lab = (() => {
     sync,
     model,
     params,
+    choose,
     packet,
     check,
     apply,

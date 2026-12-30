@@ -1,5 +1,5 @@
 // Shared range / direct-entry controls. A drag counts as one change.
-function numericControl(parent, key, title, unit, read, change, hint, rollback) {
+function numericControl(parent, key, title, unit, read, change, hint, rollback, mixed) {
   const row = document.createElement("div");
   row.className = "field";
   row.innerHTML =
@@ -28,7 +28,7 @@ function numericControl(parent, key, title, unit, read, change, hint, rollback) 
     }
   }
   function apply(value) {
-    if (value === read()) return;
+    if (value === read() && !mixed?.()) return;
     change(value, moving);
     moving = true;
   }
@@ -156,11 +156,11 @@ function createEditor(viewer) {
   const overview = document.querySelector(".profile article");
   let number, scope;
   const history = [];
-  function remember() {
-    history.push({ number, scope, items: targets().map((u) => [u.number, { ...u.settings }]) });
+  function remember(group = targets()) {
+    history.push({ number, scope, items: group.map((u) => [u.number, { ...u.settings }]) });
     if (history.length > 24) history.shift();
   }
-  $("undo").onclick = () => {
+  function restore() {
     const last = history.pop();
     if (!last) return;
     for (const [n, settings] of last.items) {
@@ -168,7 +168,11 @@ function createEditor(viewer) {
       installBlades(u, settings);
     }
     scope = last.scope;
-    open(last.number);
+    number = last.number;
+  }
+  $("undo").onclick = () => {
+    restore();
+    open(number);
   };
   const units = () => viewer.model.rotors;
   const active = () => units()[number - 1];
@@ -290,7 +294,10 @@ function createEditor(viewer) {
   }
   $("power").onclick = () => open(number);
   $("overview").onclick = close;
-  $("viewport").addEventListener("unitpick", (e) => open(e.detail));
+  $("viewport").addEventListener("unitpick", (e) => {
+    if (window.labState?.page === "experiment") window.labState.open("fleet");
+    open(e.detail);
+  });
   $("near").onclick = () => viewer.closeUp(active());
   $("factory").onclick = () => {
     remember();
@@ -358,6 +365,9 @@ function createEditor(viewer) {
   return {
     reset,
     close,
+    // A collective experiment edit belongs to the same undo stack as unit edits.
+    remember,
+    restore,
     tail() {
       scope = "one";
       open(9);

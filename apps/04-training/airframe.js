@@ -151,13 +151,13 @@ function buildAirframe(id, design) {
       }
       body.add(node);
     }
+    if (colors) prepareMicro({ body, rotors });
     const box = new T.Box3().setFromObject(body, true);
     body.position.copy(box.getCenter(new V())).negate();
     root.updateMatrixWorld();
     const size = box.getSize(new V());
     const span = Math.max(size.x, size.z);
     const model = { root, body, rotors, size, span };
-    if (colors) prepareMicro(model);
     model.links = addDetails(model);
     for (const r of rotors) {
       sourceProfile(r);

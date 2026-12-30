@@ -10,6 +10,14 @@
 
 ## Crazyflie 2
 
+### 2026-12-30 封闭外壳展示版
+
+[机型库](index.html)、[参数实验](experiment.html)、风洞和接收页共用 `buildAirframe`。保留 Menagerie 的四副桨、`cf2_4` 电机和 `cf2_6` 机座与白筋。加载时移除 `cf2_1/2/3/5` 的电池、压板、排针及含板卡的混合网格，也移除旧的元器件补绘。下壳、环形腰封、上壳和四条护臂由本项目在 [micro.js](micro.js) 以毫米截面放样，每环 64 点，端面封口，在表面着色标出机头与灯带。未引入新外部资产。关闭补绘会隐藏电机饰环和轴帽，外壳保持可见，爆炸视图与金色线框也只展示外壳机体。
+
+源文件和 MIT 声明不变。计入外壳与旋向修正后，初始可视模型有 10 个主要网格、11,086 个三角面，长 × 宽 × 高约 106.735 × 99.378 × 28.367 mm，未计可关的饰环和轴帽。上表仍记录源数据。外壳是教学造型，未实测质量和气动参数，计算沿用 XML 27 g 基准与原经验系数。
+
+### 原始资产
+
 [Google DeepMind MuJoCo Menagerie 的固定版本](https://github.com/google-deepmind/mujoco_menagerie/tree/0b8773ab17a2472e819ac366cd9f73d4df352435/bitcraze_crazyflie_2) 源自 [whoenig 的 ROS 描述](https://github.com/whoenig/crazyflie_ros)。简化机型 © 2024 whoenig，按 MIT 许可随附 [完整版权和许可声明](models/Crazyflie-LICENSE.txt)。复制本机型时须保留声明。
 
 - 按 cf2.xml 中 visual 的顺序和材质读取 assets/cf2_0.obj 至 cf2_6.obj 的三角面、法线，保留七种 RGBA，RGB 以 sRGB 显示。省略 32 个碰撞体。按 ROS 机体系解释 X 向前、Y 向左、Z 向上，映射到 Three.js 的 (−Y, Z, −X)。视觉网格无附加旋转或偏移。根节点 z = 0.1 m 是初始世界高度，居中预览时消去。质量来自 inertial 的 0.027 kg。
@@ -20,7 +28,7 @@
 
 - 比对 [Bitcraze crazyflie-simulation](https://github.com/bitcraze/crazyflie-simulation/tree/38388c9da728fa98a2f00f195d55eed484e85d11) 的 [MIT 声明](https://github.com/bitcraze/crazyflie-simulation/blob/38388c9da728fa98a2f00f195d55eed484e85d11/LICENSE)、[官方网格说明](https://www.bitcraze.io/documentation/repository/crazyflie-simulation/main/functional_areas/meshes/) 和 [装配照片](https://www.bitcraze.io/documentation/tutorials/getting-started-with-crazyflie-2-x/)。本地候选 ZIP SHA-256 为 `34BAF1BAF567340D4EB291A0947B50EA3CCFFB8A337646D34C82424633A4079C`。2.1 简化模型 cf2_assembly.stl 有 3,322 面，独立旋向桨各 278 面。SDF 安装点为 ±31 mm，对角距 87.68 mm。现用七个 OBJ 的轴距为 92.37 mm，每组桨 792 面，保留其机型和配合尺寸。未引入候选模型、照片、非商用机械文件或其他 CAD。
 - 按 [官方 SDF](https://github.com/bitcraze/crazyflie-simulation/blob/38388c9da728fa98a2f00f195d55eed484e85d11/simulator_files/gazebo/crazyflie/model.sdf) 与 [桨叶安装图](https://www.bitcraze.io/images/getting-started/21-prop-placement.png) 作展示映射。机头沿 +X，俯视 01 左前 M4 顺、02 左后 M3 逆、03 右后 M2 顺、04 右前 M1 逆。源桨四组手性相同。[micro.js](micro.js) 只在加载时将 01、03 关于各自长轴与 +Z 张成的平面镜像，法线同步反射并交换三角面后两点。保留两叶本有的弯度、钝边与不对称。75% 半径垂直于叶片长轴切片，切向最外两点的连线相对运动方向向上约 12.02° 和 13.06°。这是一种视觉截面量法。
-- 机臂白筋共面位置从 4.223 抬至 4.258 mm。调整显示色，并把电池开窗内原补绘的电路板改为包覆、电量和极性标识。线束、臂端焊盘、元件、灯、电机圈和轴帽为独立可关闭的教学补绘。整机结构的金色叠加使用未修正的源顶点和面序，恢复原厂取展示基准。`models/UAV-01.js` 与许可文件原样保留。
+- 机臂白筋共面位置从 4.223 抬至 4.258 mm。此前的电池包覆、线束与臂端元件已由封闭外壳代替。机臂和桨叶的原厂叠加保留源顶点与面序，机身叠加取外壳版基准。
 
 ## NASA UAM 参考机型
 
@@ -57,7 +65,7 @@ DXF、STEP、IGES、SVG 四处导出设置均为 LenUnit 4，对应 OpenVSP 的 
 - Lift + Cruise 对照 [同文图 6](https://www.nasa.gov/wp-content/uploads/2026/03/silva2018.pdf#page=8) 和 [NASA 2023 图 2、表 1 和表 2](https://ntrs.nasa.gov/api/citations/20230004303/downloads/20230004303_Aviation_liftcruise_YL_update.pdf#page=6)，核对高翼、前下后上八桨、内侧外倾和六叶尾推。工程第 5 桨 Y 为 8.45 ft，论文为 8.13 ft。工程投影翼展 50.4992 ft，论文为 47.69 ft。按工程保留。升力桨、尾推标称直径各 10、9 ft，宽桨叶网格扫掠约 3.195、2.852 m。未按论文重塑桨叶。
 - OpenVSP 读取复合翼时报告 BladePitch 的 Pitch1 至 Pitch3 输出不存在。XML 的联动参数引用已失效。只在对照副本中移除该联动，重导出的静态 STL 与原件逐字节相同，SHA-256 为 `331DFC572CC89F0FBF35243250BD92B53C8458DDCAA510D911C83F2F783A18DD`。交付使用原件的固定桨距表面，未修复变距功能。
 - 对 13 组桨在 OpenVSP 内把 Rotate 增大 37° 后重新导出，再将初始顶点按网页采用的轴、中心、转向旋转 37°，比较最近顶点。最大距离约 3.01 × 10⁻¹⁰ m。这个数只衡量两种几何变换的一致性，网页会转为 Float32，实物精度未知。
-- 原表面部分桨根或支架留有间隙。为便于观察，EVT-01 补绘 16 根桨根连接杆及前两根支撑轴，后桨毂已接触机臂。EVT-02 补绘 6 根尾推连接杆、4 根后桨支撑轴和 2 个主起落架接头。UAV-01 增加板卡、元件、电机饰环和轴帽示意，布局不代表电路设计。取消“显示教学补绘”可隐藏这些独立网格。颜色、舱罩色块、桨尖条纹、灯光和阴影为演示处理。未恢复乘员、内部结构或机械传动细节。
+- 原表面部分桨根或支架留有间隙。为便于观察，EVT-01 补绘 16 根桨根连接杆及前两根支撑轴，后桨毂已接触机臂。EVT-02 补绘 6 根尾推连接杆、4 根后桨支撑轴和 2 个主起落架接头。UAV-01 可选电机饰环和轴帽示意。取消“显示教学补绘”可隐藏这些独立网格。颜色、舱罩色块、桨尖条纹、灯光和阴影为演示处理。未恢复乘员、内部结构或机械传动细节。
 
 ## V0.3 教学替换件
 
@@ -93,7 +101,7 @@ DXF、STEP、IGES、SVG 四处导出设置均为 LenUnit 4，对应 OpenVSP 的 
 
 本次仍使用上述三份原始展示模型及同一份 Three.js。改形算法、外加斜撑、保护罩、涵道、云台、货箱、外挂电池和尾推延长座由本项目用几何图元构造。所有百分比、造型和限位为演示设定。它们没有来源机型的性能保证。机型信息页显示原厂数据，改装尺寸看整机结构栏。
 
-- UAV-01 以四桨中心均值为基点，沿各臂移动远端机座、电机和桨。粗细调节白色双筋的高度。外挂电池在机腹，保留 XML 原板卡与电池相关网格。
+- UAV-01 以四桨中心均值为基点，沿各臂移动远端机座、电机和桨。粗细调节白色双筋的高度。护臂随臂长移动，机腹可另挂电池。
 - EVT-01 支臂网格稀疏。在原三角面两侧距中线 1 和 5.8 m 处插入截面，保留舱侧接缝和端部轴座，中间段改变长度与截面。恢复时装回原几何。
 - EVT-02 改臂长时沿 X 方向伸缩前后升力支架。翼展扩大时同一排的支架、桨心和补轴共同平移，缩短时只收窄绝对横坐标超过 6.51 m 的外翼。弦长绕各截面半弦处缩放。薄翼按原型截面弦线等比减薄，增弯按抛物线偏移中弧，翼尖可平滑上翘或后掠。尾推座沿机身后向延长，推桨仍绕原 −X 轴试转。没有替换为经风洞标定的翼型。
 - 保护罩采用窄环，涵道采用有厚度和翻边的深环，两者互斥。它们以升力桨扫掠直径为基准，不跟随旋转。按最大升力桨外径给定展示间隔，必要时增大臂长或翼展并显示。并未对整机执行连续碰撞检测。

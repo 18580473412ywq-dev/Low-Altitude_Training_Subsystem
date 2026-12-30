@@ -3,11 +3,7 @@
 function prepareMicro({ body, rotors }) {
   const T = THREE;
   const finish = {
-    cf2_1: 0x263944,
-    cf2_2: 0xe0ad44,
-    cf2_3: 0x95a0a9,
     cf2_4: 0x91a3ae,
-    cf2_5: 0x143f36,
     cf2_6: 0xc9d6df,
   };
   for (const [name, color] of Object.entries(finish)) {
@@ -23,6 +19,7 @@ function prepareMicro({ body, rotors }) {
       p.needsUpdate = true;
     }
   }
+  microHousing(body, rotors);
   const angles = [-36.70565, 28.58689, -44.56027, 44.96829];
   for (const [i, r] of rotors.entries()) {
     r.motor = 4 - i;
@@ -54,94 +51,164 @@ function prepareMicro({ body, rotors }) {
   }
 }
 
-// Millimetre-scale teaching parts. Keep the original silver pack and
-// aperture frame. The controller components belong on the lower PCB.
+// Closed display surfaces in native aircraft coordinates, authored in mm.
+// A loft has one indexed ring per station and a fan at each end.
+function microHousing(body, rotors) {
+  const T = THREE;
+  const center = rotors
+    .reduce((p, r) => p.add(r.node.position), new T.Vector3())
+    .multiplyScalar(250);
+  function loft(name, color, stations, arms = false) {
+    const xyz = [],
+      index = [],
+      steps = 64;
+    const point = (x, y, z) => xyz.push((x + center.x) * 0.001, (y + center.y) * 0.001, z * 0.001);
+    for (const dir of arms ? rotors : [null]) {
+      const theta = dir
+        ? Math.atan2(1000 * dir.node.position.y - center.y, 1000 * dir.node.position.x - center.x)
+        : 0;
+      const base = xyz.length / 3;
+      for (const [h, a, b, shift = 0] of stations) {
+        for (let j = 0; j < steps; j++) {
+          const t = (2 * Math.PI * j) / steps,
+            c = Math.cos(t),
+            s = Math.sin(t);
+          const n = arms ? 3.4 : 2.65,
+            k = (Math.abs(c) ** n + Math.abs(s) ** n) ** (-1 / n);
+          if (arms)
+            point(
+              h * Math.cos(theta) - a * s * k * Math.sin(theta),
+              h * Math.sin(theta) + a * s * k * Math.cos(theta),
+              3.62 - b * c * k,
+            );
+          else point(shift + a * c * k, b * s * k * (1 - 0.065 * c), h);
+        }
+      }
+      const top = base + steps * (stations.length - 1);
+      for (let j = 0; j < steps; j++) {
+        const next = (j + 1) % steps;
+        for (let row = base; row < top; row += steps)
+          index.push(
+            row + j,
+            row + next,
+            row + j + steps,
+            row + next,
+            row + next + steps,
+            row + j + steps,
+          );
+        if (j > 0 && next) index.push(base, base + next, base + j, top, top + j, top + next);
+      }
+    }
+    const g = new T.BufferGeometry();
+    g.setAttribute("position", new T.Float32BufferAttribute(xyz, 3));
+    g.setIndex(index);
+    g.computeVertexNormals();
+    const material = new T.MeshPhongMaterial({
+      color,
+      shininess: 55,
+      specular: 0x526375,
+      side: T.DoubleSide,
+    });
+    const node = new T.Mesh(g, material);
+    node.name = name;
+    node.castShadow = node.receiveShadow = true;
+    body.add(node);
+    return material;
+  }
+  // The closed case replaces the electronics, including their undersides.
+  for (const name of ["cf2_1", "cf2_2", "cf2_3", "cf2_5"]) {
+    const mesh = body.getObjectByName(name);
+    mesh.removeFromParent();
+    mesh.geometry.dispose();
+    mesh.material.dispose();
+  }
+  loft(
+    "护臂",
+    0x486078,
+    [
+      [10, 2.65, 1.2],
+      [15, 2.65, 1.2],
+      [22, 2.32, 1.09],
+      [36.5, 2.23, 1.06],
+      [42, 2.77, 1.13],
+      [45.5, 2.78, 1.09],
+    ],
+    true,
+  );
+  loft("下壳", 0xc2d3df, [
+    [2.573, 11.7, 11.8],
+    [2.68, 12.6, 12.2],
+    [3.32, 14.3, 13.2],
+    [4.78, 15.35, 14.08],
+    [5.45, 15.52, 14.28],
+    [5.64, 15.35, 14.18],
+  ]);
+  const belt = loft("环形腰封", 0x102537, [
+    [5.56, 15.15, 14.03],
+    [5.92, 15.49, 14.25],
+    [7.1, 15.98, 14.37],
+    [8.2, 16.05, 14.3],
+    [8.65, 15.84, 14.11],
+  ]);
+  const cover = loft("上壳", 0xe8f2fa, [
+    [8.53, 15.82, 14.05],
+    [8.76, 16.18, 14.42],
+    [9.36, 16.12, 14.39],
+    [10.8, 15.34, 13.94, -0.25],
+    [12.95, 13.2, 12.61, -0.55],
+    [14.04, 11.4, 11.42, -0.75],
+    [14.91, 9.24, 9.79, -0.95],
+    [15.48, 6.38, 7.26, -1],
+    [15.71, 4.18, 4.9, -1],
+    [15.82, 2, 2.6, -1],
+    [15.85, 0.55, 0.65, -1],
+  ]);
+  // Paint on the shell itself so markings never float when exploded.
+  function paint(material, code) {
+    material.customProgramCacheKey = () => code;
+    material.onBeforeCompile = (shader) => {
+      shader.vertexShader =
+        "varying vec3 shell;\n" +
+        shader.vertexShader.replace(
+          "#include <begin_vertex>",
+          "#include <begin_vertex>\nshell=position*1000.+vec3(.64073,.70395,0.);",
+        );
+      shader.fragmentShader =
+        "varying vec3 shell;\n" +
+        shader.fragmentShader.replace(
+          "#include <color_fragment>",
+          "#include <color_fragment>\n" + code,
+        );
+    };
+  }
+  paint(
+    cover,
+    `
+   float side=abs(shell.y);
+   float x=shell.x+.72*side;
+   if(shell.z>14.8 && side<4.2 && x<3.65 && x>1.6) diffuseColor.rgb=vec3(.012,.25,.49);
+   if(shell.z>14.8 && side<3.25 && x<.9 && x>-.65) diffuseColor.rgb=vec3(.013,.055,.10);
+   if(shell.z<9.3)diffuseColor.rgb=vec3(.06,.23,.33);
+ `,
+  );
+  paint(
+    belt,
+    `
+   float u=abs(shell.y);
+   if(shell.x>9. && length(vec2(max(u-7.,0.),shell.z-7.15))<.43) diffuseColor.rgb=vec3(.025,.86,1.);
+   if(shell.x< -10. && u<4. && abs(shell.z-7.15)<.28)diffuseColor.rgb=vec3(.99,.16,.045);
+ `,
+  );
+}
+
 function microDetails(body, rotors, batch) {
-  const T = THREE,
-    V = T.Vector3;
-  const pack = batch(body, "电池包细节"),
-    pcb = batch(body, "板卡与臂根"),
-    motors = batch(body, "电机饰环");
-  const copper = 0xdba23b,
-    ceramic = 0xd5c395,
+  const motors = batch(body, "电机饰环"),
     silver = 0xb9c4c6,
-    black = 0x16232b;
-  for (const s of [-1, 1]) {
-    // Encapsulated metal pouch with a folded edge and insulating tape.
-    pack.box(0, s * 13.52, 7.68, 20.32, 2.94, 7.06, s < 0 ? 0xe2a526 : 0x364250);
-    pack.box(0, s * 11.95, 11.17, 20.18, 0.34, 0.13, black);
-    pack.box(0, s * 15.02, 7.65, 19.83, 0.24, 5.94, s < 0 ? 0xc6831a : 0x263541);
-    pack.box(s * 10.066, 0, 7.6, 0.09, 23.8, 1.45, 0x606e7f);
-    for (let k = 0; k < 4; k++)
-      pack.box(-6 + k * 3.98, s * 13.46, 11.23, 2.45, 1.46, 0.083, 0x314352);
-  }
-  // A small polarity mark and charge bars visible through the retainer.
-  for (const s of [-1, 1]) {
-    pack.box(0, s * 4.75, 11.176, 15.9, 7.03, 0.088, s > 0 ? 0xd9e0db : 0x293b4d);
-    pack.box(-5.96, s * 4.75, 11.238, 1.95, 0.39, 0.064, s > 0 ? 0xde492b : silver);
-    if (s > 0) pack.box(-5.96, s * 4.75, 11.246, 0.39, 1.95, 0.067, 0xde492b);
-    for (let j = 0; j < 6; j++)
-      pack.box(
-        -2.7 + j * 1.45,
-        s * 4.75,
-        11.24,
-        1,
-        3.2,
-        0.06,
-        s > 0 ? 0x4b606c : j < 4 ? 0x53c7a9 : 0x637480,
-      );
-  }
-  for (const s of [-1, 1]) {
-    const path = [
-      [3 + s * 0.75, -14.95, 7],
-      [3 + s * 0.75, -17.7, 7.65],
-      [6.3 + s * 0.6, -19, 6.7],
-      [8.2 + s * 0.65, -18.4, 4.7],
-      [8.2 + s * 0.65, -16.55, 3.55],
-    ].map((p) => new V(...p));
-    pack.put(
-      new T.TubeGeometry(new T.CatmullRomCurve3(path), 24, 0.46, 10),
-      s > 0 ? 0xdb3930 : 0x1a2431,
-      0,
-      0,
-      0,
-    );
-  }
-  pack.box(8.2, -15.93, 3.64, 3.68, 2.14, 1.97, 0xd6dcce);
-  pack.box(8.2, -15.99, 4.68, 1.55, 1.21, 0.18, silver);
-  // Pads, ICs, status lights and strain relief at each motor.
-  for (const { node, motor } of rotors) {
+    black = 0x16232b,
+    copper = 0xdba23b;
+  for (const { node } of rotors) {
     const x = node.position.x * 1000,
       y = node.position.y * 1000;
-    const dx = Math.sign(x) * Math.SQRT1_2,
-      dy = Math.sign(y) * Math.SQRT1_2;
-    function chip(l, t, z, w, b, h, c) {
-      pcb.put(
-        new T.BoxGeometry(w, b, h).rotateZ(Math.atan2(dy, dx)),
-        c,
-        -0.64073 + l * dx - t * dy,
-        -0.70395 + l * dy + t * dx,
-        z,
-      );
-    }
-    for (const t of [-1.09, 1.09]) chip(29.5, t, 4.235, 16, 0.105, 0.033, copper);
-    chip(20.1, 0, 4.72, 3.5, 3.15, 1, black);
-    for (let i = -2; i <= 2; i++)
-      for (const s of [-1, 1]) chip(20.1 + i * 0.63, s * 1.67, 4.45, 0.28, 0.54, 0.49, silver);
-    for (const s of [-1, 1]) {
-      chip(23.37, s * 0.79, 4.53, 1.23, 0.76, 0.63, ceramic);
-      for (const e of [-1, 1]) chip(23.37 + e * 0.57, s * 0.79, 4.56, 0.25, 0.78, 0.66, silver);
-    }
-    chip(26.2, 0, 4.5, 2.05, 2.05, 0.58, black);
-    chip(
-      26.2,
-      0,
-      4.96,
-      1.51,
-      1.35,
-      0.39,
-      motor === 4 ? 0xff604d : motor === 1 ? 0x37e595 : 0x37abff,
-    );
     for (const z of [5.04, 10.63]) motors.ring(x, y, z, 3.21, 0.44, 0x283944);
     motors.ring(x, y, 10.25, 3.15, 0.24, copper);
     motors.ring(x, y, 11, 3.04, 0.24, silver);
@@ -154,5 +221,5 @@ function microDetails(body, rotors, batch) {
     cap.box(0, 0, 2.008, 0.69, 0.13, 0.034, black);
     cap.finish(0.001);
   }
-  for (const group of [motors, pack, pcb]) group.finish(0.001);
+  motors.finish(0.001);
 }

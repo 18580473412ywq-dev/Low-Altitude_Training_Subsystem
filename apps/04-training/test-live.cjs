@@ -240,7 +240,7 @@ module.exports = async function live(page) {
   await click("#spin");
   await click('[data-id="UAV-01"]');
   assert.deepEqual(await page.evaluate(() => ({ ...viewer.renderer.info.memory })), {
-    geometries: 18,
+    geometries: 16,
     textures: 2,
   });
   // An enlarged guarded rotor moves its own support. Observe the change
@@ -307,7 +307,7 @@ module.exports = async function live(page) {
   }
   await click('[data-id="UAV-01"]');
   assert.deepEqual(await page.evaluate(() => ({ ...viewer.renderer.info.memory })), {
-    geometries: 18,
+    geometries: 16,
     textures: 2,
   });
   console.log("Original form, both leaves, draft, Escape, phase, group undo and live orbit passed");
