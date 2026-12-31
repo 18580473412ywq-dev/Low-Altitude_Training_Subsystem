@@ -299,3 +299,5 @@ node test-lab.cjs 9 离线 Edge 通过。UAV 标准 13,923 组中可用 11,107�
 [机型库](review/v09/shared-library.png) · [外壳近景](review/v09/shared-shell.png) · [UAV-01 改装实验](review/v09/shared-experiment.png) · [EVT-01 实验](review/v09/shared-quad.png) · [EVT-02 小窗](review/v09/shared-small.png)
 
 限制与下一步　外壳和曲线为教学展示，沿用原 27 g 和经验气动参数，未新增实机标定或多节点测试。当前页内互通，跨窗口或刷新需 JSON。夸克只验启动，完整交互用 Edge。原 Three.js 经典脚本有弃用警告。等待外壳造型、参数布局与切换体验评审，未推进新版本。
+
+2026-12-31 · V0.9 评审反馈已收，V0.10 待开发。用户限定 02 兼容、自动保存与多方案、风洞白雾三项，精简七页布局，并将直连最新版 01、02、03 列为 P0。见 [后续优化与跨系统联调](OPTIMIZATION.md)。本轮只更新交接文档和旧方案入口。git ls-remote --heads https-origin 确认 04 基线 2bbe76a、远端 main f7c81f1，最新版 01、02 尚未完全同步。启动仍为双击「启动训练.cmd」。未修改或运行程序，既往新版 02 联测 el、cabin 未定义尚待解决。下一步由讨论窗口安排开发窗口先做 V0.10，运行 node test.cjs、node test-lab.cjs 和最新版组合下的 node test-lab.cjs 8，另验正式入口。教学近似和独立分支测试均不能替代最新版实际联调。
