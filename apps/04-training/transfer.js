@@ -18,7 +18,7 @@ Lab.add("handoff", (root) => {
       "02-sensors",
       "sensor",
       "M3 8V3H8M16 3H21V8M21 16V21H16M8 21H3V16M17 12A5 5 0 1 0 7 12A5 5 0 1 0 17 12",
-      "机载与跟随视角 · 双画面对照",
+      "应用到装配实验室 · 安装传感器并预览",
     ],
     [
       "03",
@@ -38,7 +38,7 @@ Lab.add("handoff", (root) => {
     <div id="receivers"></div>
     <div class="reserve"><button id="sendFile" ${verified ? "" : "disabled"}>导出验证 JSON</button>
     <details><summary>手动导入与旧版兼容</summary>
-    <p>若正式页有接收功能，可在该页导入验证 JSON。若没有，需先更新接收端。以下为旧版演示，不能证明正式系统已接入。</p>
+    <p>在 02 装配实验室的方案菜单点「导入 JSON」接收验证包。01、03 需配套接收端。以下为旧版演示，不能证明正式系统已接入。</p>
     <div class="oldLinks"></div></details></div>
   </section>`;
   let pending = null;
@@ -117,16 +117,17 @@ Lab.add("handoff", (root) => {
      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="${icon}"/></svg>
      <div><h3><span>${id}</span> ${name}</h3><p>${description}</p></div>
      <output id="target-${id}" role="status" data-state="${excluded ? "excluded" : "idle"}">${excluded ? "不接收 UAV" : verified ? "可发起" : "待验证"}</output>
-     <button id="link-${id}" aria-label="打开${name}正式入口" ${excluded || !verified ? "disabled" : ""}>打开正式入口 ↗</button>
+     <button id="link-${id}" aria-label="打开${name}正式入口" ${excluded || !verified ? "disabled" : ""}>${id === "02" ? "应用到 02 ↗" : "打开正式入口 ↗"}</button>
      </div>`,
     );
     const button = $("link-" + id);
     button.onclick = () => launch(id, folder, $("target-" + id), button);
+    if (id === "02") continue;
     root
       .querySelector(".oldLinks")
       .insertAdjacentHTML(
         "beforeend",
-        `<a href="${legacy}.html${id === "02" ? "?compat=c054d34" : ""}" target="_blank" rel="noopener">${id} ${name}${id === "02" ? "（仅 c054d34）" : ""} ↗</a>`,
+        `<a href="${legacy}.html" target="_blank" rel="noopener">${id} ${name} ↗</a>`,
       );
   }
   $("sendFile").onclick = () => {

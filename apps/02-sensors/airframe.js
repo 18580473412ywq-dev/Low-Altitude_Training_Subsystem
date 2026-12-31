@@ -39,7 +39,8 @@
         +input.min,
         Math.min(
           +input.max,
-          +input.value + (e.key === "ArrowUp" ? step : -step),
+          +input.value +
+            (e.key === "ArrowUp" ? 1 : -1) * +(input.dataset.delta || step),
         ),
       ).toFixed(4);
       input.dispatchEvent(new Event("input", { bubbles: true }));
@@ -215,7 +216,7 @@
     $("coverageInfo").open = false;
     error("");
     const s = slot(),
-      limit = Lab.airframes[frame.base].span;
+      limit = Lab.templateOf(frame).span;
     $("slotPicker").replaceChildren(
       ...frame.slots.map((v) => {
         const b = node("button", v.id);
@@ -235,6 +236,8 @@
         value: s.xyz[i],
       }),
     );
+    for (const id of names)
+      $(id).dataset.delta = frame.base === "UAV-01" ? "0.0005" : "0.05";
     const [x, y, z] = s.axis || [0, 0, -1];
     $("mountYaw").value = +(Math.atan2(x, -z) / rad).toFixed(2);
     $("mountPitch").value = +(Math.atan2(y, Math.hypot(x, z)) / rad).toFixed(2);
@@ -288,7 +291,7 @@
     if (frame.slots.length >= 6 || !validSlot()) return false;
     checkpoint();
     const id = [..."ABCDEF"].find((k) => !frame.slots.some((s) => s.id === k));
-    const scale = Lab.airframes[frame.base].scale;
+    const scale = Lab.templateOf(frame).scale;
     frame.slots.push({
       id,
       name: "扩展位 " + id,
@@ -377,7 +380,13 @@
     $("airDescription").textContent =
       base === "eve" ? "沿用 Eve 外形与座舱。" : "沿用 Kite 外形，无座舱。";
     $("saveAir").textContent = custom ? "更新机型" : "创建并切换";
-    $("dropAir").hidden = $("copyAir").hidden = !custom;
+    $("dropAir").hidden = $("copyAir").hidden = !custom || !!frame.trials;
+    if (frame.trials) {
+      $("templateName").textContent = base + " · 04";
+      $("airDescription").textContent =
+        "安装位和设备限额仅用于感知教学。结构与动力沿用 04 验证记录。";
+      $("saveAir").textContent = "应用安装位";
+    }
     $("airStage").prepend(stage);
     box.showModal();
     tab(false);
@@ -422,6 +431,7 @@
       },
     );
   function save(copy) {
+    if (copy && frame.trials) return;
     if (!validSlot()) return;
     const invalid = $("airProfile").querySelector(":invalid");
     if (invalid) {
@@ -461,6 +471,19 @@
       );
       for (const name of lost)
         lines.push(node("p", "新配置将移除 " + name, "warn"));
+      const channels = [],
+        faults = {};
+      if (data.trials) {
+        for (const id of plan.gimbal?.channels || []) {
+          if (a.items.some((item) => item.slot.id === id && Lab.canPan(item)))
+            channels.push(id);
+          else lines.push(node("p", "将移除 " + id + " 位吊舱通道", "warn"));
+        }
+        for (const [id, fault] of Object.entries(plan.faults || {})) {
+          if (fit[id] && fit[id] === original[id]) faults[id] = fault;
+          else lines.push(node("p", "将移除 " + id + " 位故障设置", "warn"));
+        }
+      }
       for (const issue of a.issues) lines.push(node("p", issue, "warn"));
       if (!a.issues.length) lines.push(node("p", "装配规格达标", "ok"));
       lines.push(
@@ -484,8 +507,10 @@
           close();
           plan.frames = { ...plan.frames, [id]: data };
           plan.fits[id] = fit;
-          delete plan.gimbal;
-          delete plan.faults;
+          if (channels.length) plan.gimbal = { ...plan.gimbal, channels };
+          else delete plan.gimbal;
+          if (Object.keys(faults).length) plan.faults = faults;
+          else delete plan.faults;
           plan.airframe = id;
           selected = active;
           update("已应用 " + data.name);

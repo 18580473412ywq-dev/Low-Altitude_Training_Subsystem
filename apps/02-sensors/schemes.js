@@ -2,8 +2,32 @@
 // the current working copy, including unsaved fits and new device models.
 function schemes() {
   const key = "02.sensors.plans.3",
-    draftKey = key + ".draft",
     legacy = "02.sensors.scheme.1";
+  const route = new URLSearchParams(location.hash.slice(1));
+  const request = route.get("target") === "02" && route.get("from04");
+  const tabKey = key + ".request." + request;
+  const prefix = key + ".training.";
+  const detached = tabKey + ".replacement";
+  const draftStore = () =>
+    draftKey === detached ? sessionStorage : localStorage;
+  let draftKey = request ? null : key + ".draft";
+  // Use the entire normalised design rather than a short hash or a changing popup ID.
+  function trainingKey(packet) {
+    return (
+      prefix +
+      packet.model_version +
+      "." +
+      JSON.stringify(packet.parameters, (_, v) =>
+        v && typeof v === "object" && !Array.isArray(v)
+          ? Object.fromEntries(
+              Object.keys(v)
+                .sort()
+                .map((k) => [k, v[k]]),
+            )
+          : v,
+      )
+    );
+  }
   let active = null,
     baseline = "",
     records = [],
@@ -32,8 +56,9 @@ function schemes() {
   }
   function remember() {
     if (!ready) return;
+    if (!draftKey) return summary();
     try {
-      localStorage.setItem(
+      draftStore().setItem(
         draftKey,
         JSON.stringify({ active, document: Lab.pack(plan) }),
       );
@@ -55,7 +80,12 @@ function schemes() {
         store([{ name: "旧版方案", id: "legacy", document: migrated }]);
         message = "已迁移旧版方案，原存档保留";
       }
-      const draft = JSON.parse(localStorage.getItem(draftKey));
+      if (request) {
+        const pinned = sessionStorage.getItem(tabKey);
+        if (pinned === detached || pinned?.startsWith(prefix))
+          draftKey = pinned;
+      }
+      const draft = draftKey && JSON.parse(draftStore().getItem(draftKey));
       const saved = records.find(
         (r) => r.id === (draft ? draft.active : "legacy"),
       );
@@ -64,12 +94,24 @@ function schemes() {
         baseline = JSON.stringify(Lab.load(saved.document));
       }
       if (draft || saved) {
-        plan = Lab.load((draft || saved).document);
+        const restored = Lab.load((draft || saved).document);
+        if (
+          request &&
+          draftKey !== detached &&
+          draft &&
+          !Object.values(restored.frames || {}).some(
+            (f) => f.trials && trainingKey(f.trials) === draftKey,
+          )
+        )
+          throw Error("联调草稿与当前请求不匹配");
+        plan = restored;
         selected = Lab.frameOf(plan).slots[0].id;
         if (!message) message = "已恢复上次编辑草稿";
       }
     } catch {
-      message = "本地存储不可用或数据异常，请检查方案库或导入 JSON。";
+      message = "草稿读取失败，原存档已保留。可在内存编辑、另存或导入 JSON。";
+      draftKey = null;
+      active = null;
       available = false;
     }
     ready = true;
@@ -156,6 +198,18 @@ function schemes() {
       ],
       "确认" + (id ? "重载" : "替换"),
       () => {
+        // A different file or named plan opened inside a linked tab is a separate
+        // edit. Keep it across refreshes without writing to either original draft.
+        const source = state.frames?.[state.airframe]?.trials;
+        if (request && (!source || trainingKey(source) !== draftKey)) {
+          draftKey = detached;
+          try {
+            sessionStorage.setItem(tabKey, detached);
+          } catch {
+            draftKey = null;
+            available = false;
+          }
+        }
         active = id;
         baseline = JSON.stringify(state);
         byId("libraryBox").close();
@@ -222,5 +276,53 @@ function schemes() {
   byId("closeLibrary").onclick = () => byId("libraryBox").close();
   byId("save").onclick = () => save();
   byId("saveAs").onclick = () => save(true);
-  return { start, remember, replace };
+  function receive(state) {
+    const id = state.airframe,
+      packet = state.frames[id].trials;
+    const slot = trainingKey(packet);
+    let raw;
+    try {
+      raw = localStorage.getItem(slot);
+    } catch {
+      available = false;
+    }
+    const draft = raw && JSON.parse(raw);
+    if (draft) {
+      const restored = Lab.load(draft.document);
+      const existing = restored.frames?.[id]?.trials;
+      if (!existing || trainingKey(existing) !== slot)
+        throw Error("联调草稿已替换，请手动导入并核对");
+      verifyRun(existing, packet);
+      if (restored.airframe !== id) {
+        restored.airframe = id;
+        delete restored.gimbal;
+        delete restored.faults;
+      }
+      restored.frames[id].trials = packet;
+      state = restored;
+    }
+    const previous = { plan, active, baseline, selected, draftKey };
+    try {
+      const saved = records.find((r) => r.id === draft?.active);
+      active = saved?.id || null;
+      baseline = saved ? JSON.stringify(Lab.load(saved.document)) : "";
+      draftKey = slot;
+      apply(
+        state,
+        "已接收 " + id + (draft ? " · 已恢复本机装配" : " · 已重建改装模型"),
+      );
+      try {
+        sessionStorage.setItem(tabKey, slot);
+      } catch {
+        available = false;
+        summary();
+      }
+      return state;
+    } catch (error) {
+      ({ plan, active, baseline, selected, draftKey } = previous);
+      render();
+      throw error;
+    }
+  }
+  return { start, remember, replace, receive };
 }

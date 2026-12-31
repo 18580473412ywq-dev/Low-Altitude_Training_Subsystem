@@ -4,17 +4,19 @@ const payload = (() => {
   if (!location.hash) return null;
   try {
     const p = JSON.parse(decodeURIComponent(location.hash.slice(1)));
-    const frame = /^frame[0-9]{1,16}$/.test(p.airframe)
-      ? Lab.validateFrame(p.frame)
-      : null;
+    const frame =
+      p.frame?.trials || /^frame[0-9]{1,16}$/.test(p.airframe)
+        ? Lab.validateFrame(p.frame)
+        : null;
     const airframe = frame
-      ? { ...Lab.airframes[frame.base], ...frame }
+      ? { ...Lab.templateOf(frame), ...frame }
       : Lab.airframes[p.airframe];
     if (
       !airframe ||
+      (frame?.trials && p.airframe !== frame.base) ||
       typeof p.scenario !== "string" ||
       !Array.isArray(p.items) ||
-      (airframe.display !== "cockpit-mfd" && p.items.length !== 0) ||
+      (!Lab.supportsDevices(airframe) && p.items.length !== 0) ||
       p.items.length > airframe.slots.length
     )
       return null;
@@ -31,6 +33,7 @@ const payload = (() => {
     }
     if (p.gimbal) Lab.validatePod(p.gimbal, p.items);
     if (p.faults) FaultSim.validate(p.faults, p.items);
+    if (frame) p.frame = frame;
     return p;
   } catch {
     return null;
@@ -672,6 +675,9 @@ const feeds = (() => {
     return true;
   }
   return {
+    get pod() {
+      return pod;
+    },
     lensState() {
       return current?.device.kind === "rgb"
         ? { id: current.id, lens, lock }

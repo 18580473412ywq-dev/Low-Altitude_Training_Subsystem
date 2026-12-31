@@ -44,6 +44,17 @@
 
 公共脚本暂留在 apps/01-scene，避免迁移资源或破坏原入口。两个页面各有独立的渲染状态。world.js 提供 resizeScene、climate 和 render，city.js 的 city.load(src) 只读取离线地图，city.start() 继续服务 01 的飞行界面。02 继续复用 01 的 cockpit.js、pilot.js 和 controls.js 提供仪表、座舱及悬停状态，自行管理相机、分屏与光学模型。后续封装保留相邻目录结构，具体依赖见 02 README。修改共用逻辑后回归两个入口。
 
+## 04 → 02 正式装配联调 · 2026-12-31
+
+本分支在 `40b6d0c` 的 01、02 V0.12 基线上，按 `8b1cf9b` 同步 03 目录。04 V0.10 第一阶段只接入 02。保留相邻的 `apps/01-scene`、`apps/02-sensors`、`apps/04-training`，正式入口为 [04 机型库](apps/04-training/index.html) 和 [02 装配实验室](apps/02-sensors/index.html)。Windows 双击启动，浏览器本地运行。
+
+- 04 仅发送通过初检和六项性能验证的 `04-trials` 1.0 包。机型号、请求和限位尺寸、逐桨参数、工况与 `validation.basis` 和六组重算结果必须一致。机型网格及算法均从 04 的本地资源读取。
+- 04 在正式入口地址的片段中附上 from04 请求号和 target=02。接收端就绪后向发起窗口移交单次 MessageChannel 端口，依次传递 `04-ready`、`04-trials`、`04-result`。回执须匹配目标窗口、请求和机型。受限环境可在 02 直接导入验证 JSON。
+- 带改装机型的 02 装配记录采用 `02-sensors` 1.6。`parameters.editor.frames[机型号].trials` 保存原验证包，安装位、型号、吊舱和故障仍由 02 维护。机体坐标按右、上、后，单位米，前向为负 Z。设备教学配额不能作为 04 载荷能力或适航结论。
+- 当前改装机型不能进入 01。切回 Eve 后，普通文件导出与进入 01 均排除未启用的改装机型，保留原 01 支持的版本，02 本地方案库保持完整。本阶段不改变 01 训练、评分及 03 任务执行。
+
+详见 [02 接口](apps/02-sensors/INTERFACE.md) 和 [04 联调与复测](apps/04-training/INTEGRATION.md)。
+
 ## Git 与记录
 
 主分支 main。查看近期记录用 git log --oneline -10。模块进度以各自 HANDOFF.md 和对应提交为准。origin 保留用户提供的 SSH 地址，https-origin 为同一仓库的 HTTPS 地址。本机 SSH 端口 22 连接中断，当前使用 HTTPS 同步。安装包另存于本地 dist 目录。

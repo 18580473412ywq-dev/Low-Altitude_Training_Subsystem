@@ -1004,3 +1004,16 @@ dialog summary {
   white-space: pre-line;
   line-height: 1.5;
 }
+
+/* Keep the training rack and its selection controls in view on short desktops. */
+#trainingInfo {
+  color: #a4d7e9;
+  font-size: 13px;
+  line-height: 1.55;
+  text-wrap: pretty;
+}
+@media (min-width: 901px) {
+  body[data-work="assembly"]:has(#trainingInfo:not([hidden])) {
+    min-height: 0;
+  }
+}

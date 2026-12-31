@@ -7,6 +7,9 @@ const pos = new T.Vector3(),
 mode = "H";
 power = motors = navLights = true;
 const aircraft = buildAircraft();
+const training = payload?.frame?.trials
+  ? trainingPreview(payload.frame, payload.items, aircraft)
+  : null;
 const instruments = buildDisplays(el("displays"));
 function drawDisplays(...args) {
   const changed = instruments(...args);
@@ -143,7 +146,9 @@ function changeView() {
     ? "拖动转头 · 双击回正 ｜ 视线中心按绿光估算，材料、眩光与高度均未标定。"
     : "拖动环绕 · 滚轮缩放 ｜ 舱外不应用舱窗模型。";
   feeds.sync();
-  camera.fov = pilot ? 66 : 60;
+  camera.fov = pilot ? (training?.template.fov ?? 66) : 60;
+  if (training)
+    camera.near = pilot ? 0.6 : Math.min(0.6, training.template.span / 50);
   camera.updateProjectionMatrix();
   center();
 }
@@ -235,12 +240,13 @@ function animate(now) {
   const dt = Math.min(0.1, (now - last) / 1000);
   last = now;
   const pilot = uniforms.inCabin.value;
-  aircraft.update(pos, yaw, 0, 0, dt, !pilot, 1, true, false);
+  aircraft.update(pos, yaw, 0, 0, dt, !pilot, 1, !training, false);
+  training?.update(dt);
   if (pilot) {
     head.setFromEuler(new T.Euler(pitch, -look, 0, "YXZ"));
     camera.rotation.set(0, -yaw, 0, "YXZ");
     camera.position
-      .set(0, 0.52, -1.5)
+      .fromArray(training?.template.eye ?? [0, 0.52, -1.5])
       .applyQuaternion(camera.quaternion)
       .add(pos);
     camera.quaternion.multiply(head);
@@ -248,12 +254,20 @@ function animate(now) {
   } else {
     camera.position
       .setFromSphericalCoords(
-        zoom * Math.max(16, 25 / camera.aspect),
+        zoom *
+          (training
+            ? training.template.span * Math.max(1.45, 1.36 / camera.aspect)
+            : Math.max(16, 25 / camera.aspect)),
         Math.PI / 2 - tilt,
         orbit - yaw,
       )
       .add(pos);
-    camera.rotation.set(-tilt + 0.13, orbit - yaw, 0, "YXZ");
+    camera.rotation.set(
+      -tilt + (training ? 0.035 : 0.13),
+      orbit - yaw,
+      0,
+      "YXZ",
+    );
   }
   renderer.setViewport(0, 0, w, h);
   render(dt);
@@ -289,6 +303,8 @@ Promise.all([
   aircraft.exterior.ready,
 ])
   .then(() => {
+    if (!training && !payload && location.hash.includes("04-trials"))
+      throw Error("改装验证失败，请在装配页重新导入");
     reset();
     if (parent !== window) parent.postMessage({ type: "previewReady" }, "*");
     requestAnimationFrame(animate);

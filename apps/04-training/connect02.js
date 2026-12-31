@@ -1,87 +1,105 @@
-// Optional partner include, after the formal page's own scripts.
-// Never boot a second sensor app or create substitutes for its missing globals.
-(async () => {
-  const self = document.currentScript,
-    hash = new URLSearchParams(location.hash.slice(1));
-  const legacy = self.dataset.compat === "c054d34";
-  if (!legacy && (hash.get("target") !== "02" || !hash.has("from04"))) return;
-  const url = (file) => new URL(file, self.src).href;
-  const css = document.createElement("link");
-  css.rel = "stylesheet";
-  css.href = url("receive.css");
-  document.head.append(css);
-  const bar = document.createElement("div");
-  bar.id = "transfer";
-  bar.innerHTML =
-    "<b>04 → 02" +
-    (legacy ? " · 旧版" : "") +
-    '</b><button id="eveBack" disabled>恢复 Eve</button><label>接收 JSON · O<input id="receive" type="file" accept=".json" hidden disabled /></label><output id="receipt" role="status">等待 02 场景就绪…</output>';
-  document.body.prepend(bar);
-  const error = (reason) => {
-    const out = bar.querySelector("output");
-    out.textContent = "未接入 · " + reason;
-    out.title = out.textContent;
-    out.style.color = "#ffba70";
+// Shared 04 geometry and trial verification, used by the three 02 documents.
+// No executable paths, mesh data or material names come from a plan.
+const Training04 = (() => {
+  const profiles = {
+    "UAV-01": { size: 0.009, eye: [0, -0.012, -0.018], fov: 84, nose: 0.004, belly: 0.009 },
+    "EVT-01": { size: 0.82, eye: [0, -0.85, -2.15], fov: 68, nose: -1.5, belly: 1 },
+    "EVT-02": { size: 0.68, eye: [0, 0.05, -3.15], fov: 74, nose: -0.8, belly: -1 },
   };
-  const load = (file) =>
-    new Promise((resolve, reject) => {
-      const script = document.createElement("script");
-      script.src = url(file);
-      script.onload = resolve;
-      script.onerror = () => reject(Error("缺少 04 资源 " + file));
-      document.body.append(script);
-    });
-  try {
-    if (typeof el !== "function") throw Error("02 未提供 el，请核对正式入口的 feeds.js 和脚本顺序");
-    const missing = [
-      "perspective",
-      "optics",
-      "glass",
-      "hint",
-      "site",
-      "sky",
-      "hour",
-      "reset",
-      "displays",
-    ].find((id) => !el(id));
-    if (missing) throw Error("02 缺少控件 " + missing);
-    if (
-      !cabin?.renderCabin ||
-      !aircraft?.exterior?.ready ||
-      typeof changeView !== "function" ||
-      typeof render !== "function" ||
-      typeof last !== "number"
-    )
-      throw Error("02 的座舱或渲染接口不兼容");
-    await aircraft.exterior.ready;
-    if (!aircraft.exterior.eve) throw Error("02 默认机型未就绪");
-    // Wait for a *rendered* scene. No camera changes or file input before this.
-    const start = performance.now();
-    while (!last) {
-      if (performance.now() - start > 10000) throw Error("02 未完成首帧，请检查本地地图和依赖");
-      await new Promise(requestAnimationFrame);
+  const cache = new WeakMap();
+  function template(packet) {
+    if (cache.has(packet)) return cache.get(packet);
+    if (!Object.hasOwn(profiles, packet?.scenario_id) || !packet.parameters?.requested)
+      throw Error("缺少受支持的 04 机型或结构请求值");
+    const {
+      m,
+      design: { id },
+    } = checkPacket(packet);
+    try {
+      // Compute bounds from the installed parts, including the new blades and guards.
+      const V = THREE.Vector3,
+        box = new THREE.Box3(),
+        meshes = [];
+      m.root.updateMatrixWorld(true);
+      m.root.traverseVisible((o) => {
+        if (!o.isMesh) return;
+        meshes.push(o);
+        const points = o.geometry.attributes.position,
+          v = new V();
+        for (let i = 0; i < points.count; i++)
+          box.expandByPoint(v.fromBufferAttribute(points, i).applyMatrix4(o.matrixWorld));
+      });
+      const { size: scale, eye, fov, nose, belly } = profiles[id];
+      const span = Math.max(...box.getSize(new V()).toArray());
+      function surface(start, dir) {
+        const ray = new THREE.Raycaster(start, dir);
+        const hit = ray.intersectObjects(meshes, false)[0];
+        if (!hit) throw Error("未找到机体安装表面");
+        return hit.point
+          .addScaledVector(dir, -0.16 * scale)
+          .toArray()
+          .map((x) => +x.toFixed(5));
+      }
+      const data = {
+        model: id,
+        resource: "04:" + packet.model_version + "/" + id,
+        display: id === "UAV-01" ? "remote-mfd" : "cockpit-mfd",
+        span,
+        scale,
+        ground: box.min.y,
+        eye,
+        fov,
+        nose: surface(new V(0, nose, -span), new V(0, 0, 1)),
+        belly: surface(new V(0, -span, belly), new V(0, 1, 0)),
+      };
+      cache.set(packet, data);
+      return data;
+    } finally {
+      releaseAirframe(m);
     }
-    if (window.airframes !== undefined) throw Error("已有机型库，请勿重复安装 04 接口");
-    window.airframes = {};
-    for (const file of [
-      "models/UAV-01",
-      "models/EVT-01",
-      "models/EVT-02",
-      "micro",
-      "details",
-      "source-blade",
-      "blades",
-      "fittings",
-      "structure",
-      "airframe",
-      "engine",
-      "exchange",
-      "receiver",
-      "sense",
-    ])
-      await load(file + ".js");
-    if (!window.sense04) throw Error("02 接收接口未安装");
-  } catch (e) {
-    error(e.message);
   }
+  function frame(packet) {
+    const t = template(packet),
+      id = t.model;
+    const optics = ["rgb", "thermal", "night", "laser"];
+    return {
+      base: id,
+      name: id + " · 04 改装",
+      trials: packet,
+      // Teaching budgets for the sensor rack only, not flight clearances.
+      kg: id === "UAV-01" ? 1.6 : 18,
+      watts: id === "UAV-01" ? 38 : 260,
+      slots: [
+        { id: "A", name: "机鼻", xyz: [...t.nose], axis: [0, -0.12, -1], accept: [...optics] },
+        {
+          id: "B",
+          name: "机腹",
+          xyz: [...t.belly],
+          axis: [0, -0.45, -1],
+          accept: [...optics, "radar"],
+        },
+        { id: "C", name: "航电舱", xyz: [0, 0, 0], internal: true, accept: ["inertial"] },
+      ],
+    };
+  }
+  function designState(packet, current) {
+    const f = Lab.validateFrame(frame(packet)),
+      id = f.base;
+    const state = structuredClone(current);
+    state.airframe = id;
+    state.frames = { ...state.frames, [id]: f };
+    if (Object.keys(state.frames).length > 20) throw Error("机型库已满，请先另存并整理方案");
+    if (Object.entries(Lab.frames(state)).some(([k, v]) => k !== id && v.name === f.name))
+      throw Error("机型名称冲突，请先修改同名机型");
+    state.fits[id] =
+      id === "UAV-01" ? { A: "compact", B: "tiny", C: "micro" } : { A: "color", B: "ir", C: "imu" };
+    delete state.faults;
+    delete state.gimbal;
+    return state;
+  }
+  function model(packet) {
+    const t = template(packet);
+    return buildAirframe(t.model, packet.parameters);
+  }
+  return { template, designState, model };
 })();

@@ -229,3 +229,15 @@
 - 双击 02 启动感知.cmd，以默认 Eve 进入 01 飞行，点 SENS 选 C 位 R-12，查看[感知窗口](../02-sensors/review/v012-radar-single.jpg)。进入冷启动与定点悬停独立练习，选 C 位，打开[设置](../02-sensors/review/v012-radar-settings.jpg)切换训练起点与方案原址。也可在 01 载入 example-v011.json，先恢复全部再查看。
 - 在 apps/02-sensors 执行 node test-radar-layout.cjs，再设 $env:REVIEW_DIR='node_modules/v08-reg' 分别运行 node test-link-review.cjs、node test-link.cjs、node test-v012.cjs、node test-v04.cjs、node test-compare.cjs。6 项均通过。离线 Edge 检查 1280×720、390×844、单双路、无回波、信号中断、六类设备与吊舱。初测发现副窗残留数据并清理，复测修正布靶切换后测试先于下一帧读取的问题。
 - 读数仍是模拟值。窄屏雷达图内文字受画幅限制，优先看图下方读数。未在实体手机上验证。未改飞行、故障或文件协议，等待用户反馈排版效果。
+
+## 2026-12-31 · 04 V0.10 → 02 V0.12 正式装配 · 第一阶段待评审
+
+用户授权在 work/04-training 统一联动。沿用 `40b6d0c` 的 V0.12 基线。原装配页只解析 02 文件，旧的 04 脚本要求 el 和座舱已初始化。正式页的 el 实际来自预览 iframe 的 feeds.js。本轮把接收、复核与三维装配移到 index.html，保留原 preview.html 感知流程。
+
+- 双击「启动感知.cmd」可直接从「更多 → 导入 JSON」导入有效 04 验证文件。另一条路径从 04 完成六项后点「应用到 02」。点机型管理编辑 A 位，在装配页安装可见光、配置 A/B 吊舱，进入感知预览选择设备。用「保存」和方案库重开，或在当前改装机型下导出 1.6 方案。
+- 复用 04 本地网格和计算基线。显示、拾取及舱外预览共用同一套坐标与参数，实体设备和传感器探头取同一安装位。UAV 使用遥测台，不开放 01。保留普通 Eve 到 01 的传感器通道。机型库保存完整，导出 Eve 时剔除未激活的 04 机型。
+- 评审中发现移动挂点会清除吊舱与故障、近侧桨盘被侧栏遮住、重复接入覆盖联调草稿。现保留兼容通道，失效项先提示，回正留边。02 联调草稿按设计隔离。损坏的存档保持原样，联调窗口替换为其他方案时写入当前会话，原 02 草稿与命名记录不变。
+
+在本目录设置 `$env:REVIEW_DIR='node_modules/phase1'`，离线 Edge 159.0.4402.78 运行 `node test-v012.cjs`、`node test-link.cjs`、`node test-v010-mount.cjs`、`node test-v011.cjs`、`node test-compare.cjs`、`node test-radar-layout.cjs` 均通过。最终又复测 `node test-link.cjs`、`node test-v012.cjs`、`node test-v04.cjs` 和 `node test-v07.cjs`，均退出 0。旧 1.0–1.5 七份样例读取、打包与重读一致。04 侧正式入口三机一键与手动、重开及异常路径见[实测截图](../04-training/review/phase1/README.md)和[交接](../04-training/HANDOFF.md)。
+
+限制　感知教学配额不表示实际载荷。未标定真实镜头、质量、惯性、机械稳像或设备供电，读数为模拟。02 导出的改装方案只供 02 重开，未接入 01 飞行。等待用户评审。

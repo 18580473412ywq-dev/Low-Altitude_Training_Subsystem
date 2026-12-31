@@ -59,7 +59,8 @@
       <aside id="task">
         <h2>飞行器<button id="editAir">机型管理</button></h2>
         <select id="plane" aria-label="机型"></select>
-        <p class="warn" id="noCabin" hidden>无座舱，预览仅提供通用光学演示</p>
+        <p id="trainingInfo" hidden></p>
+          <p class="warn" id="noCabin" hidden>无座舱，预览仅提供通用光学演示</p>
         <hr />
         <h2>任务场景</h2>
         <select id="mission" aria-label="任务场景"></select>
@@ -449,7 +450,22 @@
     <script src="../01-scene/assets/eve.js"></script>
     <script src="../01-scene/model.js"></script>
     <script src="faults.js"></script>
+    <script>window.airframes = {};</script>
+    <script src="../04-training/models/UAV-01.js"></script>
+    <script src="../04-training/models/EVT-01.js"></script>
+    <script src="../04-training/models/EVT-02.js"></script>
+    <script src="../04-training/micro.js"></script>
+    <script src="../04-training/details.js"></script>
+    <script src="../04-training/source-blade.js"></script>
+    <script src="../04-training/blades.js"></script>
+    <script src="../04-training/fittings.js"></script>
+    <script src="../04-training/structure.js"></script>
+    <script src="../04-training/airframe.js"></script>
+    <script src="../04-training/engine.js"></script>
+    <script src="../04-training/exchange.js"></script>
+    <script src="../04-training/connect02.js"></script>
     <script src="catalogue.js"></script>
+    <script src="hardware.js"></script>
     <script src="sound.js"></script>
     <script src="assembly.js"></script>
     <script src="planner.js"></script>
@@ -465,5 +481,6 @@
     <script src="scene-editor.js"></script>
     <script src="mount-tools.js"></script>
     <script src="airframe.js"></script>
+    <script src="receive-training.js"></script>
   </body>
 </html>

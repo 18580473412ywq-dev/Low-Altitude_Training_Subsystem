@@ -49,11 +49,7 @@ module.exports = async ({
         .replace("../03-planning/plan.js", "outputs/plan-8b.js");
       fs.writeFileSync(path.join(__dirname, "outputs", "v8plan.html"), html);
       await page.goto(file("outputs/v8plan.html"));
-    } else if (name === "sensor" && (process.env.CHECK_SPLIT || process.env.TRAINING_APPS)) {
-      await page.goto(file("../02-sensors/index.html") + "#from04=manual&target=02");
-      if (!(await page.locator("#receive").count()))
-        throw Error("02 正式页未安装接收接口，请与 02 窗口核对版本");
-    } else await page.goto(file(name + ".html") + (name === "sensor" ? "?compat=c054d34" : ""));
+    } else await page.goto(file(name + ".html"));
     await page.waitForSelector("#receive:enabled", { state: "attached" });
     for (const [width, height] of [
       [1440, 860],
@@ -61,7 +57,7 @@ module.exports = async ({
       [960, 540],
     ]) {
       await page.setViewportSize({ width, height });
-      const target = { flight: "restart", planning: "unload", sensor: "eveBack" }[name];
+      const target = { flight: "restart", planning: "unload" }[name];
       await click(target);
       const [chooser] = await Promise.all([
         page.waitForEvent("filechooser"),
@@ -250,60 +246,11 @@ module.exports = async ({
     await shot("v08-formal");
   }
   if (process.env.TRAINING_RECEIVER === "sensor" || !process.env.TRAINING_RECEIVER) {
-    await small();
-    await open("sensor");
-    for (const n of [0, 1, 2]) {
-      await send(n);
-      await page.waitForFunction(() => aircraft.group.visible && !aircraft.exterior.eve.visible);
-      const extent = await get(() => camera.position.distanceTo(pos) / sense04.plane.m.span);
-      assert(Math.abs(extent - Math.max(16, 25 / (await get(() => camera.aspect))) / 12) < 0.01);
-      if (n === 0) await shot("v08-sensor-small");
-      await page.selectOption("#perspective", "pilot");
-      await page.waitForFunction((v) => camera.fov === v, [84, 68, 74][n]);
-      const offset = await get(() =>
-        camera.position.clone().sub(pos).applyAxisAngle(up, yaw).toArray(),
-      );
-      console.log("mount", n, extent, offset);
-      assert(Math.abs(offset[2] + [0.018, 2.15, 3.25][n]) < 0.001);
-      await page.selectOption("#sky", "雨");
-      await click("clear");
-      const difference = () =>
-        get(
-          () =>
-            new Promise((resolve) =>
-              requestAnimationFrame(() => {
-                const c = document.createElement("canvas");
-                c.width = w * 2;
-                c.height = h;
-                const ctx = c.getContext("2d");
-                ctx.drawImage(renderer.domElement, 0, 0);
-                const data = ctx.getImageData(0, 0, w * 2, h).data;
-                let total = 0,
-                  count = 0;
-                for (let y = 0; y < h; y += 12)
-                  for (let x = 0; x < w; x += 12) {
-                    const i = 4 * (2 * w * y + x);
-                    total += Math.abs(data[i] - data[i + w * 4]);
-                    count++;
-                  }
-                resolve(total / count);
-              }),
-            ),
-        );
-      const a = await difference();
-      await fill("gain", 55);
-      const b = await difference();
-      console.log("pixel difference", a, b);
-      assert(a < 1 && b > 5);
-      if (n === 2) {
-        await large();
-        await shot("v08-sensor");
-      }
-    }
-    await page.setViewportSize({ width: 1366, height: 768 });
-    await click("eveBack");
+    await large();
+    await page.goto(file("../02-sensors/index.html"));
+    await page.waitForFunction(() => typeof studioView !== "undefined" && studioView.asset.eve);
+    await require("./test-assembly.cjs").files(page, packets);
     await shot("v08-restore");
-    assert(await get(() => !sense04.plane && aircraft.exterior.eve.visible));
   }
   if (process.env.TRAINING_RECEIVER === "planning" || !process.env.TRAINING_RECEIVER) {
     await small();

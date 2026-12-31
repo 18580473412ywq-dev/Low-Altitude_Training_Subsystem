@@ -343,9 +343,13 @@ const Lab = (() => {
   // Local templates supply geometry and cockpit capabilities. Imported data cannot supply code or resource paths.
   function validateFrame(raw) {
     const { base, name, origin, kg, watts, slots } = raw;
-    const template = airframes[base];
+    const template = raw.trials
+      ? Training04.template(raw.trials)
+      : airframes[base];
     if (
-      !["eve", "kite"].includes(base) ||
+      (raw.trials
+        ? base !== template.model
+        : !["eve", "kite"].includes(base)) ||
       (origin !== undefined && !["实机参考", "虚构"].includes(origin))
     )
       throw Error("机型模板或来源无效");
@@ -418,6 +422,7 @@ const Lab = (() => {
     // Only legacy frames carry provenance. Never infer it from the selected template.
     return {
       base,
+      ...(raw.trials ? { trials: raw.trials } : {}),
       name: name.trim(),
       ...(origin === undefined ? {} : { origin }),
       kg,
@@ -425,10 +430,14 @@ const Lab = (() => {
       slots: clean,
     };
   }
+  const templateOf = (f) =>
+    f.trials ? Training04.template(f.trials) : airframes[f.base];
+  const supportsDevices = (f) =>
+    ["cockpit-mfd", "remote-mfd"].includes(f.display);
   function frames(state) {
     const all = { ...airframes };
     for (const [id, f] of Object.entries(state.frames || {}))
-      all[id] = { ...airframes[f.base], ...f };
+      all[id] = { ...templateOf(f), ...f };
     return all;
   }
   const frameOf = (state) => frames(state)[state.airframe];
@@ -575,15 +584,17 @@ const Lab = (() => {
       for (const m of mounts)
         m.accept = m.accept.filter((k) => k !== "rgb" && k !== "laser");
     return {
-      schema_version: gimbal
-        ? "1.5"
-        : faults
-          ? "1.4"
-          : extended
-            ? "1.3"
-            : state.scenes
-              ? "1.2"
-              : "1.1",
+      schema_version: Object.values(state.frames || {}).some((f) => f.trials)
+        ? "1.6"
+        : gimbal
+          ? "1.5"
+          : faults
+            ? "1.4"
+            : extended
+              ? "1.3"
+              : state.scenes
+                ? "1.2"
+                : "1.1",
       module: "02-sensors",
       scenario_id: state.scenario,
       seed: 87,
@@ -600,10 +611,9 @@ const Lab = (() => {
         checks: a.issues,
         display: {
           target: a.frame.display,
-          pages:
-            a.frame.display === "cockpit-mfd"
-              ? a.items.map((i) => ({ slot: i.slot.id, mode: i.device.kind }))
-              : [],
+          pages: supportsDevices(a.frame)
+            ? a.items.map((i) => ({ slot: i.slot.id, mode: i.device.kind }))
+            : [],
         },
         sound_events: events,
         editor: {
@@ -679,7 +689,7 @@ const Lab = (() => {
   }
   function load(data) {
     if (
-      !["1.0", "1.1", "1.2", "1.3", "1.4", "1.5"].includes(
+      !["1.0", "1.1", "1.2", "1.3", "1.4", "1.5", "1.6"].includes(
         data?.schema_version,
       ) ||
       data.module !== "02-sensors" ||
@@ -690,7 +700,9 @@ const Lab = (() => {
     const legacy = data.schema_version === "1.0";
     const p = data.parameters,
       st = initial();
-    const extended = ["1.3", "1.4", "1.5"].includes(data.schema_version);
+    const training = data.schema_version === "1.6";
+    const extended =
+      training || ["1.3", "1.4", "1.5"].includes(data.schema_version);
     if (p.editor.frames !== undefined) {
       const entries = Object.entries(p.editor.frames);
       if (!extended || !entries.length || entries.length > 20)
@@ -698,14 +710,21 @@ const Lab = (() => {
       st.frames = {};
       const names = new Set(Object.values(airframes).map((f) => f.name));
       for (const [id, raw] of entries) {
+        if (raw.trials && (!training || typeof Training04 === "undefined"))
+          throw Error("此版本不支持改装机型");
         const frame = validateFrame(raw);
-        if (!/^frame[0-9]{1,16}$/.test(id) || names.has(frame.name))
+        if (
+          (frame.trials ? id !== frame.base : !/^frame[0-9]{1,16}$/.test(id)) ||
+          names.has(frame.name)
+        )
           throw Error("机型编号或名称冲突");
         st.frames[id] = frame;
         names.add(frame.name);
         st.fits[id] = {};
       }
     }
+    if (training && !Object.values(st.frames || {}).some((f) => f.trials))
+      throw Error("缺少改装验证包");
     const fleet = frames(st);
     if (!Object.hasOwn(fleet, p.aircraft_id)) throw Error("机型不存在");
     if (
@@ -791,20 +810,23 @@ const Lab = (() => {
         p.display?.target !== frame.display)
     )
       throw Error("机型快照不一致");
-    const podVersion = data.schema_version === "1.5";
+    const podVersion =
+      data.schema_version === "1.5" || (training && Object.hasOwn(p, "gimbal"));
     if (podVersion) {
-      if (frame.display !== "cockpit-mfd") throw Error("此机型不支持吊舱");
+      if (!supportsDevices(frame)) throw Error("此机型不支持吊舱");
       st.gimbal = validatePod(p.gimbal, evaluate(st).items);
     } else if (Object.hasOwn(p, "gimbal")) throw Error("吊舱需要 1.5 方案");
     if (
       data.schema_version === "1.4" ||
-      (podVersion && Object.hasOwn(p, "faults"))
+      ((training || podVersion) && Object.hasOwn(p, "faults"))
     )
       st.faults = faultModel().validate(p.faults, evaluate(st).items);
     else if (Object.hasOwn(p, "faults")) throw Error("故障设置需要 1.4 方案");
     return st;
   }
   return {
+    templateOf,
+    supportsDevices,
     canPan,
     validatePod,
     aimed,

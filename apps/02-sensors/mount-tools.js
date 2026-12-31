@@ -219,7 +219,7 @@ function mountTools({
       adjust(
         id,
         +clamp(
-          +$(id).value + sign * (i < 3 ? 0.05 : 1),
+          +$(id).value + sign * (i < 3 ? +$(id).dataset.delta : 1),
           +$(id).min,
           +$(id).max,
         ).toFixed(4),

@@ -275,13 +275,33 @@ function render(choice) {
   if (choice || d) input.value = choice || a.fit[selected];
   fields();
   report();
-  shelf.remember();
   byId("editPod").hidden = !hasCabin() || !a.items.some(Lab.canPan);
   byId("editPod").textContent = plan.gimbal
     ? "吊舱 · " + plan.gimbal.channels.join("/")
     : "配置吊舱";
   studioView.update({ ...a, gimbal: plan.gimbal }, selected);
-  const cockpit = frame.display === "cockpit-mfd";
+  shelf.remember();
+  const cockpit = Lab.supportsDevices(frame);
+  const info = byId("trainingInfo"),
+    source = frame.trials?.parameters;
+  info.hidden = !source;
+  info.textContent = source
+    ? [
+        "04 已验证",
+        source.rotors.length + " 组桨",
+        "臂长 " + source.frame.length + "%",
+        ...(source.id === "EVT-02" ? ["翼展 " + source.frame.span + "%"] : []),
+        { guard: "护圈", duct: "涵道" }[source.frame.shield],
+        "动力 " + source.inputs.drive + "%",
+        "设备限额仅供感知教学，非实际飞行承载",
+      ]
+        .filter(Boolean)
+        .join(" · ")
+    : "";
+  byId("enterFlight").disabled = !!source;
+  byId("enterFlight").title = source
+    ? "当前改装仅在 02 感知实验中使用"
+    : "用已应用的方案打开 01 飞行训练";
   byId("configureFault").textContent = plan.faults
     ? "故障实验 · " + Object.keys(plan.faults).length + " 处"
     : "故障实验";
@@ -384,6 +404,19 @@ byId("reset").onclick = () => {
   if (plan.scenes) next.scenes = plan.scenes;
   shelf.replace(next, "复位装配并保留自定义库");
 };
+// Keep named saves and drafts complete. An ordinary Eve file must still open in 01.
+function exchangePlan() {
+  if (analysis.frame.model !== "eve") return Lab.pack(plan);
+  const standalone = structuredClone(plan);
+  for (const [id, f] of Object.entries(standalone.frames || {})) {
+    if (!f.trials) continue;
+    delete standalone.frames[id];
+    delete standalone.fits[id];
+  }
+  if (standalone.frames && !Object.keys(standalone.frames).length)
+    delete standalone.frames;
+  return Lab.pack(standalone);
+}
 // Pass a snapshot only to the new tab. No model data in history or shared storage.
 byId("enterFlight").onclick = () => {
   const dest = "../01-scene/index.html";
@@ -405,7 +438,7 @@ byId("enterFlight").onclick = () => {
     !confirm("场景修改尚未应用。用已应用的版本进入 01？")
   )
     return;
-  const payload = JSON.stringify(Lab.pack(plan));
+  const payload = JSON.stringify(exchangePlan());
   const token = crypto.randomUUID();
   const tab = window.open(dest + "#sense-" + token, "_blank");
   if (!tab) return show("请允许打开新标签页，或导出 JSON 在 01 载入", true);
@@ -425,38 +458,38 @@ byId("enterFlight").onclick = () => {
 byId("export").onclick = () => {
   const link = node("a", "");
   link.href = URL.createObjectURL(
-    new Blob([JSON.stringify(Lab.pack(plan), null, 2)], {
+    new Blob([JSON.stringify(exchangePlan(), null, 2)], {
       type: "application/json",
     }),
   );
   link.download = "02-" + plan.airframe + "-" + plan.scenario + ".json";
   link.click();
   setTimeout(() => URL.revokeObjectURL(link.href), 30000);
-  show(plan.faults ? "已导出含故障设置的方案" : "已导出装配方案");
+  const ordinary =
+    analysis.frame.model === "eve" &&
+    Object.values(plan.frames || {}).some((f) => f.trials);
+  show(
+    ordinary
+      ? "已导出 01 兼容方案，改装机型仍保留在 02"
+      : plan.faults
+        ? "已导出含故障设置的方案"
+        : "已导出装配方案",
+  );
 };
 byId("import").onclick = () => byId("file").click();
-byId("file").onchange = async (e) => {
-  const file = e.target.files[0];
-  if (!file) return;
-  try {
-    if (file.size > 512000) throw Error("方案文件过大");
-    const data = JSON.parse(await file.text());
-    shelf.replace(Lab.load(data), "导入方案");
-  } catch {
-    show("方案格式或安装位无效，当前装配未变", true);
-  } finally {
-    e.target.value = "";
-  }
-};
 function silence() {
   modeVersion++;
   sound.stop();
 }
 function hasCabin() {
-  return analysis.frame.display === "cockpit-mfd";
+  return Lab.supportsDevices(analysis.frame);
 }
 function opticsLabel() {
-  return hasCabin() ? "光学对比" : "通用光学演示";
+  return analysis.frame.display === "remote-mfd"
+    ? "机载光学"
+    : hasCabin()
+      ? "光学对比"
+      : "通用光学演示";
 }
 function previewConfig() {
   return {
