@@ -1,0 +1,401 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>任务规划与协同控制 · 训练中心</title>
+    <link rel="stylesheet" href="scene.css" />
+    <link rel="stylesheet" href="recovery.css" />
+    <link rel="stylesheet" href="recovery-map.css" />
+    <link rel="stylesheet" href="slots.css" />
+    <link rel="stylesheet" href="slots-map.css" />
+    <link rel="stylesheet" href="center.css" />
+    <link rel="stylesheet" href="corridor.css" />
+    <link rel="stylesheet" href="duty.css" />
+    <link rel="stylesheet" href="duty-map.css" />
+  </head>
+  <body data-stage="brief">
+    <main id="map" aria-label="深圳湾三维态势图">
+      <svg id="paths" aria-hidden="true"></svg>
+      <div id="pins"></div>
+      <div class="legend">
+        <span class="sample"></span>执行<span class="sample preview"></span
+        >预览<span class="sample patrol"></span>巡检<span class="base">H</span
+        >起降点
+      </div>
+      <small class="credit">模拟场景 · © OpenStreetMap contributors</small>
+    </main>
+    <header class="pane">
+      <div class="identity">
+        <h1 id="scenario">深圳湾火情侦察</h1>
+        <span id="phase"></span>
+      </div>
+      <div class="timing">
+        <div>时间 <strong id="clock">00:00</strong></div>
+        <div id="singleDeadline">
+          首帧截止 <s id="old" hidden>06:00 →</s>
+          <strong id="deadline">06:00</strong>
+        </div>
+        <div id="dualDeadline" hidden></div>
+      </div>
+      <nav>
+        <select aria-label="仿真倍速" id="rate">
+          <option value="2">2× 速度</option>
+          <option value="6">6× 速度</option>
+          <option value="12">12× 速度</option>
+        </select>
+        <button id="help">操作规则</button><button id="reset">返回选关</button>
+      </nav>
+    </header>
+    <div id="desk">
+      <section id="comparison" class="pane">
+        <div class="columns headings">
+          <span>候选机</span><span>载荷</span><span>续航 · 剩余 / 需用</span
+          ><span>首帧回传</span><span>巡检影响</span>
+        </div>
+        <div id="cards"></div>
+      </section>
+      <section id="pairs" class="pane" aria-label="两项任务分配" hidden>
+        <div id="choices"></div>
+        <div id="watch" hidden></div>
+      </section>
+      <section id="restoreDesk" class="pane" aria-label="巡检和接替" hidden>
+        <div class="bar">
+          <b id="patrolOwner"></b>
+          <div id="visitStrip" aria-label="巡检记录"></div>
+          <button id="abandon" hidden>结束并交卷</button>
+        </div>
+        <div id="restoreChoices"></div>
+      </section>
+      <section
+        id="slotDesk"
+        class="pane"
+        aria-label="起降队列与使用时段"
+        hidden
+      >
+        <div class="bar">
+          <h2 id="slotTitle"></h2>
+          <span id="slotUnit"></span>
+        </div>
+        <div id="slotTimeline" aria-label="H 占用时间轴"></div>
+        <div class="slotHead slotGrid">
+          <span>飞机</span><span>已等</span><span>占用</span
+          ><span>最晚进入</span><span>剩余续航</span><span>调序</span>
+        </div>
+        <div id="slotRows"></div>
+      </section>
+      <section id="passDesk" class="pane" aria-label="双向通行排程" hidden>
+        <div class="bar">
+          <b id="passTitle"></b><span id="restriction"></span>
+        </div>
+        <div id="reservations"></div>
+        <div id="passOptions" role="group" aria-label="选择通行方案"></div>
+      </section>
+      <section id="dutyDesk" class="pane" aria-label="值班调度" hidden>
+        <div class="bar">
+          <b>巡检记录</b>
+          <div id="dutyStrip"></div>
+          <button id="endDuty" hidden>结束并交卷</button>
+        </div>
+        <div id="dutyBulletin"></div>
+        <div id="dutyOptions" role="group" aria-label="调度方案"></div>
+        <div id="dutyLive"></div>
+      </section>
+      <section class="pane" id="coach">
+        <div class="bar">
+          <h2 id="step"></h2>
+          <b id="number"></b>
+        </div>
+        <div class="track"><div id="progress"></div></div>
+        <div role="status">
+          <p id="message"></p>
+          <p id="preview"></p>
+        </div>
+        <button id="go" class="primary"></button>
+      </section>
+    </div>
+
+    <dialog id="brief" aria-label="训练中心">
+      <section id="exercises" class="pane" aria-label="训练模块">
+        <h1>训练中心</h1>
+        <h3>巡检与派遣</h3>
+        <button data-module="patrol"><b>01</b>协同巡检</button>
+        <button data-module="single"><b>02</b>应急派遣</button>
+        <h3>协同调度</h3>
+        <button data-module="multi" data-exercise="multi">
+          <b>03</b>多任务调度
+        </button>
+        <button data-module="recovery" data-exercise="recovery">
+          <b>04</b>任务恢复
+        </button>
+        <button data-module="slots" data-exercise="slots">
+          <b>05</b>集中起降
+        </button>
+        <button data-module="corridor" data-exercise="corridor">
+          <b>06</b>街区通行
+        </button>
+        <button data-module="duty" data-exercise="duty">
+          <b>07</b>综合值班
+        </button>
+      </section>
+      <section class="pane" id="chapter" aria-labelledby="introTitle">
+        <div class="bar">
+          <h1 id="introTitle"></h1>
+          <button id="back" aria-label="返回模块选择">×</button>
+        </div>
+        <div id="overview">
+          <div class="panorama">
+            <strong id="missionName"></strong><span id="duration"></span>
+          </div>
+          <div
+            class="tabs"
+            id="dispatchLevels"
+            role="group"
+            aria-label="派遣关卡"
+          >
+            <button data-exercise="standard">基础派遣</button>
+            <button data-exercise="endurance">续航约束</button>
+          </div>
+          <div
+            class="tabs"
+            id="patrolLevels"
+            role="group"
+            aria-label="巡检关卡"
+          >
+            <button data-fleet="5">五机巡检</button>
+            <button data-fleet="10">十机巡检</button>
+          </div>
+          <div
+            class="tabs"
+            id="levels"
+            role="group"
+            aria-label="训练层级"
+            hidden
+          >
+            <button data-level="basic">基础训练</button>
+            <button data-level="advanced">进阶训练</button>
+            <button data-level="exam">独立考核</button>
+            <button id="briefVariant" hidden>换题</button>
+          </div>
+          <ol id="goals"></ol>
+        </div>
+        <div id="rules" hidden>
+          <div class="objective">
+            <h2 id="role">你是无人机调度员</h2>
+            <p class="singleOnly">
+              派一架无人机侦察深圳湾火情，最晚于
+              <strong id="goal">06:00</strong> 回传第一张热成像图。
+            </p>
+            <p class="dualOnly" id="dualGoal"></p>
+          </div>
+          <div class="guide">
+            <section class="dispatchRules">
+              <h2>派遣条件</h2>
+              <dl>
+                <dt>载荷</dt>
+                <dd id="payloadRule"></dd>
+                <dt>续航</dt>
+                <dd id="rangeRule"></dd>
+                <dt>回传时限</dt>
+                <dd>首帧以收到第一张图的时刻为准，恰好截止时收到也达标。</dd>
+                <dt class="singleOnly">巡检影响</dt>
+                <dd class="singleOnly">
+                  调走 B 机会使巡检延误 3 分钟，多机达标时优先保留巡检。
+                </dd>
+                <dt class="dualOnly">任务占用</dt>
+                <dd class="dualOnly" id="occupancyRule"></dd>
+              </dl>
+            </section>
+            <section class="dutyRules">
+              <h2>值班条件</h2>
+              <dl>
+                <dt>火警</dt><dd>暂停巡检至热像回传。首派机留守火点。</dd>
+                <dt>通行</dt><dd>共享段一次一机，释放当秒可进入。绕行不占段。</dd>
+                <dt>占用</dt><dd>抢占申请会被拒。交付完毕且无冲突才得资源分。</dd>
+                <dt>巡检</dt><dd>到断点确认后续巡，各点不重不漏。截止当秒计入。</dd>
+              </dl>
+            </section>
+            <section class="passRules">
+              <h2>通行条件</h2>
+              <dl>
+                <dt>方向</dt>
+                <dd>A 向东、B 向西，共用一段单向通道。</dd>
+                <dt>独占</dt>
+                <dd>一次只准一机。释放当秒可反向进入。</dd>
+                <dt>关闭</dt>
+                <dd>整段占用须避开关闭期。可在关闭时释放、重开时进入。</dd>
+                <dt>交付</dt>
+                <dd>出段后还需 20 秒送达。恰好截止也计分。</dd>
+              </dl>
+            </section>
+            <section class="slotRules">
+              <h2>起降条件</h2>
+              <dl>
+                <dt>共享起降位 H</dt>
+                <dd>一次只准一机占用。释放当秒下一机可进入。</dd>
+                <dt>地面出场</dt>
+                <dd>按最晚进入时刻判定。地面等待不耗电。</dd>
+                <dt>空中进场</dt>
+                <dd>等待和进场均耗电，完成时允许恰好用完。</dd>
+                <dt>调整顺序</dt>
+                <dd>只能移动未进入的飞机，已等时间保留。</dd>
+              </dl>
+            </section>
+            <section>
+              <h2 id="guideTitle">操作步骤</h2>
+              <ol class="singleOnly">
+                <li><b>接受任务</b>点击机标或表格行，预览黄色虚线航线。</li>
+                <li><b>确认派遣</b>核对回传时刻，点击确认后开始计时。</li>
+                <li>
+                  <b>维持或改派</b>01:00
+                  自动暂停，按新时限维持原机，或另选一架确认改派。
+                </li>
+                <li><b>复盘与重试</b>首帧回传后自动复盘，可从 01:00 重试。</li>
+              </ol>
+              <ol class="dualOnly" id="dualGuide"></ol>
+            </section>
+          </div>
+        </div>
+        <div class="bottom">
+          <button id="instructions">操作规则</button>
+          <button id="params">模拟参数</button>
+          <button class="primary" id="accept" autofocus disabled>
+            正在载入地图…
+          </button>
+          <a id="launchPatrol" class="primary" href="../index.html" hidden
+            >开始巡检</a
+          >
+        </div>
+      </section>
+    </dialog>
+    <dialog class="pane" id="review">
+      <div class="bar">
+        <h2 id="reviewTitle">派遣复盘</h2>
+        <button id="compareRelief" hidden>对照接替方案</button>
+        <button data-close>查看地图</button>
+      </div>
+      <h1 id="result"></h1>
+      <p id="impact"></p>
+      <p id="fuel" hidden></p>
+      <h3 id="recordHeading">决策记录</h3>
+      <ol id="events"></ol>
+      <details class="dualOnly" id="decisionLog">
+        <summary>
+          <span id="decisionTitle">当时的选择</span>
+          <small id="backupRule"></small>
+        </summary>
+        <ol id="decisions"></ol>
+      </details>
+      <div class="bottom">
+        <button id="restart">返回选关</button
+        ><button id="nextVariant" hidden>换题</button>
+        <button class="primary" id="retry">从 01:00 重试</button>
+      </div>
+    </dialog>
+    <dialog class="pane" id="reliefDialog" aria-labelledby="reliefTitle">
+      <div class="bar">
+        <h2 id="reliefTitle">事后对照　接替方案</h2>
+        <button id="closeRelief" data-close>返回复盘</button>
+      </div>
+      <p id="reliefContext"></p>
+      <table>
+        <thead>
+          <tr>
+            <th>回传后安排</th>
+            <th>悬停用时</th>
+            <th>接入时刻</th>
+            <th>巡完时刻</th>
+            <th>B 返航后余</th>
+          </tr>
+        </thead>
+        <tbody id="reliefPlans"></tbody>
+      </table>
+      <div class="objective" id="reliefSummary"></div>
+      <p>时刻与用时均按分、秒显示。时限差为仿真排程差额，做决定时停表。</p>
+    </dialog>
+    <dialog class="pane" id="assumptions">
+      <h2>模拟参数与假设</h2>
+      <div id="dutyParams" class="dutyRules"></div>
+      <div class="passRules">
+        <p id="passParams"></p>
+        <p>
+          时间为仿真分、秒。直接通行和绕行都从入口出发，到对侧出口后还要飞到交付点。绕行不占用共享段。
+        </p>
+        <p>
+          本关使用固定时长，未计算电量、风场或安全间隔。地图仅示意方向与进度。
+        </p>
+      </div>
+      <div class="slotRules">
+        <p>
+          教学参数。下表只列当前已收到的请求。时刻按分、秒显示，时长以秒计。
+        </p>
+        <table>
+          <thead>
+            <tr>
+              <th>请求</th>
+              <th>请求时刻</th>
+              <th>占用时长</th>
+              <th>初始续航</th>
+              <th>最晚进入</th>
+            </tr>
+          </thead>
+          <tbody id="slotParams"></tbody>
+        </table>
+        <p>
+          进场最晚进入时刻等于请求时刻加初始续航，再减去进场占用时长。空中等待与进场每秒各耗一秒续航，不另扣安全储备。出场只检查进入时限。
+        </p>
+        <p>
+          同刻先释放，再接单，最后准入。若按已提交队列有飞机无法落地，将在下一次准入前终止演练。地图仅示意进出方向，未模拟备降和滑行。
+        </p>
+      </div>
+      <div class="dispatchRules">
+        <p>
+          深圳湾模拟事件，固定晴天。用水平直线距离估算，到场即回传。位置和机型参数仅用于训练。
+        </p>
+        <table>
+          <thead>
+            <tr>
+              <th>机号</th>
+              <th id="distanceLabel">初始距离</th>
+              <th>应急速度</th>
+              <th>载荷</th>
+              <th>初始续航</th>
+            </tr>
+          </thead>
+          <tbody id="parameters"></tbody>
+        </table>
+        <p class="normalParams">
+          B 巡检速度 2.5 m/s，调走后的巡检延误按教学预设估算为 3
+          分钟，不计分。返航按现场到各自起降点计算，B 以巡检起点为返航点。
+        </p>
+        <p class="normalParams">
+          飞行一秒消耗一秒续航，待命不耗电。本练习不计安全储备。时刻以分秒显示。未考虑避障、风场、能耗变化、设备预热及传输延迟。首帧用回传事件表示。
+        </p>
+        <p id="recoveryParams" hidden></p>
+      </div>
+      <button class="primary" data-close>知道了</button>
+    </dialog>
+    <script src="../../01-scene/vendor/three.min.js"></script>
+    <script src="../../01-scene/lighting.js"></script>
+    <script src="../../01-scene/world.js"></script>
+    <script src="../../01-scene/city.js"></script>
+    <script src="lesson.js"></script>
+    <script src="dual.js"></script>
+    <script src="recovery.js"></script>
+    <script src="recovery-map.js"></script>
+    <script src="slots.js"></script>
+    <script src="slots-map.js"></script>
+    <script src="corridor.js"></script>
+    <script src="corridor-map.js"></script>
+    <script src="duty.js"></script>
+    <script src="duty-map.js"></script>
+    <script src="map.js"></script>
+    <script src="dual-ui.js"></script>
+    <script src="recovery-ui.js"></script>
+    <script src="slots-ui.js"></script>
+    <script src="corridor-ui.js"></script>
+    <script src="duty-ui.js"></script>
+    <script src="center.js"></script>
+    <script src="training.js"></script>
+  </body>
+</html>

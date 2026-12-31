@@ -1,0 +1,129 @@
+body:not(.corridor) .passRules,
+.corridor .dispatchRules,
+#map:not(.pass-map) .passOnly,
+#map.pass-map > .legend,
+#map.pass-map .home,
+#map.pass-map .pin:not(.passPin) {
+  display: none;
+}
+.corridor .guide .passRules {
+  border: 0;
+  padding-left: 0;
+}
+.passTag {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  border: 1px solid #c9eaff80;
+  border-radius: 0.5rem;
+  padding: 0.26rem 0.66rem;
+  background: #071e34ee;
+  white-space: nowrap;
+  font-weight: 600;
+}
+.passState {
+  font-variant-numeric: tabular-nums;
+  font-size: 1.06rem;
+}
+.passPin {
+  color: #72eaff;
+  border-color: currentColor;
+  font: 700 1rem "Microsoft YaHei UI";
+  white-space: nowrap;
+}
+.passPin[data-aircraft="B"],
+.passLine[data-leg="B"] b {
+  color: #ffd582;
+}
+.passPin[data-phase="delivered"] {
+  color: var(--mint);
+  background: #083e35;
+}
+.passPin[data-phase="refused"] {
+  color: var(--red);
+}
+#passDesk {
+  display: grid;
+  gap: 0.55rem;
+  padding: 0.86rem 1rem;
+  align-content: center;
+}
+#passTitle {
+  font-size: 1.1rem;
+}
+#restriction {
+  color: var(--gold);
+  font-weight: bold;
+  font-variant-numeric: tabular-nums;
+}
+.passLine {
+  display: grid;
+  grid-template-columns: 1fr 0.9fr 1.4fr 0.82fr;
+  padding: 0.3rem 0.8rem;
+  font-variant-numeric: tabular-nums;
+  align-items: center;
+  text-align: center;
+}
+.passLine > :first-child {
+  text-align: left;
+}
+.passLine[data-leg] {
+  background: #061e354f;
+  border-radius: 0.45rem;
+  border: 1px solid #97d4ff3d;
+  margin-top: 0.2rem;
+}
+.passLine[data-leg="A"] b {
+  color: #72eaff;
+}
+.passLine strong {
+  font-size: 1.15rem;
+}
+#passOptions {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 0.5rem;
+}
+#passOptions button[aria-pressed="true"] {
+  background: #116cdc;
+  border-color: var(--cyan);
+}
+.corridor #review #events li {
+  display: grid;
+  grid-template-columns: 5rem 1fr auto;
+}
+.corridor #decisions li {
+  grid-template-columns: 5rem 1fr;
+}
+.corridor #decisions span:last-child {
+  text-align: left;
+}
+@media (max-height: 680px), (max-width: 1100px) {
+  #passDesk {
+    padding: 0.55rem 0.78rem;
+    gap: 0.3rem;
+  }
+  .passLine {
+    padding: 0.15rem 0.55rem;
+  }
+  #passOptions button {
+    padding: 0.35rem;
+  }
+  .corridor #coach {
+    gap: 0.38rem;
+  }
+  .corridor #review :is(#events, #fuel, #impact, .bottom) {
+    margin-block: 0.3rem;
+  }
+  .corridor #review :is(#events li, #decisions li) {
+    padding-block: 0.25rem;
+  }
+  .corridor #fuel {
+    padding: 0.38rem 0.7rem;
+  }
+}
+
+@media (max-height: 600px) {
+  .corridor #review { padding-block: 0.65rem; }
+  .corridor #review #decisions li { padding-block: 0.1rem; }
+  .corridor #review #decisionLog summary { padding-block: 0.12rem; }
+}

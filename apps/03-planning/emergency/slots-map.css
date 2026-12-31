@@ -1,0 +1,63 @@
+#map:not(.slots-map) .slot-only,
+#map.slots-map > .legend,
+#map.slots-map .pin:not(.slot-pin),
+#map.slots-map .home,
+#map.slots-map .fire {
+  display: none;
+}
+.slot-pad {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  display: grid;
+  place-items: center;
+  width: 2.45rem;
+  aspect-ratio: 1;
+  background: #0a2c49;
+  border: 0.17rem solid currentColor;
+  border-radius: 50%;
+  box-shadow: 0 0 0 0.38rem #0d284385;
+  font: bold 1.55rem/1 Consolas;
+}
+.slot-pad.slot-busy {
+  color: var(--cyan);
+  box-shadow: 0 0 0 0.38rem #30e0fd52;
+}
+.slot-pin {
+  min-width: 8.6rem;
+  white-space: nowrap;
+  gap: 0.45rem;
+  padding: 0.36rem 0.64rem;
+}
+.slot-pin small {
+  border-radius: 0.3rem;
+  font-size: 0.95rem;
+  line-height: 1.35;
+  width: 1.35em;
+  background: #ffffff24;
+}
+.slot-pin span {
+  font:
+    600 0.91rem/1.4 "Microsoft YaHei UI",
+    "Microsoft YaHei",
+    sans-serif;
+}
+.slot-pin[data-phase="active"] {
+  background: #073852;
+  color: var(--cyan);
+  border-color: currentColor;
+}
+.slot-pin[data-phase="completed"] {
+  background: #0b3d38;
+  color: var(--mint);
+  border-color: currentColor;
+}
+.slot-legend {
+  font-size: 0.85rem;
+}
+.slot-legend b {
+  padding-right: 0.55rem;
+  border-right: 1px solid var(--line);
+}
+.slot-legend .waiting {
+  border-top: 2px dashed #e4edf9;
+}

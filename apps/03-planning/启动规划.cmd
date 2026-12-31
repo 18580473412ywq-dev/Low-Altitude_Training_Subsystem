@@ -1,1 +1,1 @@
-@start "" "%~dp0index.html"
+@start "" "%~dp0emergency\index.html"

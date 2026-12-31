@@ -140,19 +140,13 @@
     #tags .active {
       box-shadow: 0 0 0 3px white;
     }
-    nav,
-    article {
+    nav {
       position: absolute;
       padding: 8px;
       background: #091726df;
       border-radius: 6px;
       left: 14px;
       top: 14px;
-    }
-    article {
-      top: auto;
-      bottom: 12px;
-      font-size: 12px;
     }
     label {
       display: block;
@@ -182,10 +176,12 @@
       flex-shrink: 0;
     }
   </style>
+  <link rel="stylesheet" href="patrol.css" />
   <header>
-    <b>◈　SZ / 03</b>　<strong>任务规划与协同控制</strong><small>V0.1</small
-    ><i></i>深圳湾　☀ 晴　14:00　<b>● 离线模拟</b
-    ><button id="preset">恢复深圳湾预设</button>
+    <strong>协同巡检</strong><b>深圳湾</b><i></i>
+    <button id="preset">恢复预设</button>
+    <button id="tips">操作规则</button>
+    <a id="centerLink" href="emergency/index.html?exercise=patrol">返回选关</a>
   </header>
   <aside>
     <h3>机队 <b id="count"></b></h3>
@@ -194,7 +190,7 @@
       <button id="add">＋ 四旋翼</button><button id="remove">减一架</button>
     </div>
     <hr />
-    <h3>巡检任务 <b id="total"></b></h3>
+    <h3>航点 <b id="total"></b></h3>
     <div id="list"></div>
   </aside>
   <main>
@@ -204,17 +200,15 @@
       <button id="home">⌖ 全局</button><button id="plus">＋</button
       ><button id="minus">－</button>　↑ N
     </nav>
-    <article>
-      单击新增航点　·　拖动平移　·　滚轮缩放　|　© OpenStreetMap contributors
-    </article>
   </main>
   <aside>
-    <h3>巡检进度 <span id="pct"></span></h3>
+    <h3><em id="progressName">巡检进度</em> <span id="pct"></span></h3>
     <progress id="bar" max="1"></progress>
     <p id="summary"></p>
+    <div id="report" hidden></div>
     <button id="auto" class="primary">自动分配任务</button>
-    <p>
-      <small>保留手动归属，其余按航点顺序轮流分配。重置后可重新编辑。</small>
+    <p id="assignmentHint">
+      <small>保留手动指派，其他航点轮流分配。</small>
     </p>
     <hr />
     <div id="detail"></div>
@@ -225,8 +219,19 @@
     ><button id="start" class="primary" disabled>▶ 开始</button
     ><button id="pause" disabled>Ⅱ 暂停</button
     ><button id="reset">↺ 重置</button><i></i
-    ><small>示意机模放大显示 · 无避障</small>
+    ><small>© OpenStreetMap contributors</small>
   </footer>
+  <dialog id="manual">
+    <h3>巡检操作规则</h3>
+    <p>
+      拖动地图平移，滚轮缩放。调整机队至 5～10
+      架。点击地图新增航点，点选航点后可改派、调整坐标或删除。
+    </p>
+    <p>自动分配保留手动指派。开始后各机按航点编号巡检，全部到达即完成。</p>
+    <p>暂停后可继续。重置保留路线，恢复预设会还原本关初始机队与航点。</p>
+    <small>教学模拟 · 速度 50 m/s · 机模放大 · 不计算避障与耗电</small>
+    <form method="dialog"><button class="primary">返回巡检</button></form>
+  </dialog>
   <script src="../01-scene/vendor/three.min.js"></script>
   <script src="../01-scene/vendor/GLTFLoader.js"></script>
   <script src="../01-scene/assets/eve.js"></script>
