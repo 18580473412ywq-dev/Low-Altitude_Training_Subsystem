@@ -48,6 +48,14 @@ module.exports = async ({ assert, page, model, click, fill, get, shot, small, do
   await fill("lab-wind", 4);
   await load("importRun", p);
   await page.waitForFunction(() => !!Lab.proof);
+  const old = structuredClone(p);
+  delete old.validation.basis;
+  delete old.model_version;
+  await fill("lab-wind", 3);
+  await fill("lab-wind", 4);
+  await load("importRun", old);
+  await page.waitForFunction(() => Lab.proof?.validation?.basis?.units?.diameter === "mm");
+  assert.deepEqual(await download("saveRun"), p);
   await click("nav-metrics");
   await fill("lab-drive", 119);
   await click("nav-tests");

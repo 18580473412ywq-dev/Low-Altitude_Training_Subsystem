@@ -1,32 +1,137 @@
+// The three formal apps own their DOM and scene. Never infer success from window.open.
 Lab.add("handoff", (root) => {
-  const { $ } = Lab,
-    verified = !!Lab.proof;
-  root.innerHTML = `<section class="sheet"><div class="bar"><h3>跨系统接收</h3><small>同分支离线脚本 · 接入页在新窗口打开</small></div>
- <div id="receivers"></div><p>接收页选择本页导出的验证 JSON。接收时重新装配模型、检查限位和工况、复算六项记录。只含本地机型编号与参数，无需传输模型文件。</p></section>
- <section class="sheet formSheet"><h3>设计与验证记录</h3>
- <b>${Lab.design.id}　${verified ? "6 / 6 已验证" : "待验证"}</b><p>${Lab.fmt(Lab.result.mass)} kg　推重比 ${Lab.fmt(Lab.result.ratio)}<br>风速 ${Lab.inputs.wind} m/s　迎角 ${Lab.inputs.alpha}°</p>
- <button class="primary" id="sendFile" ${verified ? "" : "disabled"}>导出验证 JSON</button>
- <p><button id="toTests">${verified ? "查看曲线" : "前往性能验证"}</button></p>
- <p>正式训练锁定原 Eve。接入页的评分由 04 定义，仅用于教学。原系统启动文件保持独立。</p></section>`;
-  for (const [id, page, name, desc] of [
+  const { $, proof, revision } = Lab;
+  const model = Lab.design.id,
+    verified = !!proof;
+  const destinations = [
     [
       "01",
+      "自由飞行",
+      "01-scene",
       "flight",
-      "自由飞行与训练",
-      Lab.design.id === "UAV-01"
-        ? "不接收 UAV，可打开标准 Eve 训练。"
-        : "两款经验证的 EVT 可用于自由飞行。",
+      "M3 13 21 3 14 21 11 14Z M11 14 21 3",
+      "仅限 EVT，正式训练锁定 Eve",
     ],
-    ["02", "sensor", "传感器与环境感知", "跟随视角、机载视点与光学对照。"],
-    ["03", "planning", "深圳湾巡检", "选择机位，按预计时间与续航分配任务。"],
-  ]) {
-    $("receivers").insertAdjacentHTML(
-      "beforeend",
-      `<div class="checkStrip"><div><strong>${id}　${name}</strong><p>${desc}</p></div><a class="control" id="link-${id}" href="${page}.html" target="_blank" rel="noopener">打开接收页 ↗</a></div>`,
+    [
+      "02",
+      "传感器与环境感知",
+      "02-sensors",
+      "sensor",
+      "M3 8V3H8M16 3H21V8M21 16V21H16M8 21H3V16M17 12A5 5 0 1 0 7 12A5 5 0 1 0 17 12",
+      "机载与跟随视角 · 双画面对照",
+    ],
+    [
+      "03",
+      "任务规划",
+      "03-planning",
+      "planning",
+      "M6 6H17A3 3 0 0 1 17 12H7A3 3 0 0 0 7 18H18 M5 4V8M19 16V20",
+      "深圳湾协同巡检 · 保留首机位",
+    ],
+  ];
+  const current = () =>
+    root.isConnected && Lab.page === "handoff" && Lab.proof === proof && Lab.revision === revision;
+  root.innerHTML = `<section class="handoff" aria-label="选择接收系统">
+    <div class="passline"><div><h3>${verified ? "选择接收系统" : "先完成性能验证"}</h3>
+    <p>${verified ? "正式入口在新窗口打开，接收结果以目标系统回执为准。" : "当前设计需要六项有效结果。修改设计或工况后需重新运行。"}</p></div>
+    <button id="toTests" class="${verified ? "" : "primary"}">${verified ? "复核曲线" : "前往性能验证"} →</button></div>
+    <div id="receivers"></div>
+    <div class="reserve"><button id="sendFile" ${verified ? "" : "disabled"}>导出验证 JSON</button>
+    <details><summary>手动导入与旧版兼容</summary>
+    <p>若正式页有接收功能，可在该页导入验证 JSON。若没有，需先更新接收端。以下为旧版演示，不能证明正式系统已接入。</p>
+    <div class="oldLinks"></div></details></div>
+  </section>`;
+  let pending = null;
+  function finish() {
+    if (!pending) return;
+    clearTimeout(pending.timer);
+    window.removeEventListener("message", pending.listen);
+    pending.port?.close();
+    pending = null;
+  }
+  function launch(id, folder, status, button) {
+    if (!current() || !proof) return;
+    if (pending) pending.end("已停止等待回执", "wait");
+    const request = crypto.randomUUID();
+    const url = new URL(`../${folder}/index.html`, location.href);
+    url.hash = new URLSearchParams({ from04: request, target: id });
+    const show = (text, state) => {
+      status.textContent = text;
+      status.dataset.state = state;
+    };
+    const child = window.open(url.href, "_blank");
+    if (!child) {
+      show("窗口被阻止，请允许弹窗后重试", "error");
+      return;
+    }
+    const job = { end, listen };
+    pending = job;
+    function end(text, state) {
+      if (pending !== job) return;
+      if (current()) show(text, state);
+      button.disabled = false;
+      finish();
+    }
+    function listen(event) {
+      const msg = event.data,
+        port = event.ports[0];
+      // file: windows have opaque origins. Bind a single-use port to this exact popup.
+      if (
+        !current() ||
+        pending !== job ||
+        event.source !== child ||
+        !port ||
+        msg?.type !== "04-ready" ||
+        msg.request !== request ||
+        msg.target !== id ||
+        msg.version !== "1.0"
+      )
+        return;
+      window.removeEventListener("message", listen);
+      job.port = port;
+      port.onmessage = ({ data }) => {
+        if (data?.request !== request || data.target !== id || data.type !== "04-result") return;
+        if (data.applied === true && data.model === model) end("已接收 · " + model, "ok");
+        else end("未接入 · " + String(data.reason || "回执与机型不符").slice(0, 90), "error");
+      };
+      port.postMessage({ type: "04-trials", request, target: id, packet: proof });
+      show("已传递，等待装配确认…", "wait");
+    }
+    button.disabled = true;
+    show("已打开，尚未确认接收", "wait");
+    window.addEventListener("message", listen);
+    job.timer = setTimeout(
+      () =>
+        end(
+          job.port ? "未收到装配回执，请在目标页核对" : "未收到接收端响应，请检查版本或手动导入",
+          "wait",
+        ),
+      12000,
     );
   }
+  for (const [id, name, folder, legacy, icon, description] of destinations) {
+    const excluded = id === "01" && model === "UAV-01";
+    $("receivers").insertAdjacentHTML(
+      "beforeend",
+      `<div class="destination">
+     <svg viewBox="0 0 24 24" aria-hidden="true"><path d="${icon}"/></svg>
+     <div><h3><span>${id}</span> ${name}</h3><p>${description}</p></div>
+     <output id="target-${id}" role="status" data-state="${excluded ? "excluded" : "idle"}">${excluded ? "不接收 UAV" : verified ? "可发起" : "待验证"}</output>
+     <button id="link-${id}" aria-label="打开${name}正式入口" ${excluded || !verified ? "disabled" : ""}>打开正式入口 ↗</button>
+     </div>`,
+    );
+    const button = $("link-" + id);
+    button.onclick = () => launch(id, folder, $("target-" + id), button);
+    root
+      .querySelector(".oldLinks")
+      .insertAdjacentHTML(
+        "beforeend",
+        `<a href="${legacy}.html${id === "02" ? "?compat=c054d34" : ""}" target="_blank" rel="noopener">${id} ${name}${id === "02" ? "（仅 c054d34）" : ""} ↗</a>`,
+      );
+  }
   $("sendFile").onclick = () => {
-    if (Lab.proof) Lab.save(Lab.proof, Lab.design.id + "-验证");
+    if (current() && proof) Lab.save(proof, model + "-验证");
   };
   $("toTests").onclick = () => Lab.open("tests");
+  return finish;
 });

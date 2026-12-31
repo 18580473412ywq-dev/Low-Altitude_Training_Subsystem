@@ -152,7 +152,33 @@ function runTrials(engine, stock, design) {
     (m, t) => Math.max(0, m.wh - (t * m.power) / 60),
     (m) => m.minutes,
   );
-  return { method: "04-lumped-1", datasets };
+  // Curves alone cannot distinguish mirrored winds or a display-only RPM change.
+  const { id, requested, frame, rotors, inputs } = design;
+  const basis = {
+    id,
+    requested,
+    frame,
+    rotors,
+    inputs,
+    units: {
+      diameter: "mm",
+      width: "mm",
+      pitch: "deg",
+      rpm: "rpm",
+      extension: "mm",
+      load: "kg",
+      wind: "m/s",
+      direction: "deg",
+      alpha: "deg",
+      length: "%",
+      thickness: "%",
+      span: "%",
+      chord: "%",
+      drive: "%",
+      offset: "%",
+    },
+  };
+  return { method: "04-lumped-1", datasets, basis: JSON.parse(JSON.stringify(basis)) };
 }
 const modelVersion = "04-3f3912f";
 function verifyRun(record, expected) {
@@ -183,10 +209,12 @@ function checkPacket(p) {
     p?.schema_version !== "1.0" ||
     p.module !== "04-trials" ||
     p.seed !== 404 ||
-    (Object.hasOwn(p, "model_version") && p.model_version !== modelVersion) ||
+    p.model_version !== modelVersion ||
+    Object.keys(p).length !== 7 ||
     p.scenario_id !== p.parameters?.id
   )
     throw Error("请选择 04 性能验证文件");
+  if (!p.validation?.basis) throw Error("缺少验证时的参数与单位，请在 04 复核后重新导出");
   const d = checkDesign(p.parameters);
   const m = buildAirframe(d.id);
   try {

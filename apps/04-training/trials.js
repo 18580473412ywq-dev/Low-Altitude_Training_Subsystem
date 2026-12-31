@@ -103,8 +103,13 @@ Lab.add("tests", (root) => {
     $("importRun"),
     (record) => {
       const p = compute();
-      if (!Object.hasOwn(record, "model_version")) record.model_version = modelVersion;
-      verifyRun(record, p);
+      // An old file can only be migrated here, by comparing to a fresh local run.
+      const expected = Lab.copy(p);
+      if (!Object.hasOwn(record.validation || {}, "basis")) {
+        delete expected.validation.basis;
+        if (!Object.hasOwn(record, "model_version")) delete expected.model_version;
+      }
+      verifyRun(record, expected);
       Lab.proof = p;
       refresh();
       $("testMsg").textContent = "复核通过 · 六项重算一致";

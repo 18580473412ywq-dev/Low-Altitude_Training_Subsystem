@@ -5,12 +5,12 @@
   <title>传感器与环境感知 · 02</title>
   <link rel="stylesheet" href="../02-sensors/style.css" />
   <body>
-    <link rel="stylesheet" href="receive.css" />
-    <div id="transfer">
-      <b>04 → 02</b><button id="eveBack">恢复 Eve</button
-      ><label>接收 JSON · O<input id="receive" type="file" accept=".json" hidden disabled /></label
-      ><output id="receipt" role="status">加载本地场景…</output>
-    </div>
+    <script>
+      // A previous bookmark should use the formal 02 bootstrap. Only the explicit
+      // legacy link below replays the c054d34 dependency list.
+      const compat04 = location.search === "?compat=c054d34";
+      if (!compat04) location.replace("../02-sensors/index.html");
+    </script>
     <style>
       @media (max-height: 650px) {
         header,
@@ -113,39 +113,40 @@
         >© OpenStreetMap contributors · ODbL / Mapzen / EveAir · CC BY 4.0（旋翼拆分）</a
       >
     </footer>
-    <script src="../01-scene/vendor/three.min.js"></script>
-    <script src="../01-scene/vendor/GLTFLoader.js"></script>
-    <script src="../01-scene/assets/eve.js"></script>
-    <script src="../01-scene/lighting.js"></script>
-    <script src="../01-scene/world.js"></script>
-    <script src="../01-scene/city.js"></script>
-    <script src="../01-scene/model.js"></script>
-    <script src="../01-scene/aircraft.js"></script>
     <div hidden>
       <canvas id="displays" width="1440" height="415"></canvas><span id="bearing"></span
       ><span id="conditions"></span>
     </div>
-    <script src="../01-scene/cockpit.js"></script>
-    <script src="../01-scene/pilot.js"></script>
-    <script src="../01-scene/controls.js"></script>
-    <script src="../02-sensors/optics.js"></script>
-    <script src="../02-sensors/sensor.js"></script>
+
     <script>
-      window.airframes = {};
+      if (compat04) {
+        const files = [
+          "../01-scene/vendor/three.min.js",
+          "../01-scene/vendor/GLTFLoader.js",
+          "../01-scene/assets/eve.js",
+          "../01-scene/lighting.js",
+          "../01-scene/world.js",
+          "../01-scene/city.js",
+          "../01-scene/model.js",
+          "../01-scene/aircraft.js",
+          "../01-scene/cockpit.js",
+          "../01-scene/pilot.js",
+          "../01-scene/controls.js",
+          "../02-sensors/optics.js",
+          "../02-sensors/sensor.js",
+        ];
+        function next() {
+          const script = document.createElement("script");
+          script.src = files.shift() || "connect02.js";
+          if (script.src.endsWith("/connect02.js")) script.dataset.compat = "c054d34";
+          else script.onload = next;
+          script.onerror = () => {
+            document.getElementById("notice").textContent = "兼容资源不可用，请从 04 打开正式入口";
+          };
+          document.body.append(script);
+        }
+        next();
+      }
     </script>
-    <script src="models/UAV-01.js"></script>
-    <script src="models/EVT-01.js"></script>
-    <script src="models/EVT-02.js"></script>
-    <script src="micro.js"></script>
-    <script src="details.js"></script>
-    <script src="source-blade.js"></script>
-    <script src="blades.js"></script>
-    <script src="fittings.js"></script>
-    <script src="structure.js"></script>
-    <script src="airframe.js"></script>
-    <script src="engine.js"></script>
-    <script src="exchange.js"></script>
-    <script src="receiver.js"></script>
-    <script src="sense.js"></script>
   </body>
 </html>

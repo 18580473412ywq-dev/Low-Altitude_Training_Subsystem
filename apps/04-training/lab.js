@@ -47,16 +47,22 @@ const Lab = (() => {
     ui.result = aero.evaluate(d);
     const m = ui.result;
     $("summary").textContent =
-      `${d.id} · ${fmt(m.mass)} kg　推重比 ${fmt(m.ratio)}　${m.issues[0] || "查看指标 →"}`;
+      ui.page === "experiment"
+        ? "设计指标 →"
+        : `${fmt(m.mass)} kg　推重比 ${fmt(m.ratio)}　${m.issues[0] || "查看指标 →"}`;
     $("summary").classList.toggle("bad", !!m.issues.length);
     if (!workspace.hidden) status();
   }
   function status() {
-    $("labId").textContent = ui.design.id + "   /   " + $("name").textContent;
+    $("labId").title = $("labId").textContent = ui.design.id + "   /   " + $("name").textContent;
     const badge = $("safety");
     badge.textContent = ui.result.issues.length
       ? "禁止试飞 · " + ui.result.issues.join("、")
-      : "设计初检通过";
+      : ui.page === "handoff"
+        ? ui.proof
+          ? "6 / 6 已验证"
+          : "待性能验证"
+        : "设计初检通过";
     badge.classList.toggle("bad", !!ui.result.issues.length);
   }
   function model() {
@@ -176,6 +182,7 @@ const Lab = (() => {
     ui.onLeave?.();
     ui.onLeave = null;
     ui.page = id;
+    document.body.dataset.page = id;
     for (const b of nav.children) b.removeAttribute("aria-current");
     (id === "fleet" ? nav.firstElementChild : $("nav-" + id)).setAttribute("aria-current", "page");
     const testing = id === "experiment";
@@ -189,6 +196,7 @@ const Lab = (() => {
     $("labContent").replaceChildren();
     if (workspace.hidden) {
       editor.close();
+      sync();
       if (testing) {
         sessions ??= new Map();
         ui.onLeave = ui.experiment();

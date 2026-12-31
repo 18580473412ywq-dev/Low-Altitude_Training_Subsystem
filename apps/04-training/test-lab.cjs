@@ -63,7 +63,7 @@ async function suite() {
     };
     const args = process.argv.slice(2);
     fs.mkdirSync(path.join(__dirname, "outputs"), { recursive: true });
-    for (const name of args.length ? args : ["5", "6", "7", "8", "9"]) {
+    for (const name of args.length ? args : ["5", "6", "7", "8", "9", "10"]) {
       await large();
       await page.goto(file("index.html"));
       await page.waitForFunction(() => window.labState?.design);

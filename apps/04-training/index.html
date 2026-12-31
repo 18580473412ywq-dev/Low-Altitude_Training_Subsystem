@@ -72,10 +72,7 @@
         >
       </nav>
       <div class="status">
-        <span><i></i>离线运行</span
-        ><button id="guide">
-          <svg><use href="#help" /></svg>操作指南
-        </button>
+        <span><i></i>离线运行</span>
       </div>
     </header>
     <main>
@@ -223,7 +220,11 @@
         <svg><use href="#rotor" /></svg><span id="motion" aria-live="polite">旋翼静止</span>
       </div>
       <div><button id="summary"></button><button hidden id="quickUndo">撤销方案</button></div>
-      <div><span>DEMO</span> V0.9</div>
+      <div>
+        <button id="guide">
+          <svg><use href="#help" /></svg>操作指南</button
+        ><span class="version">V0.10</span>
+      </div>
     </footer>
     <dialog id="info">
       <form method="dialog"><button aria-label="关闭">×</button></form>

@@ -49,7 +49,11 @@ module.exports = async ({
         .replace("../03-planning/plan.js", "outputs/plan-8b.js");
       fs.writeFileSync(path.join(__dirname, "outputs", "v8plan.html"), html);
       await page.goto(file("outputs/v8plan.html"));
-    } else await page.goto(file(name + ".html"));
+    } else if (name === "sensor" && (process.env.CHECK_SPLIT || process.env.TRAINING_APPS)) {
+      await page.goto(file("../02-sensors/index.html") + "#from04=manual&target=02");
+      if (!(await page.locator("#receive").count()))
+        throw Error("02 正式页未安装接收接口，请与 02 窗口核对版本");
+    } else await page.goto(file(name + ".html") + (name === "sensor" ? "?compat=c054d34" : ""));
     await page.waitForSelector("#receive:enabled", { state: "attached" });
     for (const [width, height] of [
       [1440, 860],
