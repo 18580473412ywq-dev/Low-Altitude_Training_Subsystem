@@ -1,0 +1,200 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>双设备对比 · 传感器实验室</title>
+    <link rel="stylesheet" href="compare.css" />
+    <link rel="stylesheet" href="sight.css" />
+  </head>
+  <body>
+    <header>
+      <h1>
+        <svg
+          width="32"
+          height="32"
+          viewBox="0 0 32 32"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2"
+        >
+          <rect x="2" y="5" width="28" height="22" rx="4" />
+          <path d="M16 1v30M7 16h4m10 0h4" /></svg
+        >对比实验
+      </h1>
+      <span class="version">02 · V0.12 模拟</span>
+
+      <a href="index.html" id="back">飞行器装配</a>
+    </header>
+    <main>
+      <section id="bar">
+        <select id="compactKind" aria-label="传感器类别"></select>
+        <nav id="kinds" aria-label="传感器类别"></nav>
+        <button id="setup" popovertarget="conditionsPanel">实验设置</button>
+        <div id="conditionsPanel" popover class="options">
+          <label id="sceneChoice" hidden
+            >场景<select id="scenario">
+              <option value="">默认实验</option>
+            </select></label
+          >
+          <label>观测点<select id="site"></select></label>
+          <div id="environment">
+            <label
+              >天气<select id="sky">
+                <option>晴</option>
+                <option>雨</option>
+                <option>雪</option>
+                <option>雾</option>
+              </select></label
+            >
+            <label
+              >时刻<select id="hour">
+                <option value="9">09:00</option>
+                <option value="12">12:00</option>
+                <option value="14">14:00</option>
+                <option value="16.5">16:30</option>
+                <option value="17.75">17:45</option>
+                <option value="21" selected>21:00</option>
+              </select></label
+            >
+            <label
+              >附加雾强<input type="range" id="fog" value="0" /><output
+                id="fogValue"
+                >0%</output
+              ></label
+            >
+            <button id="restoreEnv" title="仅恢复天气、时刻和附加雾强">
+              还原环境
+            </button>
+          </div>
+          <button id="blockTarget" aria-pressed="false" hidden>
+            T1 前加挡板</button
+          ><label id="mountLabel" hidden
+            >共用安装位<select id="mountChoice"></select
+          ></label>
+          <label
+            >B 侧异常<select id="benchFault">
+              <option value="">正常</option>
+              <option value="bias">偏差与噪声</option>
+              <option value="environment">环境退化</option>
+            </select></label
+          >
+          <details id="experimentTools">
+            <summary>复制、示例与导入</summary>
+            <div class="pair">
+              <button id="equal">A 复制到 B</button
+              ><button id="demo">单参数示例</button>
+            </div>
+            <button id="load">导入方案</button
+            ><input type="file" accept=".json" id="file" hidden />
+          </details>
+        </div>
+        <button id="listen" hidden popovertarget="audioPanel">声音</button>
+        <div id="audioPanel" class="options" popover>
+          <label
+            >监听<select id="channel">
+              <option value="0">仅 A</option>
+              <option value="1">仅 B</option>
+            </select></label
+          >
+          <label
+            >音量<input
+              aria-label="音量"
+              id="volume"
+              type="range"
+              value="35" /><output id="level"></output></label
+          ><button id="mute">静音</button>
+        </div>
+
+        <div class="clock">
+          <output id="timer">0.0 s</output><button id="pause">暂停</button
+          ><button
+            id="reset"
+            title="两侧计时和噪声回到起点，保留环境与设备参数"
+          >
+            ↺ 同步复位
+          </button>
+        </div>
+      </section>
+      <div class="context">
+        <span id="selectedScene"></span><span id="hint"></span>
+      </div>
+      <div id="panels"></div>
+      <template id="panel">
+        <section class="panel">
+          <div class="panelhead">
+            <strong></strong
+            ><select></select
+            ><span class="modified">临时</span><button>调参</button>
+          </div>
+          <div class="screen">
+            <canvas width="960" height="640"></canvas>
+            <div class="fovBox" hidden></div>
+            <div class="beam" hidden></div>
+            <div class="marks"></div>
+            <div class="loupe" hidden>
+              <canvas width="200" height="132"></canvas><span>同区细节</span>
+            </div>
+            <div class="reticle" hidden></div>
+          </div>
+          <div class="metrics"></div>
+        </section>
+      </template>
+      <section id="result">
+        <strong>B − A</strong>
+        <div id="diff"></div>
+        <button id="numbers" aria-pressed="false">读数</button
+        ><button
+          id="zoom"
+          aria-pressed="false"
+          title="移动指针或点按画面，对照同一位置的细节"
+        >
+          同区放大
+        </button>
+        <button id="details">差值详情</button>
+      </section>
+
+      <div id="status" role="status">正在载入深圳离线场景…</div>
+    </main>
+    <dialog id="edit" aria-labelledby="editTitle">
+      <h2 id="editTitle"></h2>
+      <span id="source"></span>
+      <form id="paramForm">
+        <div id="inputs"></div>
+        <p id="error" role="alert"></p>
+        <div class="buttons">
+          <button type="button" id="original">恢复型号值</button
+          ><span id="live"></span><button type="button" id="cancel">取消</button
+          ><button class="primary">应用到实验</button>
+        </div>
+      </form>
+    </dialog>
+    <dialog id="all" aria-labelledby="allTitle">
+      <button id="close">关闭</button>
+      <h2 id="allTitle">读数与参数快照</h2>
+      <div class="snapshotHead">
+        <details id="snapshotConditions">
+          <summary id="stamp"></summary>
+          <div id="snapshotInfo"></div>
+        </details>
+        <button id="toggleRows">显示全部</button>
+      </div>
+      <div id="rows"></div>
+      <p id="notes"></p>
+    </dialog>
+    <script src="../01-scene/vendor/three.min.js"></script>
+    <script src="../01-scene/lighting.js"></script>
+    <script src="../01-scene/world.js"></script>
+    <script src="../01-scene/city.js"></script>
+    <script src="ui-lines.js"></script>
+    <script src="faults.js"></script>
+    <script src="catalogue.js"></script>
+    <script src="sound.js"></script>
+    <script src="perception.js"></script>
+    <script src="optics.js"></script>
+    <script src="sight.js"></script>
+    <script src="device-screen.js"></script>
+    <script src="comparison-aids.js"></script>
+    <script src="compare.js"></script>
+  </body>
+</html>

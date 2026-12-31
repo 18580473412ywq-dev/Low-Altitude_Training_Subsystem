@@ -1,5 +1,3 @@
-const el = (id) => document.getElementById(id),
-  $ = el;
 // Adapter for the shared 01 instruments in a stationary hover.
 const pos = new T.Vector3(),
   bank = 0,
@@ -12,8 +10,9 @@ const aircraft = buildAircraft();
 const instruments = buildDisplays(el("displays"));
 function drawDisplays(...args) {
   const changed = instruments(...args);
-  if (changed) displayTexture.needsUpdate = true;
-  return changed;
+  const updated = feeds.paint(changed) || changed;
+  if (updated) displayTexture.needsUpdate = true;
+  return updated;
 }
 const cabin = buildCabin();
 const view = document.querySelector("main");
@@ -33,6 +32,13 @@ const cabinTarget = new T.WebGLRenderTarget(1, 1, { samples: 4 });
 const displayTexture = new T.CanvasTexture(el("displays"));
 const uniforms = {
   frame: { value: null },
+  sensorImage: { value: null },
+  ...Sight.uniforms(),
+  deviceMap: { value: feeds.texture },
+  deviceMode: { value: 0 },
+  nightSettings: { value: new T.Vector4() },
+  sources: { value: Array.from({ length: 4 }, () => new T.Vector4()) },
+  imageAspect: { value: 1 },
   cabinLayer: { value: cabinTarget.texture },
   panel: { value: displayTexture },
   coefficients: { value: tables.blue },
@@ -78,6 +84,8 @@ onresize = () => {
   cabinTarget.setSize(w, h);
   uniforms.frame.value?.dispose();
   uniforms.frame.value = new T.FramebufferTexture(w, h);
+  uniforms.sensorImage.value?.dispose();
+  uniforms.sensorImage.value = new T.FramebufferTexture(w, h);
 };
 new ResizeObserver(onresize).observe(view);
 onresize();
@@ -103,13 +111,19 @@ function locate() {
   const [x, y, z, degrees] = city.starts[site.value];
   pos.set(x, y, z);
   heading(rad(degrees));
+  feeds.locate(city.starts[site.value], site.selectedIndex);
   el("alt").value = (y - city.height(x, z)).toFixed(1);
 }
 function conditions() {
   const vis = { 晴: 6000, 雨: 2400, 雪: 1800, 雾: 900 }[sky.value];
   climate(sky.value, vis, +hour.value);
   el("conditions").textContent =
-    sky.value + "  " + hour.selectedOptions[0].text + "  " + vis + " m";
+    sky.value +
+    "  " +
+    hour.selectedOptions[0].text +
+    "  能见度 " +
+    vis.toLocaleString("zh-CN") +
+    " m";
   uniforms.exposure.value = Math.max(0, (sun.intensity - 0.035) / 3.65);
   el("elevation").value =
     uniforms.exposure.value > 0
@@ -128,12 +142,13 @@ function changeView() {
   el("hint").textContent = pilot
     ? "拖动转头 · 双击回正 ｜ 视线中心按绿光估算，材料、眩光与高度均未标定。"
     : "拖动环绕 · 滚轮缩放 ｜ 舱外不应用舱窗模型。";
+  feeds.sync();
   camera.fov = pilot ? 66 : 60;
   camera.updateProjectionMatrix();
   center();
 }
 perspective.onchange = changeView;
-const sliders = [...document.querySelectorAll('input[type="range"]')];
+const sliders = [...document.querySelectorAll('input[type="range"][id]')];
 function effects() {
   uniforms.glazed.value = glass.value !== "off";
   uniforms.coefficients.value = tables[glass.value] || tables.clear;
@@ -158,6 +173,9 @@ function reset() {
     perspective.selectedIndex =
       0;
   for (const input of sliders) input.value = input.defaultValue;
+  feeds.settings();
+  feeds.resetFaults(true);
+  feeds.restart();
   locate();
   conditions();
   changeView();
@@ -240,6 +258,9 @@ function animate(now) {
   renderer.setViewport(0, 0, w, h);
   render(dt);
   renderer.copyFramebufferToTexture(originPixel, uniforms.frame.value);
+  uniforms.deviceMode.value = 0;
+  feeds.capture(now, dt);
+
   if (pilot) {
     renderer.setRenderTarget(cabinTarget);
     renderer.setClearColor(0, 0);
@@ -269,6 +290,7 @@ Promise.all([
 ])
   .then(() => {
     reset();
+    if (parent !== window) parent.postMessage({ type: "previewReady" }, "*");
     requestAnimationFrame(animate);
   })
   .catch((error) => {

@@ -10,6 +10,7 @@ const switches = [
   ["N", "航线"],
   ["R", "返航"],
   ["L", "降落"],
+  ...(globalThis.flightDeck?.equipment ?? []),
 ];
 // Faster travel is a map inspection aid. Keep takeoff/landing rates unchanged.
 const gears = [
@@ -17,16 +18,19 @@ const gears = [
   { name: "快速", forward: 80, side: 45, vertical: 18, cruise: 90, accel: 42 },
   {
     name: "巡图",
-    forward: 160,
+    forward: 300,
     side: 100,
     vertical: 32,
-    cruise: 160,
+    cruise: 300,
     accel: 88,
   },
 ];
 let gear = 0;
 const gearButtons = document.querySelectorAll("[data-gear]");
 function selectGear(index) {
+  if (globalThis.flightDeck?.lesson?.route)
+    return flightDeck.lesson.shift(index);
+  if (globalThis.flightDeck?.lesson) return notice("训练期间锁定常规档");
   if (!power) return notice("请先按 P 接通电源");
   gear = index;
   fine = false;
@@ -46,13 +50,18 @@ function syncGear() {
       ? "精调"
       : pos.y < 10
         ? "低空"
-        : "上限";
+        : gear !== 2 && globalThis.flightDeck?.wind?.instant > 0
+          ? "指令"
+          : "上限";
   const max = automatic ? gears[gear].cruise : manualLimit();
   const status = power ? prefix + " " + max + " m/s" : "未通电";
   if ($("cap").textContent !== status) $("cap").textContent = status;
 }
 gearButtons.forEach((button, i) => (button.onclick = () => selectGear(i)));
 function manualLimit() {
+  if (globalThis.flightDeck?.lesson?.route)
+    return fine ? 4 : flightDeck.lesson.commandSpeed;
+  if (globalThis.flightDeck?.lesson) return fine ? 1 : 3;
   return fine ? 4 : pos.y < 10 ? 8 : gears[gear].forward;
 }
 const velocity = new T.Vector3(),
@@ -80,9 +89,37 @@ function notice(text, duration = 2200) {
 }
 function nearest() {
   const d = pads.map((p) => Math.hypot(pos.x - p.x, pos.z - p.z));
-  return { index: d[0] < d[1] ? 0 : 1, distance: Math.min(...d) };
+  const distance = Math.min(...d),
+    index = d.lastIndexOf(distance);
+  const site = globalThis.flightDeck?.sites?.[index];
+  const elevated = site?.elevated,
+    pad = pads[index];
+  return {
+    index,
+    distance,
+    range: elevated ? site.safe : 14,
+    ceiling: elevated ? pad.y + 32 : 35,
+    top: elevated ? pad.y + 12 : 12,
+    floor:
+      elevated && distance <= site.radius && pos.y >= pad.y
+        ? pad.y + (5 - touch)
+        : 5,
+  };
 }
 function phase() {
+  if (globalThis.flightDeck?.lesson?.route)
+    return motors ? (fine ? "精调飞行" : "楼间航线") : "动力故障";
+  if (globalThis.flightDeck?.lesson?.hover) return "悬停训练";
+  if (globalThis.flightDeck?.lesson?.landing)
+    return grounded
+      ? motors
+        ? "已接地"
+        : rpm > 0
+          ? "停转中"
+          : "已停机"
+      : fine
+        ? "精调进近"
+        : "手动进近";
   if (grounded)
     return !power
       ? "冷舱"
@@ -91,6 +128,13 @@ function phase() {
         : rpm < 0.95
           ? "旋翼启动"
           : "待起飞";
+  if (
+    mode === "H" &&
+    globalThis.flightDeck?.wind?.instant > 0 &&
+    gear !== 2 &&
+    velocity.length() > 0.15
+  )
+    return "风中漂移";
   return {
     T: "垂直起飞",
     H: velocity.length() > 0.15 ? "减速中" : "定点悬停",
@@ -109,21 +153,22 @@ function guide() {
         : rpm < 0.95
           ? "等待旋翼就绪"
           : "按 T 垂直起飞";
-  if (mode === "L") return "离坪 " + (pos.y - touch).toFixed(1) + " m · H 中止";
+  if (mode === "L")
+    return "离坪 " + (pos.y - goal.y).toFixed(1) + " m · H 中止";
   if (mode === "T") return "爬升至 12 m 悬停";
   if (mode === "N" || mode === "R") return "按 H 减速悬停";
-  const { distance } = nearest();
-  if (distance <= 14) {
-    if (pos.y > 35) return "按 Q 下降至 35 m 内";
+  const { index, distance, range, ceiling } = nearest();
+  if (distance <= range && pos.y >= pads[index].y) {
+    if (pos.y > ceiling)
+      return index > 1 ? "按 Q 降至离坪 32 m 内" : "按 Q 下降至 35 m 内";
     if (velocity.length() > 2) return "按 H 减速后降落";
-    return nearest().index === 0
-      ? "N 去 H02 · L 原地降落"
-      : "按 L 对准平台降落";
+    return index === 0 ? "N 去 H02 · L 原地降落" : "按 L 对准平台降落";
   }
   return "按 N 前往 H02";
 }
 function activeSwitches() {
   return [
+    ...(globalThis.flightDeck?.active() ?? []),
     power && "P",
     motors && "M",
     navLights && "B",
@@ -144,6 +189,7 @@ function spawn() {
   const start = $("start").value;
   grounded = start === "ground";
   power = motors = navLights = !grounded;
+  globalThis.flightDeck?.reset(power);
   fine = landingLight = false;
   gear = 0;
   rpm = motors ? 1 : 0;
@@ -165,6 +211,7 @@ function command(code) {
   pressed = code;
   pressEnd = performance.now() + 180;
   messageEnd = 0;
+  if (globalThis.flightDeck?.handle(code)) return;
   if (code === "P") {
     if (motors) return notice("请先在平台停稳并关闭旋翼");
     power = !power;
@@ -188,7 +235,11 @@ function command(code) {
   if (code === "G") {
     fine = !fine;
     notice(
-      fine ? "手动精调 · 水平限速 4 m/s" : "恢复" + gears[gear].name + "档",
+      fine
+        ? "手动精调 · 水平限速 " + manualLimit() + " m/s"
+        : globalThis.flightDeck?.lesson?.route
+          ? "恢复训练档"
+          : "恢复" + gears[gear].name + "档",
     );
     return;
   }
@@ -201,12 +252,20 @@ function command(code) {
     return;
   }
   if (grounded) return notice(guide());
-  if (mode === "T" && pos.y < 5) return notice("离地保护 · 请稍候");
+  if (mode === "T" && pos.y < nearest().floor)
+    return notice("离地保护 · 请稍候");
   if (code === "L") {
-    const { index, distance } = nearest();
-    if (distance > 14 || pos.y > 35 || velocity.length() > 2)
+    const { index, distance, ceiling, range } = nearest();
+    if (
+      distance > range ||
+      pos.y < pads[index].y ||
+      pos.y > ceiling ||
+      velocity.length() > 2
+    )
       return notice(
-        "降落要求 · 距平台中心 ≤14 m，高度 ≤35 m，速度 ≤2 m/s",
+        index > 1
+          ? "降落要求 · 在坪面上方 32 m 内，偏移 ≤" + range + " m，速度 ≤2 m/s"
+          : "降落要求 · 距平台中心 ≤14 m，高度 ≤35 m，速度 ≤2 m/s",
         4200,
       );
     goal = pads[index];
@@ -214,7 +273,7 @@ function command(code) {
   }
   if (code === "N") goal = target;
   if (code === "R") goal = origin;
-  if (mode === "L" && pos.y < 5 && code !== "L") {
+  if (mode === "L" && pos.y < nearest().floor && code !== "L") {
     code = "T";
     velocity.y = 0;
     notice("低空中止降落 · 重新爬升至 12 m");
@@ -232,10 +291,11 @@ function handleKey(e) {
     !e.metaKey &&
     !panel.open
   )
-    return city.toggleMap();
+    return globalThis.flightDeck?.lesson
+      ? notice("训练期间锁定起点")
+      : city.toggleMap();
   if (
-    panel.open ||
-    $("cityMap").open ||
+    e.target?.tagName === "SELECT" ||
     e.ctrlKey ||
     e.altKey ||
     e.metaKey ||
@@ -244,6 +304,8 @@ function handleKey(e) {
     return;
   if (/^(Digit|Numpad)[123]$/.test(e.code))
     return selectGear(Number(e.code.at(-1)) - 1);
+  if (globalThis.flightDeck && /^(Digit|Numpad)[4-9]$/.test(e.code))
+    return command(e.code.at(-1));
   if (!e.code.startsWith("Key")) return;
   const code = e.code.slice(3);
   if (code === "V") return setView(!inside);
@@ -255,9 +317,19 @@ function handleKey(e) {
     )
   )
     return;
+  if (globalThis.flightDeck?.lesson) {
+    if (flightDeck.lesson.landing && grounded)
+      return flightDeck.lesson.reject();
+    if (grounded)
+      return code === "E" ? command("E") : flightDeck.lesson.reject();
+    mode = "manual";
+    keys.add(e.code);
+    return;
+  }
   if (grounded) return notice(guide());
-  if (mode === "T" && pos.y < 5) return notice("离地保护 · 请稍候");
-  if (mode === "L" && pos.y < 5) {
+  if (mode === "T" && pos.y < nearest().floor)
+    return notice("离地保护 · 请稍候");
+  if (mode === "L" && pos.y < nearest().floor) {
     command("H");
     return;
   }
@@ -265,9 +337,14 @@ function handleKey(e) {
   keys.add(e.code);
 }
 function move(dt) {
+  if (globalThis.flightDeck?.lesson?.teaching) return;
+  globalThis.flightDeck?.wind?.tick(dt);
+  globalThis.flightDeck?.tick(dt);
   rpm = T.MathUtils.damp(rpm, motors ? 1 : 0, 2.5, dt);
   if (!motors && rpm < 0.01) rpm = 0;
+  if (globalThis.flightDeck?.lesson) return flightDeck.lesson.step(dt);
   if (grounded) return;
+  const { floor, top } = nearest();
   desired.setScalar(0);
   let turn = 0;
   if (mode === "manual") {
@@ -282,16 +359,16 @@ function move(dt) {
     // Ease off the vertical command before reaching either manual altitude limit.
     desired.y = clamp(
       desired.y,
-      -Math.sqrt(Math.max(0, 16 * (pos.y - 5))),
+      -Math.sqrt(Math.max(0, 16 * (pos.y - floor))),
       Math.sqrt(Math.max(0, 16 * ((urban ? 1400 : 500) - pos.y))),
     );
 
     turn = axis("D", "A") * (fine ? 0.32 : 0.89);
     if (!keys.size) mode = "H";
   } else if (mode === "T") {
-    desired.y = clamp((12 - pos.y) * 2, 0, 4);
-    if (pos.y >= 11.95) {
-      pos.y = 12;
+    desired.y = clamp((top - pos.y) * 2, 0, 4);
+    if (pos.y >= top - 0.05) {
+      pos.y = top;
       level();
       mode = "H";
       return;
@@ -303,8 +380,8 @@ function move(dt) {
     else {
       pos.x = goal.x;
       pos.z = goal.z;
-      desired.set(0, -clamp((pos.y - touch) * 0.9, 0.45, 4), 0);
-      if (pos.y <= touch + 0.04) {
+      desired.set(0, -clamp((pos.y - goal.y) * 0.9, 0.45, 4), 0);
+      if (pos.y <= goal.y + 0.04) {
         pos.copy(goal);
         grounded = true;
         level();
@@ -344,6 +421,7 @@ function move(dt) {
   }
   turnRate = T.MathUtils.damp(turnRate, turn, 6, dt);
   yaw += turnRate * dt;
+  globalThis.flightDeck?.wind?.apply(desired);
   const change = desired.sub(velocity);
   const verticalStep = dt * Math.max(10, Math.abs(velocity.y) * 2);
   velocity.y += clamp(change.y, -verticalStep, verticalStep);
@@ -355,8 +433,8 @@ function move(dt) {
     change.clampLength(0, dt * Math.max(accel, (speed - 32) * 1.25)),
   );
   pos.addScaledVector(velocity, dt);
-  if (mode !== "T" && mode !== "L" && pos.y < 5) {
-    pos.y = 5;
+  if (mode !== "T" && mode !== "L" && pos.y < floor) {
+    pos.y = floor;
     velocity.y = 0;
   }
   if (pos.y > (urban ? 1400 : 500)) {
@@ -384,6 +462,13 @@ function updateConsole() {
   syncGear();
   const now = performance.now(),
     state = activeSwitches();
+  const d = globalThis.flightDeck;
+  if (d) {
+    const b = $("warning");
+    b.hidden = !d.alarm;
+    b.textContent =
+      (d.ack ? "已读 · " : "⚠ ") + d.alarm + (d.ack ? "" : "　9 确认");
+  }
   $("notice").hidden = now >= messageEnd;
   $("phase").textContent = phase();
   $("guide").textContent = guide();

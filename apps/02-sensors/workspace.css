@@ -1,0 +1,514 @@
+/* Shell shared by the four work areas. */
+body.showing header,
+#work,
+#mix {
+  display: flex;
+  align-items: center;
+}
+header {
+  gap: 12px;
+  padding: 10px 1.6vw;
+  z-index: 6;
+  flex: none;
+}
+header h1 {
+  white-space: nowrap;
+}
+.tag {
+  font-weight: 400;
+  letter-spacing: 0;
+  margin: 0 0 0 5px;
+}
+#work {
+  gap: 4px;
+  margin: 0 auto 0 clamp(4px, 3vw, 65px);
+}
+#work > * {
+  background: transparent;
+  color: var(--soft);
+  border: 1px solid transparent;
+  border-radius: 9px;
+  padding: 9px clamp(8px, 1vw, 18px);
+  font: 600 16px/1.4 "Microsoft YaHei";
+  text-decoration: none;
+  white-space: nowrap;
+}
+#work > *:hover {
+  color: white;
+  background: #142a40;
+}
+#work [aria-current] {
+  background: #113852;
+  border-color: #277494;
+  color: #78e5ff;
+}
+#editScene.pending:after {
+  content: "";
+  position: absolute;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #ffbf74;
+  vertical-align: top;
+}
+#mix {
+  gap: 6px;
+}
+#mix button,
+#more,
+#manage,
+#editAir {
+  background: transparent;
+}
+#editAir {
+  width: auto;
+  color: var(--cyan);
+  font-weight: 400;
+  font-size: 14px;
+  padding: 4px 9px;
+}
+#save {
+  background: #1565c7;
+  border-color: #4098ff;
+}
+#scheme {
+  max-width: 10vw;
+}
+#message:empty {
+  display: none;
+}
+#message:not(:empty) {
+  position: fixed;
+  left: 50%;
+  transform: translateX(-50%);
+  bottom: 132px;
+  max-width: 90vw;
+  background: #081727ef;
+  border: 1px solid #385775;
+  box-shadow: 0 6px 20px #02111d60;
+  border-radius: 12px;
+  padding: 9px 16px;
+  z-index: 8;
+  pointer-events: none;
+}
+body:not([data-work="assembly"]) {
+  height: 100dvh;
+  min-height: 0;
+  overflow: hidden;
+}
+body:not([data-work="assembly"]) :is(main, .actions),
+body[data-work="editScene"] #mix,
+body[data-work="experiment"] #mix {
+  display: none;
+}
+
+#preview,
+#benchFrame {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  height: auto;
+}
+#devicePicker {
+  position: absolute;
+  left: 16px;
+  top: 9px;
+  z-index: 2;
+  color: var(--cyan);
+  min-width: 158px;
+  anchor-name: --picker;
+}
+#modes {
+  position: fixed;
+  position-anchor: --picker;
+  inset: calc(anchor(bottom) + 5px) auto auto anchor(left);
+  margin: 0;
+  background: #0e2034;
+  border: 1px solid #345777;
+  border-radius: 12px;
+  padding: 6px;
+  color: white;
+  box-shadow: 0 12px 36px #0009;
+  max-height: 70dvh;
+}
+#modes:not(:popover-open) {
+  display: none;
+}
+#modes:popover-open {
+  display: grid;
+  gap: 3px;
+  min-width: 188px;
+}
+#modes button {
+  text-align: left;
+}
+#modes button[aria-pressed="false"] {
+  background: transparent;
+  border-color: transparent;
+}
+body.clean :is(header, #devicePicker) {
+  display: none;
+}
+#sceneBox[open] {
+  display: block;
+  position: relative;
+  inset: auto;
+  width: min(928px, 96vw);
+  max-height: calc(100% - 32px);
+  margin: clamp(14px, calc((100dvh - 710px) / 2), 120px) auto auto;
+  border-radius: 18px;
+  box-shadow: 0 16px 48px #0003;
+}
+#sceneBox .sceneTop {
+  grid-template-columns: 1fr;
+}
+#sceneBox .tabs {
+  background: #091a2c;
+  padding: 5px;
+  border-radius: 12px;
+}
+#sceneBox .tabs button {
+  flex: 1;
+}
+#sceneBox .tabs button[aria-pressed="false"] {
+  background: transparent;
+  border-color: transparent;
+}
+#basePage,
+#sceneBox .sceneGrid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 18px;
+}
+#basePage label:last-child {
+  grid-column: 1/-1;
+}
+#sceneBox :is(#basePage, #envPage, #taskPage) {
+  min-height: 216px;
+  padding-block: 8px;
+}
+#sceneBox .dialogActions {
+  bottom: -24px;
+  padding-block: 15px;
+}
+#sceneBox #targetPage {
+  grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr);
+  align-items: start;
+}
+#targetPage .pair {
+  margin-top: 0;
+  margin-bottom: 14px;
+}
+#exactPoint,
+#precision {
+  margin-block: 12px;
+  background: #0a1b2d;
+  border-radius: 10px;
+  padding: 6px 12px;
+}
+#exactPoint:not([open]) {
+  margin-bottom: 20px;
+}
+#precision summary,
+#exactPoint summary {
+  font-weight: 400;
+}
+#sceneBox #plot {
+  max-width: min(100%, 50dvh);
+  margin: auto;
+}
+#pointFields {
+  margin: 4px 0 10px;
+  gap: 8px;
+}
+#airSide #compatibleTypes {
+  margin: 12px 0;
+}
+#sourceModel {
+  margin: 0;
+}
+#planBox hr {
+  margin: 12px 0;
+}
+#planBox p {
+  margin: 9px 0;
+}
+#catalog hr,
+#task hr {
+  margin: 16px 0;
+}
+#task h2 {
+  margin-bottom: 10px;
+}
+@media (max-height: 800px) {
+  #task hr,
+  #catalog hr {
+    margin: 11px 0;
+  }
+  #task h2 {
+    margin-bottom: 7px;
+  }
+  #task p {
+    margin: 8px 0;
+  }
+  #sceneBox #plot {
+    max-width: 46dvh;
+  }
+}
+@media (max-width: 1320px) {
+  header .tag {
+    display: none;
+  }
+  header {
+    gap: 8px;
+  }
+  #work > * {
+    padding-inline: 8px;
+  }
+}
+@media (max-width: 1180px) {
+  header svg,
+  #scheme {
+    display: none;
+  }
+  header .actions,
+  #mix {
+    gap: 4px;
+  }
+  header button {
+    padding-inline: 8px;
+  }
+}
+@media (max-width: 1020px) {
+  header h1 {
+    display: none;
+  }
+  #work {
+    margin: 0;
+  }
+}
+@media (max-width: 900px) {
+  header {
+    justify-content: space-between;
+    padding: 9px 12px;
+  }
+  #work,
+  body:not([data-work="assembly"]) #work {
+    order: 4;
+    width: 100%;
+    justify-content: center;
+    margin: 0;
+  }
+  #work > * {
+    flex: 1;
+    text-align: center;
+    padding: 8px 2px;
+    font-size: 15px;
+  }
+  header h1 {
+    display: block;
+    font-size: 17px;
+  }
+  header .actions {
+    margin: 0;
+  }
+  #message:not(:empty) {
+    bottom: 15px;
+    width: max-content;
+  }
+  #sceneBox .tabs {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+  }
+  #sceneBox #targetPage {
+    grid-template-columns: 100%;
+  }
+  #sceneBox #plot {
+    max-width: min(100%, 32dvh);
+  }
+  #sceneBox .dialogActions {
+    bottom: -16px;
+    padding-block: 10px;
+  }
+  #sceneBox {
+    padding: 16px;
+  }
+  #targetPage .pair {
+    margin-bottom: 6px;
+  }
+  #devicePicker {
+    left: 8px;
+    top: 8px;
+    min-width: 135px;
+  }
+}
+@media (max-width: 620px) {
+  body[data-work="assembly"] header h1 {
+    display: none;
+  }
+  #work {
+    gap: 2px;
+  }
+  #work > * {
+    font-size: 14px;
+  }
+  #basePage,
+  #sceneBox .sceneGrid {
+    grid-template-columns: 1fr;
+    gap: 10px;
+  }
+  #sceneBox .sceneTop {
+    margin-bottom: 10px;
+  }
+  #sceneBox #sceneTitle {
+    margin-bottom: 10px;
+    font-size: 17px;
+    flex-wrap: wrap;
+  }
+  #sceneBox .tabs button {
+    padding: 6px;
+  }
+  #sceneBox #plot {
+    max-width: 29dvh;
+  }
+  #targetPage #exactPoint {
+    margin: 8px 0;
+  }
+  #sceneBox .dialogActions {
+    gap: 5px;
+  }
+}
+
+@media (min-width: 901px) and (max-width: 1210px) {
+  #work {
+    margin-left: 4px;
+  }
+}
+@media (max-width: 620px) {
+  header h1 {
+    display: none;
+  }
+  body:not([data-work="assembly"]) header {
+    justify-content: center;
+  }
+}
+
+@media (max-width: 900px) {
+  #work,
+  body:not([data-work="assembly"]) #work {
+    order: -1;
+  }
+  body[data-work="open"] header h1 {
+    display: block;
+  }
+  body[data-work="open"] header {
+    justify-content: space-between;
+  }
+  #sceneBox[open] {
+    margin: 12px auto;
+    max-height: calc(100% - 24px);
+  }
+}
+
+#compatible {
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: 10px;
+  row-gap: 3px;
+}
+#compatible span {
+  white-space: nowrap;
+}
+#taskDetails summary {
+  font-weight: 400;
+}
+#taskDetails {
+  margin: 8px 0;
+}
+#taskDetails[open] {
+  padding-bottom: 6px;
+}
+#message:not(:empty) {
+  font-size: 15px;
+}
+
+#draftNotice {
+  align-self: center;
+  border: none;
+  border-radius: 0;
+  background: #2e2821;
+  color: #ffd59b;
+  width: 100%;
+  padding: 5px 8px;
+  font-size: 14px;
+}
+.clean #draftNotice {
+  display: none;
+}
+@media (max-width: 600px) {
+  #draftNotice {
+    font-size: 13px;
+  }
+}
+
+#modes {
+  max-width: min(320px, 92vw);
+  overflow-wrap: anywhere;
+}
+#modes button small {
+  display: block;
+  margin-top: 3px;
+  font-size: 14px;
+}
+.modeGroup {
+  border-top: 1px solid var(--edge);
+  padding: 8px 10px 2px;
+  color: var(--cyan);
+}
+
+#faultBox {
+  width: min(440px, 94vw);
+}
+#faultForm label {
+  display: block;
+  margin-top: 14px;
+}
+#faultList {
+  white-space: pre-line;
+  line-height: 1.8;
+  color: var(--cyan);
+}
+#faultBox input,
+#faultBox select {
+  width: 100%;
+}
+#modes .configure {
+  color: var(--cyan);
+  text-align: center;
+}
+
+#planActions {
+  display: grid;
+  grid-template-columns: 1fr 1.25fr;
+  gap: 6px;
+  margin-top: 6px;
+}
+#planActions button {
+  padding-inline: 4px;
+  margin: 0;
+}
+#enterFlight {
+  background: #165441;
+  border-color: #388977;
+  color: #b6ffeb;
+}
+#enterFlight:hover { background: #166c57; }
+
+#podBox{width:min(440px,94vw)}
+#podList label{display:flex;align-items:center;gap:10px;padding:10px 0;border-top:1px solid #294057}
+#podList input{width:20px;height:20px;accent-color:#48dbeb}
+#podAxes:not([hidden]){display:grid;gap:10px;margin:14px 0}
+#podAxes label{display:flex;align-items:center;gap:12px}
+#podAxes input{flex:1;width:0;accent-color:#53dffc}
+#podAxes output{min-width:52px;text-align:right}
+#editPod{color:#70e1ff;pointer-events:auto}

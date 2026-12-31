@@ -1,0 +1,155 @@
+{
+  "schema_version": "1.1",
+  "module": "02-sensors",
+  "scenario_id": "night",
+  "seed": 87,
+  "parameters": {
+    "aircraft_id": "kite",
+    "model": "quad",
+    "resource": "procedural:quad",
+    "environment": {
+      "name": "夜间搜索",
+      "temp": 12,
+      "sky": "晴",
+      "hour": 21,
+      "task": "识别远处弱光目标并保持航向。",
+      "needs": {
+        "night": 900,
+        "inertial": 0
+      }
+    },
+    "limits": {
+      "kg": 1.6,
+      "watts": 38
+    },
+    "mounts": [
+      {
+        "id": "A",
+        "name": "机头",
+        "xyz": [
+          0,
+          -0.04,
+          -0.27
+        ],
+        "axis": [
+          0,
+          -0.25,
+          -1
+        ],
+        "accept": [
+          "night",
+          "thermal"
+        ],
+        "model_id": "user1",
+        "device": {
+          "name": "轻型夜视 1100",
+          "kind": "night",
+          "kg": 0.38,
+          "watts": 9,
+          "low": -15,
+          "high": 55,
+          "range": 1100,
+          "fov": 70,
+          "resolution": "1920×1080",
+          "gainDb": 45,
+          "noisePct": 3
+        },
+        "within_temperature": true
+      },
+      {
+        "id": "B",
+        "name": "机腹",
+        "xyz": [
+          0,
+          -0.16,
+          0.05
+        ],
+        "axis": [
+          0,
+          -0.6,
+          -1
+        ],
+        "accept": [
+          "radar",
+          "thermal"
+        ],
+        "model_id": null,
+        "device": null,
+        "within_temperature": null
+      },
+      {
+        "id": "C",
+        "name": "主板",
+        "internal": true,
+        "xyz": [
+          0,
+          0.09,
+          0.08
+        ],
+        "accept": [
+          "inertial"
+        ],
+        "model_id": "micro",
+        "device": {
+          "name": "IM-S 轻型",
+          "kind": "inertial",
+          "kg": 0.18,
+          "watts": 5,
+          "low": -40,
+          "high": 80,
+          "range": 0,
+          "fov": 0,
+          "headingError": 0.5,
+          "bias": 0.01,
+          "drift": 1
+        },
+        "within_temperature": true
+      }
+    ],
+    "capabilities": [
+      "night",
+      "inertial"
+    ],
+    "checks": [],
+    "display": {
+      "target": "editor",
+      "pages": []
+    },
+    "sound_events": {
+      "mode": "sensor.mode",
+      "alert": "sensor.warning",
+      "ping": "sensor.echo",
+      "fit": "sensor.mount"
+    },
+    "editor": {
+      "custom": {
+        "user1": {
+          "name": "轻型夜视 1100",
+          "kind": "night",
+          "kg": 0.38,
+          "watts": 9,
+          "low": -15,
+          "high": 55,
+          "range": 1100,
+          "fov": 70,
+          "resolution": "1920×1080",
+          "gainDb": 45,
+          "noisePct": 3
+        }
+      },
+      "fits": {
+        "eve": {
+          "A": "nv",
+          "B": "ir",
+          "C": "rd",
+          "D": "imu"
+        },
+        "kite": {
+          "A": "user1",
+          "B": null,
+          "C": "micro"
+        }
+      }
+    }
+  }
+}

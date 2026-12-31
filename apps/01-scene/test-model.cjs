@@ -133,6 +133,8 @@ function fixture() {
         eveResult.flight &&
         eveResult.lights,
     );
+    // Enable Edge file chooser interception before preparing the fixture.
+    const chooserReady = p.waitForEvent("filechooser");
     const result = await p.evaluate(async (bytes) => {
       const { exterior } = aircraft;
       const model = await exterior.load(Uint8Array.from(bytes).buffer);
@@ -162,7 +164,6 @@ function fixture() {
     assert.ok(
       result.textured && result.rejected && result.retained && result.removed,
     );
-    const chooserReady = p.waitForEvent("filechooser");
     await p.keyboard.press("o");
     const chooser = await chooserReady;
     await chooser.setFiles({

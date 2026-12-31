@@ -1,0 +1,181 @@
+<!doctype html>
+<html lang="zh-CN">
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>传感器与环境感知 · 02</title>
+  <link rel="stylesheet" href="style.css" />
+  <link rel="stylesheet" href="sight.css" />
+  <body>
+    <header>
+      <button id="environmentButton" data-panel="weather">环境</button>
+      <button id="parameterButton" data-panel="parameters">参数</button>
+      <button id="viewButton" data-panel="viewOptions">视图</button>
+      <button hidden id="readings">读数</button>
+      <button hidden id="zero">重新计时</button>
+      <span id="height">离地 <output id="alt">—</output> m</span>
+      <button id="reset">复位</button>
+      <button id="pure">纯净预览</button>
+    </header>
+    <button id="leavePure" hidden>退出纯净 · Esc</button>
+    <div class="drawer" id="weather" hidden>
+      <label
+        >观测点
+        <select id="site"></select
+      ></label>
+      <label
+        >天气
+        <select id="sky">
+          <option>晴</option>
+          <option>雨</option>
+          <option>雪</option>
+          <option>雾</option>
+        </select></label
+      >
+      <label
+        >时刻
+        <select id="hour">
+          <option value="16.5">16:30</option>
+          <option value="14">14:00</option>
+          <option value="12">12:00</option>
+          <option value="9">09:00</option>
+          <option value="17.75">17:45</option>
+          <option value="21">21:00</option>
+        </select></label
+      >
+      <span id="exterior" hidden>仅影响外景</span>
+    </div>
+    <div class="drawer" id="viewOptions" hidden>
+      <select id="perspective" aria-label="视角">
+        <option value="pilot">第一人称</option>
+        <option value="chase">舱外跟随</option>
+      </select>
+      <footer>
+        <span id="hint"
+          >拖动转头 · 双击回正 ｜
+          光学值按视线中心绿光估算，材料、眩光与高度均未标定。</span
+        ><a href="../01-scene/ASSETS.md" target="_blank"
+          >© OpenStreetMap contributors · ODbL / Mapzen / EveAir · CC BY
+          4.0（旋翼拆分）</a
+        >
+      </footer>
+    </div>
+    <div class="drawer" id="parameters" hidden>
+      <div id="podPreview" hidden></div>
+      <div id="lensTools" hidden>
+        <label
+          >光学变焦
+          <input id="opticalZoom" type="number" min="1" max="8" step="any" />
+          ×</label
+        >
+        <label>分辨率<select id="resolution"></select></label>
+        <label
+          >对焦
+          <input id="focusM" type="number" min="10" max="10000" step="any" />
+          m</label
+        >
+        <select id="lockFocus" aria-label="对焦到标靶"></select>
+      </div>
+      <button id="blockTarget" aria-pressed="false" hidden>T1 前加挡板</button>
+      <nav id="optics">
+        <label
+          >舱窗
+          <select id="glass">
+            <option value="blue">蓝色玻璃</option>
+            <option value="clear">透明玻璃</option>
+            <option value="off">无玻璃效果</option>
+          </select></label
+        >
+        <label for="glare"
+          >眩光 <output></output><input id="glare" type="range" value="65"
+        /></label>
+        <button title="将机头水平转向太阳方位，保持悬停" id="face">
+          迎向阳光
+        </button>
+        <div>太阳高度 <output id="elevation"></output></div>
+        <div>视线入射角 <output id="incidence"></output></div>
+        <div>反射率 <output id="reflectance"></output></div>
+        <div>透射率 <output id="transmission"></output></div>
+      </nav>
+      <article>
+        <section id="effects">
+          <label for="gain"
+            >亮度 <output></output
+            ><input id="gain" type="range" min="30" max="170" value="100"
+          /></label>
+          <label for="noise"
+            >噪声 <output></output><input id="noise" type="range" value="0"
+          /></label>
+          <label for="fog"
+            >雾强 <output></output><input id="fog" type="range" value="0"
+          /></label>
+        </section>
+        <button id="clear">清除效果</button>
+      </article>
+    </div>
+    <main>
+      <section id="left">
+        <b><i>A</i> 原始视野</b>
+      </section>
+      <section id="right">
+        <b><i>B</i> 传感器模拟</b>
+        <span id="faultState"></span>
+        <div id="beam" class="beam" hidden></div>
+        <div id="hotspots"></div>
+        <div hidden id="legend">
+          测温 <span id="tempLow"></span><em></em><span id="tempHigh"></span>
+        </div>
+      </section>
+      <span id="feedInfo"></span
+      ><span id="state"><span id="notice">正在加载深圳地图…</span></span>
+    </main>
+    <dialog id="inspection" aria-labelledby="readTitle">
+      <button id="closeReadings">关闭</button>
+      <h2 id="readTitle"></h2>
+      <p id="readContext"></p>
+      <div id="readRows"></div>
+      <details id="forecast" hidden>
+        <summary>固定时段推演 · 累计误差（°）</summary>
+        <table>
+          <thead>
+            <tr>
+              <th>分钟</th>
+              <th>初始</th>
+              <th>零偏</th>
+              <th>漂移</th>
+              <th>合计</th>
+            </tr>
+          </thead>
+          <tbody id="trend"></tbody>
+        </table>
+      </details>
+      <p id="readNotes"></p>
+    </dialog>
+
+    <script src="../01-scene/vendor/three.min.js"></script>
+    <script src="../01-scene/vendor/GLTFLoader.js"></script>
+    <script src="../01-scene/assets/eve.js"></script>
+    <script src="../01-scene/lighting.js"></script>
+    <script src="../01-scene/world.js"></script>
+    <script src="../01-scene/city.js"></script>
+    <script src="../01-scene/model.js"></script>
+    <script src="../01-scene/aircraft.js"></script>
+    <div hidden>
+      <canvas id="displays" width="1440" height="415"></canvas
+      ><span id="bearing"></span><span id="conditions"></span>
+    </div>
+    <script src="../01-scene/cockpit.js"></script>
+    <script src="../01-scene/pilot.js"></script>
+    <script src="../01-scene/controls.js"></script>
+    <script src="optics.js"></script>
+    <script src="ui-lines.js"></script>
+    <script src="faults.js"></script>
+    <script src="catalogue.js"></script>
+    <script src="perception.js"></script>
+    <script src="sight.js"></script>
+    <script src="device-screen.js"></script>
+    <script src="gimbal-ui.js"></script>
+    <script src="feeds.js"></script>
+    <script src="sensor.js"></script>
+    <script src="preview-ui.js"></script>
+  </body>
+</html>

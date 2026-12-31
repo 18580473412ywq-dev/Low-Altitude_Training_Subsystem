@@ -39,10 +39,10 @@ const { pathToFileURL } = require("node:url");
     await p.waitForFunction("gear===1");
     await p.keyboard.press("3");
     await p.waitForFunction(
-      "gear===2 && document.querySelector('#cap').textContent.includes('160')",
+      "gear===2 && document.querySelector('#cap').textContent.includes('300')",
     );
     await p.keyboard.down("w");
-    await p.waitForFunction("velocity.length()>159");
+    await p.waitForFunction("velocity.length()>299");
     await shot("tour");
     await p.keyboard.up("w");
     await p.keyboard.press("g");
@@ -90,7 +90,7 @@ const { pathToFileURL } = require("node:url");
         let frames = 0;
         while (pos.z > origin.z - 1000 && frames++ < 2400) move(1 / 60);
         const peak = velocity.length();
-        requireCheck(Math.abs(peak - [32, 80, 160][i]) < 0.01, "speed " + i);
+        requireCheck(Math.abs(peak - [32, 80, 300][i]) < 0.01, "speed " + i);
         results.push({ peak, seconds: frames / 60 });
         command("H");
         step(4);

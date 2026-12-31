@@ -1,123 +1,469 @@
 <!doctype html>
 <html lang="zh-CN">
-  <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width,initial-scale=1" />
-  <title>传感器与环境感知 · 02</title>
-  <link rel="stylesheet" href="style.css" />
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>传感器与环境感知 · 装配实验室</title>
+    <link rel="stylesheet" href="editor.css" />
+    <link rel="stylesheet" href="scene-editor.css" />
+    <link rel="stylesheet" href="airframe.css" />
+    <link rel="stylesheet" href="workspace.css" />
+  </head>
   <body>
     <header>
       <svg
-        width="36"
-        height="36"
-        viewBox="0 0 36 36"
-        fill="none"
-        stroke="#54deff"
+        viewBox="0 0 34 34"
+        width="34"
+        stroke="#58deff"
         stroke-width="2"
+        fill="none"
       >
-        <path d="M3 13V4H12M24 4H33V13M33 23V32H24M12 32H3V23" />
-        <circle cx="18" cy="18" r="9" />
-        <circle cx="18" cy="18" r="3" fill="#54deff" />
+        <circle cx="17" cy="17" r="10" />
+        <circle cx="17" cy="17" r="4" />
+        <path d="M17 0v9m0 16v9M0 17h9m16 0h9" />
       </svg>
-      <h1>传感器与环境感知</h1>
-      <small>02 / DEMO</small
-      ><select id="perspective" aria-label="视角">
-        <option value="pilot">第一人称</option>
-        <option value="chase">舱外跟随</option>
-      </select>
-      <label
-        >观测点
-        <select id="site"></select
-      ></label>
-      <label
-        >天气
-        <select id="sky">
-          <option>晴</option>
-          <option>雨</option>
-          <option>雪</option>
-          <option>雾</option>
-        </select></label
-      >
-      <label
-        >时刻
-        <select id="hour">
-          <option value="16.5">16:30</option>
-          <option value="14">14:00</option>
-          <option value="12">12:00</option>
-          <option value="9">09:00</option>
-          <option value="17.75">17:45</option>
-          <option value="21">21:00</option>
-        </select></label
-      >
-      <button id="reset">↺　复位</button>
+      <h1>感知实验室 <span class="tag">V0.12 模拟</span></h1>
+      <nav id="work" aria-label="工作模式">
+        <button id="assembly" aria-current="page">飞行器装配</button>
+        <button id="editScene">场景编辑</button>
+        <button id="open">感知预览</button>
+        <a id="experiment" href="compare.html">对比实验</a>
+      </nav>
+      <div class="actions">
+        <span id="scheme"></span><button id="manage">方案库</button
+        ><button id="save">保存</button>
+        <button id="more" popovertarget="tools">更多 ▾</button>
+        <div popover id="tools">
+          <button id="saveAs">另存为</button
+          ><button id="export">导出 JSON</button
+          ><button id="import">导入 JSON</button>
+          <button id="configureFault">故障实验</button
+          ><button id="reset">复位装配</button>
+          <hr />
+          <button id="help">操作与资源说明</button>
+        </div>
+        <input type="file" id="file" accept=".json" hidden />
+      </div>
+      <div id="mix">
+        <button id="mute" aria-pressed="false">静音</button
+        ><button id="audioSettings">声音</button>
+      </div>
     </header>
+    <button id="draftNotice" hidden></button
+    ><span id="message" role="status"></span>
     <main>
-      <section id="left">
-        <b><i>A</i> 原始视野</b>
-      </section>
-      <section id="right">
-        <b><i>B</i> 传感器模拟</b>
-      </section>
-      <span id="state"><span id="notice">正在加载深圳地图…</span></span>
+      <div id="stage">
+        <div id="markers"></div>
+        <div id="loading">载入本地模型…</div>
+      </div>
+      <aside id="task">
+        <h2>飞行器<button id="editAir">机型管理</button></h2>
+        <select id="plane" aria-label="机型"></select>
+        <p class="warn" id="noCabin" hidden>无座舱，预览仅提供通用光学演示</p>
+        <hr />
+        <h2>任务场景</h2>
+        <select id="mission" aria-label="任务场景"></select>
+        <p id="env"></p>
+        <hr />
+        <h2>整机检查 <span id="feasible"></span></h2>
+        <div id="budgets"></div>
+        <p id="quickIssue" class="warn" hidden></p>
+        <div id="planActions">
+          <button id="openPlan">查看方案</button>
+          <button id="enterFlight" title="用已应用的方案打开 01 飞行训练">进入 01 飞行 ↗</button>
+        </div>
+      </aside>
+      <div class="stagebar">
+        <span id="coneInfo"></span>
+        <button id="editPod" hidden>配置吊舱</button>
+        <button id="home" title="拖动旋转，滚轮缩放，点击编号选位">
+          视角回正
+        </button>
+      </div>
+      <aside id="catalog">
+        <h2>型号库 <span id="slotName"></span></h2>
+        <select id="model" aria-label="兼容型号"></select>
+        <p id="compatible" class="muted"></p>
+        <hr />
+        <div id="deviceIntro"></div>
+        <div class="pair">
+          <span id="installed" class="ok" hidden>✓ 已安装</span
+          ><button class="primary" id="install">安装</button
+          ><button id="remove">拆卸</button>
+        </div>
+        <button id="editModel">自定义型号</button>
+      </aside>
+      <div class="rack">
+        <h2>安装位 <span id="count"></span></h2>
+        <div id="slots"></div>
+      </div>
     </main>
-    <nav id="optics">
-      <label
-        >舱窗
-        <select id="glass">
-          <option value="blue">蓝色玻璃</option>
-          <option value="clear">透明玻璃</option>
-          <option value="off">无玻璃效果</option>
-        </select></label
+    <dialog id="podBox">
+      <h2>光电吊舱</h2>
+      <p>勾选通道共用朝向，未勾选的保持固定。</p>
+      <div id="podList"></div>
+      <div id="podAxes" class="podAxes"></div>
+      <div class="dialogActions"><button id="cancelPod">取消</button><button id="applyPod" class="primary">应用到方案</button></div>
+    </dialog>
+    <dialog id="airBox" aria-labelledby="airTitle">
+      <h2 id="airTitle">
+        机型管理<span id="templateName"></span
+        ><button class="warn" id="dropAir">删除机型</button>
+      </h2>
+      <div id="airGrid">
+        <div id="airStage">
+          <div id="mountTools" hidden>
+            <button id="orbitTool">环视</button
+            ><button id="moveTool">移动</button
+            ><button id="turnTool">转向</button>
+            <button id="undoMount" title="撤销安装点修改 · Ctrl+Z" disabled>
+              撤销
+            </button>
+          </div>
+          <div id="mountReadout" role="status" hidden></div>
+          <button id="airHome">视角回正</button><span id="airStats"></span>
+        </div>
+        <div id="airSide">
+          <div class="tabs">
+            <button id="airTab">机型参数</button
+            ><button id="slotTab">安装点</button>
+          </div>
+          <section id="airProfile">
+            <label
+              >机型名称<input id="airName" maxlength="24" required
+            /></label>
+            <div class="airFields">
+              <label
+                >载荷上限 kg<input
+                  id="airKg"
+                  type="number"
+                  min=".1"
+                  max="500"
+                  step="any"
+                  required
+              /></label>
+              <label
+                >供电上限 W<input
+                  id="airWatts"
+                  type="number"
+                  min="1"
+                  max="20000"
+                  step="any"
+                  required
+              /></label>
+            </div>
+            <p id="airDescription" class="muted"></p>
+          </section>
+          <section id="airMount" hidden>
+            <div id="slotPicker"></div>
+            <div class="pair" id="placeActions">
+              <button id="addMount">新增安装点</button>
+              <button id="autoMount" hidden>用默认位置</button>
+              <button id="relocate">重选位置</button>
+            </div>
+            <div id="coverageBar">
+              <div id="mountCoverage" role="status"></div>
+              <select id="trial" aria-label="临时试看，不安装" hidden></select>
+              <details id="coverageInfo">
+                <summary></summary>
+                <div id="coverageNote"></div>
+              </details>
+            </div>
+            <details id="mountProps">
+              <summary>安装属性<span id="mountSummary"></span></summary>
+              <div class="airFields">
+                <label
+                  >位置名称<input id="mountName" maxlength="12" required
+                /></label>
+                <label
+                  >安装方式<select id="mountType">
+                    <option value="out">外置</option>
+                    <option value="in">内部</option>
+                  </select></label
+                >
+              </div>
+              <div id="compatibleTypes"></div>
+              <button id="removeMount" class="warn">移除此点</button>
+            </details>
+            <details id="precision">
+              <summary>坐标与角度</summary>
+              <p class="muted">按住 Shift 再拖动，步幅缩小至 1/10。</p>
+              <div class="airFields" id="coordinates"></div>
+              <div class="airFields" id="direction"></div>
+            </details>
+          </section>
+          <p class="warn" role="alert" id="airError"></p>
+        </div>
+      </div>
+      <div class="dialogActions">
+        <span id="airStatus"></span><button id="cancelAir">取消</button
+        ><button id="copyAir">另存机型</button
+        ><button id="saveAir" class="primary">创建并切换</button>
+      </div>
+    </dialog>
+    <dialog id="sceneBox" aria-labelledby="sceneTitle">
+      <form id="sceneForm" novalidate>
+        <h2 id="sceneTitle">
+          场景编辑<span id="sceneBase"></span
+          ><button type="button" id="dropScene" class="warn">删除场景</button>
+        </h2>
+        <div class="sceneTop">
+          <div class="tabs">
+            <button id="baseTab" type="button">基础场景</button>
+            <button id="envTab" type="button">环境设置</button>
+            <button id="taskTab" type="button">任务要求</button>
+            <button id="targetTab" type="button">目标布置</button>
+          </div>
+        </div>
+        <section id="basePage">
+          <label
+            >场景名称<input
+              id="sceneName"
+              maxlength="24"
+              required
+              placeholder="为场景命名"
+          /></label>
+          <label>观测点<select id="sceneSite"></select></label>
+          <label
+            >任务说明<input
+              id="sceneTask"
+              maxlength="80"
+              placeholder="简述任务目的"
+              required
+          /></label>
+        </section>
+        <section id="envPage" hidden>
+          <div class="sceneGrid">
+            <label>时刻<select id="sceneHour"></select></label>
+            <label
+              >天气<select id="sceneSky">
+                <option>晴</option>
+                <option>雨</option>
+                <option>雪</option>
+                <option>雾</option>
+              </select></label
+            >
+            <label
+              >环境温度 °C<input
+                id="sceneTemp"
+                type="number"
+                min="-100"
+                max="180"
+                required
+            /></label>
+            <label
+              >附加雾强 <output id="sceneFogValue"></output
+              ><input id="sceneFog" type="range" min="0" max="100"
+            /></label>
+          </div>
+        </section>
+        <section id="taskPage" hidden>
+          <h3>所需能力与最低量程（m）<span id="sceneCheck"></span></h3>
+          <div id="needs"></div>
+        </section>
+        <section id="targetPage" hidden>
+          <div id="plotWrap">
+            <select id="coverageDevice" aria-label="预估覆盖设备"></select>
+            <div id="plotSpecs">
+              <div id="coverageSpecs"></div>
+              <details id="plotHelp">
+                <summary>估算说明</summary>
+                <div id="plotNote"></div>
+              </details>
+            </div>
+            <canvas
+              id="plot"
+              width="900"
+              height="720"
+              aria-label="目标俯视图，点击或拖动布置目标，也可使用右侧输入框"
+            ></canvas>
+          </div>
+          <div>
+            <div class="pair" id="pointList"></div>
+            <div id="coverageResult" aria-live="polite">
+              <span id="targetId"></span><span id="slant"></span
+              ><strong id="detection"></strong
+              ><span id="rating" class="warn"></span>
+            </div>
+            <details id="exactPoint">
+              <summary>精确参数</summary>
+              <div id="pointFields"></div>
+            </details>
+            <div class="pair">
+              <button id="addPoint" type="button">＋ 添加</button
+              ><button id="removePoint" type="button">移除目标</button>
+            </div>
+          </div>
+        </section>
+        <div class="dialogActions">
+          <span id="sceneError" class="warn" role="alert"></span>
+          <button id="cancelScene" type="button">取消</button>
+          <button id="copyScene" type="button">另存副本</button>
+          <button id="saveScene" type="submit" class="primary">
+            创建并应用
+          </button>
+        </div>
+      </form>
+    </dialog>
+    <dialog id="planBox" aria-labelledby="planTitle">
+      <h2 id="planTitle">整机方案<button id="closePlan">关闭</button></h2>
+      <h3><span id="taskName"></span><span id="status"></span></h3>
+      <div id="requirements"></div>
+      <details id="taskDetails">
+        <summary>任务说明与可用能力</summary>
+        <p id="goal" class="muted"></p>
+        <span id="capabilities"></span>
+      </details>
+      <div id="issues"></div>
+      <hr />
+      <div id="solutions">
+        <h3>
+          推荐策略<select id="strategy" aria-label="整机策略">
+            <option value="fewest">最少改装</option>
+            <option value="light">最轻</option>
+            <option value="power">最低功耗</option>
+          </select>
+        </h3>
+        <div id="bestPlan"></div>
+        <button id="propose" class="primary">对比整机方案</button>
+      </div>
+      <div id="suggest"></div>
+    </dialog>
+    <dialog id="modelBox" aria-labelledby="editTitle">
+      <h2 id="editTitle"></h2>
+      <p class="muted" id="sourceModel"></p>
+      <form id="custom" novalidate>
+        <label
+          >型号名称<input id="name" required maxlength="28" autocomplete="off"
+        /></label>
+        <div class="tabs">
+          <button type="button" id="basic" aria-pressed="true">基础参数</button>
+          <button type="button" id="advanced" aria-pressed="false">
+            专属参数
+          </button>
+        </div>
+        <div id="params"></div>
+        <details id="notes">
+          <summary>参数说明</summary>
+          <p id="effect" class="muted"></p>
+        </details>
+        <p class="warn" role="alert" id="customError"></p>
+        <div class="dialogActions">
+          <button type="button" id="cancelModel">取消</button
+          ><button class="primary" id="newModel">保存新型号</button>
+        </div>
+      </form>
+    </dialog>
+    <dialog id="helpBox" aria-labelledby="helpTitle">
+      <h2 id="helpTitle">操作与资源说明<button id="closeHelp">关闭</button></h2>
+      <p>
+        拖动旋转，滚轮缩放。点击机身编号或安装位卡片选位。圆形代表外置设备，方形代表内部设备。
+      </p>
+      <p>
+        三维设备与视场为示意，探测距离压缩显示。所有参数和设备输出均为模拟，未经实测标定。
+      </p>
+      <a href="../01-scene/ASSETS.md" target="_blank" rel="noopener"
+        >EveAir · EVETOL DESIGN 2022 · CC BY 4.0 · 已拆分旋翼 ↗</a
       >
-      <label for="glare"
-        >眩光 <output></output><input id="glare" type="range" value="65"
-      /></label>
-      <button title="将机头水平转向太阳方位，保持悬停" id="face">
-        迎向阳光
-      </button>
-      <div>太阳高度 <output id="elevation"></output></div>
-      <div>视线入射角 <output id="incidence"></output></div>
-      <div>反射率 <output id="reflectance"></output></div>
-      <div>透射率 <output id="transmission"></output></div>
-    </nav>
-    <article>
-      <div><strong>模拟离地高度</strong><output id="alt">—</output> m</div>
-      <label for="gain"
-        >亮度 <output></output
-        ><input id="gain" type="range" min="30" max="170" value="100"
-      /></label>
-      <label for="noise"
-        >噪声 <output></output><input id="noise" type="range" value="0"
-      /></label>
-      <label for="fog"
-        >雾强 <output></output><input id="fog" type="range" value="0"
-      /></label>
-      <button id="clear">清除效果</button>
-    </article>
-    <footer>
-      <span id="hint"
-        >拖动转头 · 双击回正 ｜
-        光学值按视线中心绿光估算，材料、眩光与高度均未标定。</span
-      ><a href="../01-scene/ASSETS.md" target="_blank"
-        >© OpenStreetMap contributors · ODbL / Mapzen / EveAir · CC BY
-        4.0（旋翼拆分）</a
-      >
-    </footer>
+    </dialog>
+    <dialog id="confirmBox">
+      <h2 id="confirmTitle"></h2>
+      <div id="detail"></div>
+      <div class="dialogActions">
+        <button id="cancel">取消</button
+        ><button id="confirm" class="primary">确认应用</button>
+      </div>
+    </dialog>
+    <dialog id="faultBox">
+      <h2>故障实验<button id="closeFault">关闭</button></h2>
+      <form id="faultForm">
+        <label>安装位<select id="faultSlot"></select></label>
+        <label
+          >异常类型<select id="faultKind">
+            <option value="">正常</option>
+          </select></label
+        >
+        <div id="faultOptions">
+          <label
+            >触发延时（秒，0 为立即）<input
+              id="faultDelay"
+              type="number"
+              required
+              min="0"
+              max="3600"
+              step="0.1"
+              value="0"
+          /></label>
+          <label id="strength"
+            >强度（%）<input
+              id="faultLevel"
+              type="number"
+              required
+              min="1"
+              max="100"
+              value="75"
+          /></label>
+          <p id="faultDesc" class="muted"></p>
+        </div>
+        <p id="faultList"></p>
+        <div class="dialogActions">
+          <button id="clearFault" type="button">全部恢复</button
+          ><button class="primary" id="armFault">应用到方案</button>
+        </div>
+      </form>
+    </dialog>
+    <dialog id="libraryBox">
+      <h2>方案库 <button id="closeLibrary">关闭</button></h2>
+      <p class="muted">重载前请保存当前草稿。</p>
+      <div id="libraryList"></div>
+    </dialog>
+    <div id="preview" hidden>
+      <button id="devicePicker" popovertarget="modes">光学对比 ▾</button>
+      <div popover id="modes"></div>
+      <iframe title="深圳座舱与设备预览" id="scene"></iframe>
+    </div>
+    <iframe id="benchFrame" title="对比实验" hidden></iframe>
+    <dialog id="audioBox" aria-labelledby="audioTitle">
+      <h2 id="audioTitle">声音设置<button id="closeAudio">关闭</button></h2>
+      <div id="audio">
+        <label
+          >音量<input
+            type="range"
+            id="volume"
+            value="40"
+            aria-label="音量" /><output id="level"></output
+        ></label>
+        <div class="pair">
+          <select id="sample" aria-label="试听类型">
+            <option value="alert">设备告警</option>
+            <option value="mode">模式切换</option>
+            <option value="ping">雷达回波</option>
+            <option value="fit">装配确认</option></select
+          ><button id="listen">试听</button>
+        </div>
+        <p id="audioFeedback" role="status"></p>
+      </div>
+    </dialog>
     <script src="../01-scene/vendor/three.min.js"></script>
     <script src="../01-scene/vendor/GLTFLoader.js"></script>
     <script src="../01-scene/assets/eve.js"></script>
-    <script src="../01-scene/lighting.js"></script>
-    <script src="../01-scene/world.js"></script>
-    <script src="../01-scene/city.js"></script>
     <script src="../01-scene/model.js"></script>
-    <script src="../01-scene/aircraft.js"></script>
-    <div hidden>
-      <canvas id="displays" width="1440" height="415"></canvas
-      ><span id="bearing"></span><span id="conditions"></span>
-    </div>
-    <script src="../01-scene/cockpit.js"></script>
-    <script src="../01-scene/pilot.js"></script>
-    <script src="../01-scene/controls.js"></script>
-    <script src="optics.js"></script>
-    <script src="sensor.js"></script>
+    <script src="faults.js"></script>
+    <script src="catalogue.js"></script>
+    <script src="sound.js"></script>
+    <script src="assembly.js"></script>
+    <script src="planner.js"></script>
+    <script src="changes.js"></script>
+    <script src="schemes.js"></script>
+    <script src="workspace.js"></script>
+    <script src="editor.js"></script>
+    <script src="gimbal-ui.js"></script>
+    <script src="pod-editor.js"></script>
+    <script src="fault-editor.js"></script>
+    <script src="perception.js"></script>
+    <script src="device-screen.js"></script>
+    <script src="scene-editor.js"></script>
+    <script src="mount-tools.js"></script>
+    <script src="airframe.js"></script>
   </body>
 </html>

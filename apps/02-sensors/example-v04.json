@@ -1,0 +1,257 @@
+{
+  "schema_version": "1.1",
+  "module": "02-sensors",
+  "scenario_id": "night",
+  "seed": 87,
+  "parameters": {
+    "aircraft_id": "eve",
+    "model": "eve",
+    "resource": "../01-scene/assets/eve.js",
+    "environment": {
+      "name": "夜间搜索",
+      "temp": 12,
+      "sky": "晴",
+      "hour": 21,
+      "task": "识别远处弱光目标并保持航向。",
+      "needs": {
+        "night": 900,
+        "inertial": 0
+      }
+    },
+    "limits": {
+      "kg": 12,
+      "watts": 190
+    },
+    "mounts": [
+      {
+        "id": "A",
+        "name": "机鼻",
+        "xyz": [
+          0,
+          -1.09,
+          -4.44
+        ],
+        "axis": [
+          0,
+          -0.12,
+          -1
+        ],
+        "accept": [
+          "night",
+          "thermal"
+        ],
+        "model_id": "user65",
+        "device": {
+          "name": "NV-4 高增益",
+          "kind": "night",
+          "kg": 1.8,
+          "watts": 22,
+          "low": -25,
+          "high": 75,
+          "range": 1100,
+          "fov": 62,
+          "resolution": "640×480",
+          "gainDb": 40,
+          "noisePct": 13
+        },
+        "within_temperature": true
+      },
+      {
+        "id": "B",
+        "name": "前腹",
+        "xyz": [
+          -0.46,
+          -1.52,
+          -2.7
+        ],
+        "axis": [
+          -0.15,
+          -0.205,
+          -1
+        ],
+        "accept": [
+          "thermal",
+          "night"
+        ],
+        "model_id": "user66",
+        "device": {
+          "name": "IR-6 宽温",
+          "kind": "thermal",
+          "kg": 2.6,
+          "watts": 39,
+          "low": -20,
+          "high": 50,
+          "range": 800,
+          "fov": 48,
+          "targetMin": -40,
+          "targetMax": 850,
+          "errorC": 0.5
+        },
+        "within_temperature": true
+      },
+      {
+        "id": "C",
+        "name": "后腹",
+        "xyz": [
+          0.55,
+          -1.4,
+          -0.12
+        ],
+        "axis": [
+          0.35,
+          -0.15,
+          -1
+        ],
+        "accept": [
+          "radar"
+        ],
+        "model_id": "user67",
+        "device": {
+          "name": "R-12 近距告警",
+          "kind": "radar",
+          "kg": 4,
+          "watts": 68,
+          "low": -35,
+          "high": 80,
+          "range": 1200,
+          "fov": 92,
+          "scanHz": 1.2,
+          "errorM": 15,
+          "alertM": 500
+        },
+        "within_temperature": true
+      },
+      {
+        "id": "D",
+        "name": "航电舱",
+        "xyz": [
+          0,
+          0.12,
+          -1.3
+        ],
+        "internal": true,
+        "accept": [
+          "inertial"
+        ],
+        "model_id": "user68",
+        "device": {
+          "name": "IM-2 漂移演示",
+          "kind": "inertial",
+          "kg": 0.8,
+          "watts": 12,
+          "low": -20,
+          "high": 75,
+          "range": 0,
+          "fov": 0,
+          "headingError": 2,
+          "bias": 0.35,
+          "drift": 180
+        },
+        "within_temperature": true
+      }
+    ],
+    "capabilities": [
+      "night",
+      "thermal",
+      "radar",
+      "inertial"
+    ],
+    "checks": [],
+    "display": {
+      "target": "cockpit-mfd",
+      "pages": [
+        {
+          "slot": "A",
+          "mode": "night"
+        },
+        {
+          "slot": "B",
+          "mode": "thermal"
+        },
+        {
+          "slot": "C",
+          "mode": "radar"
+        },
+        {
+          "slot": "D",
+          "mode": "inertial"
+        }
+      ]
+    },
+    "sound_events": {
+      "mode": "sensor.mode",
+      "alert": "sensor.warning",
+      "ping": "sensor.echo",
+      "fit": "sensor.mount"
+    },
+    "editor": {
+      "custom": {
+        "user65": {
+          "name": "NV-4 高增益",
+          "kind": "night",
+          "kg": 1.8,
+          "watts": 22,
+          "low": -25,
+          "high": 75,
+          "range": 1100,
+          "fov": 62,
+          "resolution": "640×480",
+          "gainDb": 40,
+          "noisePct": 13
+        },
+        "user66": {
+          "name": "IR-6 宽温",
+          "kind": "thermal",
+          "kg": 2.6,
+          "watts": 39,
+          "low": -20,
+          "high": 50,
+          "range": 800,
+          "fov": 48,
+          "targetMin": -40,
+          "targetMax": 850,
+          "errorC": 0.5
+        },
+        "user67": {
+          "name": "R-12 近距告警",
+          "kind": "radar",
+          "kg": 4,
+          "watts": 68,
+          "low": -35,
+          "high": 80,
+          "range": 1200,
+          "fov": 92,
+          "scanHz": 1.2,
+          "errorM": 15,
+          "alertM": 500
+        },
+        "user68": {
+          "name": "IM-2 漂移演示",
+          "kind": "inertial",
+          "kg": 0.8,
+          "watts": 12,
+          "low": -20,
+          "high": 75,
+          "range": 0,
+          "fov": 0,
+          "headingError": 2,
+          "bias": 0.35,
+          "drift": 180
+        }
+      },
+      "fits": {
+        "eve": {
+          "A": "user65",
+          "B": "user66",
+          "C": "user67",
+          "D": "user68"
+        },
+        "kite": {
+          "A": "mini",
+          "B": null,
+          "C": "micro"
+        }
+      }
+    }
+  }
+}

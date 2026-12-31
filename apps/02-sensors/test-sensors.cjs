@@ -23,14 +23,18 @@ const path = require("node:path");
         errors.push(m.text());
       }
     });
-    await p.goto(pathToFileURL(path.join(__dirname, "index.html")).href);
+    await p.goto(pathToFileURL(path.join(__dirname, "preview.html")).href);
     const wait = (expr) => p.waitForFunction(expr, null, { timeout: 20000 });
     await wait(
       "last>0 && city.ready && !city.pending && aircraft.exterior.eve",
     );
     const snap = (name) =>
       p.screenshot({
-        path: path.join(__dirname, "review", name + ".jpg"),
+        path: path.join(
+          __dirname,
+          process.env.REVIEW_DIR || "review",
+          name + ".jpg",
+        ),
         quality: 93,
       });
     const checkFrame = () =>
@@ -105,6 +109,7 @@ const path = require("node:path");
     const day = await sample(0, 0.54);
     const dashboard = await sample(0.63, 0.98);
     assert.ok(day.delta > 5 && dashboard.delta < 1, "glass incorrectly masked");
+    await p.click("#parameterButton");
     await p.locator("#glare").press("Home");
     const dark = await sample(0, 0.54);
     console.log("day, dashboard, glare off", day, dashboard, dark);
@@ -128,6 +133,7 @@ const path = require("node:path");
     await p.mouse.dblclick(370, 300);
     await wait("look===0 && pitch===-.19");
     await p.click("#reset");
+    await p.click("#environmentButton");
     await p.selectOption("#hour", "21");
     await wait("uniforms.exposure.value===0 && el('face').disabled");
     await snap("reflection");
@@ -145,6 +151,7 @@ const path = require("node:path");
       "instrument reflection missing",
     );
     await p.click("#reset");
+    await p.click("#parameterButton");
     await p.click("#clear");
     await wait(
       "!uniforms.glazed.value && !uniforms.glare.value && uniforms.gain.value===1 && !uniforms.noise.value && !uniforms.fog.value",
@@ -160,6 +167,7 @@ const path = require("node:path");
     await p.click("#clear");
     await p.click("#reset");
     for (const sky of ["雪", "雾", "雨"]) {
+      if (!(await p.isVisible("#sky"))) await p.click("#environmentButton");
       await p.selectOption("#sky", sky);
       await wait(
         "uniforms.exposure.value<.1 && precipitation.visible===" +
@@ -174,6 +182,7 @@ const path = require("node:path");
     await p.selectOption("#hour", "21");
     await wait("precipitation.visible");
     await snap("night");
+    await p.click("#viewButton");
     await p.selectOption("#perspective", "chase");
     await wait("aircraft.group.visible && el('optics').hidden");
     await snap("chase");

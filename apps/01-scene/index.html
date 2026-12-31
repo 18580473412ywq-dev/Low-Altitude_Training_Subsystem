@@ -550,23 +550,26 @@
       }
     }
   </style>
+  <link rel="stylesheet" href="training.css">
+  <link rel="stylesheet" href="academy.css">
   <body>
     <input hidden id="airframe-file" type="file" accept=".glb" />
     <canvas id="displays" width="1440" height="374"></canvas>
     <header>
       <div class="bar views">
-        <svg width="25" height="25" viewBox="0 0 24 24">
+        <button id="startPage" aria-label="首页与按键指南"><svg width="25" height="25" viewBox="0 0 24 24">
           <path fill="#53dcff" d="M12 1 23 22 12 16 1 22Z" />
           <path fill="#1094f9" d="M12 1V16L1 22Z" /></svg
-        ><b id="cityName">海湾起降场</b>
-        <button id="inside" title="驾驶舱视角">舱内</button>
+        ><b id="cityName">海湾起降场</b></button>
+        <button id="inside">舱内</button>
         <button
           id="outside"
-          title="第三人称跟随视角 · O 预览本地 GLB · Shift + O 还原"
+
         >
           舱外
         </button>
-        <kbd title="按 V 切换视角">V</kbd>
+        <button id="audioOpen" class="icon" aria-label="声音设置"><svg viewBox="0 0 24 24"><path d="M3 9h4l5-4v14l-5-4H3Z"/><path class="waves" d="M16 8q4 4 0 8m3-11q7 7 0 14"/><path class="slash" d="m16 9 6 6m0-6-6 6"/></svg></button>
+        <button id="pause" class="icon" aria-label="暂停飞行"><svg viewBox="0 0 24 24"><path d="M8 5v14M16 5v14" stroke-width="3.5"/></svg></button>
       </div>
       <div class="bar">
         <select id="start" aria-label="起始位置">
@@ -574,9 +577,10 @@
           <option value="ground">H01 起降坪</option>
           <option value="edge">边界附近</option>
           <option value="shenzhen">切换到深圳</option></select
-        ><button id="open">训练条件</button><button id="reset">↺ 复位</button>
+        ><button id="academy">训练中心</button><button id="open">天气与风</button><button id="reset">复位</button>
       </div>
     </header>
+    <div id="windBadge" hidden><span id="windNeedle">↑</span><b id="windLive"></b><span id="windHelp"></span></div>
     <div id="status" class="bar">
       <b id="phase"></b><small id="guide"></small>
     </div>
@@ -587,6 +591,8 @@
       <span id="cap" title="当前水平目标速度上限"></span>
     </div>
     <div id="controls" class="bar"></div>
+    <button id="moreKeys" aria-expanded="false">全部操纵键 ⌄</button>
+    <button id="warning" hidden></button>
     <div id="notice" role="status" class="bar" hidden></div>
     <div id="compass">
       <div id="tape"></div>
@@ -622,8 +628,8 @@
     </footer>
     <div id="cityLoad" hidden>正在载入深圳离线地图…</div>
     <div id="mapTools" hidden>
-      <button id="mapOpen" title="查看全城并选择空中起点">
-        深圳全图　<kbd>J</kbd>
+      <button id="mapOpen">
+        全图传送　<kbd>J</kbd>
       </button>
       <a
         href="https://www.openstreetmap.org/copyright"
@@ -632,16 +638,57 @@
         >© OpenStreetMap contributors · ODbL</a
       >
     </div>
+    <div id="frost" hidden></div>
+    <dialog id="homePanel" class="drawer" aria-label="飞行首页">
+      <div class="row title"><h2>飞行首页</h2><button data-close>关闭　Esc</button></div>
+      <div class="launchers">
+        <button data-launch="academy">训练中心</button><button data-launch="open">天气与风</button>
+        <button data-launch="audioOpen">声音设置</button><button data-launch="mapOpen">全图传送</button>
+      </div>
+      <button id="loadSensors">载入 02 感知方案 · JSON</button>
+      <input id="sensorFile" type="file" hidden accept=".json,application/json">
+      <small id="sensorError" role="alert"></small>
+      <h3>飞行按键</h3>
+      <div id="keyGuide">
+        <kbd>W S</kbd>前后<kbd>A D</kbd>转向<kbd>Z X</kbd>横移<kbd>E Q</kbd>升降
+        <kbd>G</kbd>精调<kbd>H</kbd>制动<kbd>V</kbd>切换视角<kbd>C</kbd>视角回正
+        <kbd>J</kbd>全图<kbd>1 2 3</kbd>调速<kbd>4</kbd>雨刷<kbd>空格</kbd>暂停
+      </div>
+      <small class="attribution">机模　<a id="credit" href="https://sketchfab.com/3d-models/evetol-design-2022-bc66affb41cd48aa853d292ae89882a8" target="_blank" rel="noopener">EVETOL DESIGN 2022 · EveAir</a>　<a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>　已拆分旋翼</small>
+      <button class="primary" data-close>返回飞行</button>
+    </dialog>
+    <dialog id="soundPanel" class="drawer" aria-label="声音设置">
+      <div class="row title"><h2>声音设置</h2><button data-close>关闭　Esc</button></div>
+      <div id="mixer">
+        <label>总音量<input type="range" min="0" max="100" id="vol-master"><output id="level-master"></output></label>
+        <label>旋翼与电机<input type="range" min="0" max="100" id="vol-rotor"><output id="level-rotor"></output></label>
+        <label>风雨与气流<input type="range" min="0" max="100" id="vol-ambient"><output id="level-ambient"></output></label>
+        <label>操作与告警<input type="range" min="0" max="100" id="vol-signals"><output id="level-signals"></output></label>
+      </div>
+      <small>实时生效，自动保存。静音后仍显示告警。</small>
+      <div class="row actions"><button id="mute">全部静音</button><button id="listen">试听告警</button><button class="primary" data-close>完成</button></div>
+    </dialog>
+    <dialog id="pausePanel" aria-label="暂停">
+      <div class="pauseSymbol">Ⅱ</div><h2>飞行已暂停</h2>
+      <p>按空格或 Esc 继续</p><button class="primary" id="resume">继续飞行</button>
+    </dialog>
     <dialog id="cityMap">
       <div class="row">
-        <h2>深圳全图　<small>选择空中起点 · 飞行暂停</small></h2>
+        <h2>深圳全图　<small>飞行中　<span id="mapStatus"></span></small></h2>
         <button id="mapClose">关闭　Esc</button>
       </div>
-      <canvas id="overview" width="1660" height="700"></canvas>
+      <div id="mapSurface">
+        <canvas id="overview" width="1660" height="700"></canvas>
+        <span id="mapPlane"></span><span id="mapPin" hidden></span>
+      </div>
+      <div class="row" id="transfer">
+        <strong id="destination" aria-live="polite"></strong>
+        <button id="mapCancel" disabled>取消选点</button>
+        <button id="mapConfirm" disabled>确认传送</button>
+      </div>
       <div id="places"></div>
       <small
-        >点击图面可移至任意位置上空，重置返航点。黄色为当前位置，青色为
-        H02。高度及地形已简化，仅供演示。</small
+        >黄箭头为本机，青点为 H02。飞行和操纵继续，确认传送会重设返航点与速度档。</small
       >
       <p>
         © OpenStreetMap contributors ·
@@ -653,33 +700,117 @@
         >　地形 Mapzen · USGS GMTED2010 / SRTM · NOAA ETOPO1
       </p>
     </dialog>
-    <dialog id="training">
-      <h2>训练条件　<small>实时预览 · 飞行暂停</small></h2>
-      <small
-        >舱外机模　<a
-          id="credit"
-          href="https://sketchfab.com/3d-models/evetol-design-2022-bc66affb41cd48aa853d292ae89882a8"
-          target="_blank"
-          rel="noopener"
-          >EVETOL DESIGN 2022 · EveAir</a
-        >　<a
-          style="color: #9fe8f5"
-          href="https://creativecommons.org/licenses/by/4.0/"
-          target="_blank"
-          rel="noopener"
-          >CC BY 4.0</a
-        >
-        · 已拆分旋翼</small
-      >
+    <section id="completion" hidden aria-labelledby="completionTitle" aria-live="polite">
+      <div class="reportTitle"><div><h2 id="completionTitle">训练完成</h2><strong id="courseTitle"></strong><small id="completedMode"></small></div>
+      <div class="mark"><strong id="markValue"></strong> 分<b id="grade"></b></div></div>
+      <div id="statsLine"></div>
+      <p id="completedStats"></p>
+      <div id="scoreboard"></div>
+      <div class="choices">
+        <button id="again">再次练习</button>
+        <button id="independent">独立练习</button>
+        <button id="crossTrain" hidden></button>
+        <button id="returnList">返回训练列表</button>
+        <button id="stay">原地继续自由飞行</button>
+      </div>
+    </section>
+    <dialog id="shiftLesson" class="drawer">
+      <small id="shiftStep"></small><h2 id="shiftTitle"></h2>
+      <p id="shiftNote"></p><div id="lessonGears"></div>
+      <div class="row"><button id="stopDrive">退出训练</button><button class="primary" id="continueDrive">继续飞行</button></div>
+    </dialog>
+    <div id="gateHit" hidden></div>
+    <aside id="trackMap" hidden><canvas id="trackCanvas" width="520" height="310"></canvas><div>北 ↑　<span>开阔</span>　<span>楼间</span>　<span>狭窄</span></div></aside>
+    <aside id="gateGuide" hidden>
+      <span id="gateArrow">↑</span><b id="gateTarget"></b><span id="gateHeight"></span>
+    </aside>
+    <aside id="station" hidden>
+      <canvas id="drift" width="300" height="300"></canvas>
+      <div><b id="stationWind"></b><span id="stationAssist"></span><span id="stationSpeed"></span></div>
+    </aside>
+    <section id="coach" hidden>
+      <div class="row"><b id="lessonName"></b></div>
+      <div id="tutorial" hidden><div class="row"><strong id="stepTitle"></strong><span id="stepIndex"></span></div><progress id="stepProgress"></progress></div>
+      <div id="drive" hidden><div id="gearStrip"></div>
+      <div id="rate"><strong id="groundRate"></strong><b id="roadLimit"></b></div>
+      <div id="approach"></div></div>
+      <h3 id="focus"></h3><p id="instruction"></p>
+      <div id="stepKey" hidden><kbd></kbd><strong></strong></div><div id="readings"></div>
+      <div class="row"><progress id="steady" max="5"></progress><b id="elapsed"></b></div>
+      <div class="row"><button id="overviewKey" hidden>J 航图</button><button id="fold">展开清单</button><button id="locate">定位操作件</button><button id="exitCourse">退出训练</button></div>
+    </section>
+    <section id="list" hidden></section>
+    <dialog id="center" class="drawer">
+      <section id="result" class="pane" hidden>
+        <div class="reportTitle"><svg viewBox="0 0 40 40"><path d="M17 5Q20 0 23 5L39 33Q41 38 35 38H5Q-1 38 1 33Z" fill="#ffc350"/><path d="M20 14V24M20 30V31" stroke="#243848" stroke-width="4" stroke-linecap="round"/></svg><div><h2 id="outcome"></h2><div id="failureCause"></div></div></div>
+        <div id="failureRows"></div><p id="advice"></p><details><summary>本轮详情</summary><p id="summary"></p></details>
+        <div class="row"><button id="backToCourses">返回列表</button><button id="retry">重新训练</button></div>
+      </section>
+      <nav id="catalog" class="pane" aria-label="训练科目">
+      <h2>训练中心</h2>
+      <h3>基础训练</h3>
+      <div id="subjects">
+        <button class="active" data-subject="takeoff">01　冷启动与起飞</button>
+        <button data-subject="landing">02　手动降落</button>
+        <button data-subject="hover">03　定点悬停</button>
+        <button data-subject="wind">04　抗风悬停</button>
+        <button data-subject="route" id="routeChoice">05　福田楼间航线</button>
+      </div>
+      <button id="lastTry" hidden>重试上一轮</button>
+      </nav>
+      <section id="brief" class="pane">
+      <div class="row"><h2 id="courseName">冷启动与起飞</h2><button id="dismiss" class="closePanel" aria-label="关闭训练中心">×</button></div>
+      <figure><img id="siteImage" alt=""><figcaption id="previewName"></figcaption><span id="siteInfo"></span></figure>
+      <div id="sitePicker" role="group" aria-label="起降地点" hidden></div>
+      <div id="trackPick" hidden>
+        <button data-line="basic" class="active">基础 · 3.36 km</button>
+        <button data-line="advanced">进阶 · 5.67 km</button>
+      </div>
+      <div id="goals"><h3>训练目标</h3><ol id="objective"></ol></div>
+      <div class="row" id="modes"><button class="active" data-mode="teach">引导教学</button><button data-mode="practice">独立练习</button><button data-mode="exam">考核</button></div>
+      <button id="environment"><span>环境条件</span><b id="envLabel"></b></button>
+      <button id="begin" disabled>准备中</button>
+      </section>
+      <section class="pane" id="envPanel" hidden>
+      <div class="row"><h2>环境条件</h2><button id="envCancel" class="closePanel" aria-label="取消环境调整">×</button></div>
+      <h3>天气</h3><div id="skyIcons"></div>
+      <div id="windPresets"><h3>风况</h3><div id="siteWindButtons"></div></div>
+      <label hidden>训练天气<select id="skyChoice"><option>沿用当前</option><option value="晴">晴天</option><option value="阴">阴天</option><option value="雨">降雨</option><option value="雪">降雪</option><option value="雾">雾天</option></select></label>
+      <label class="row" id="siteWeather" hidden data-store>场地风况<select id="siteWind"><option value="calm">静风</option><option value="west">西风 4 ± 2 m/s · 辅助 80%</option></select></label>
+      <div id="windOptions" hidden>
+        <label class="row">训练风场<select id="profile">
+          <option value="west">西风 4 ± 2 m/s</option>
+          <option value="north">北风 6 ± 3 m/s</option>
+          <option value="diagonal">东南风 8 ± 4 m/s</option>
+          <option value="custom">沿用天气面板</option>
+        </select></label>
+        <label class="row">抗风辅助<select id="support"><option value="50">50% 部分补偿</option><option value="0">关闭 · 手动修正</option></select></label>
+        <small id="windChoice"></small>
+      </div>
+      <div class="row" id="envActions"><button id="defaults">恢复默认</button><button id="envApply" class="primary">确认</button></div>
+      </section>
+    </dialog>
+    <dialog id="training" class="drawer">
+      <div class="row title"><h2>天气与风场</h2><small class="live">实时预览 · 飞行继续</small></div>
       <div class="row" id="weather">
         <button>晴</button><button>雨</button><button>雪</button
-        ><button>雾</button>
+        ><button>雾</button><button>阴</button>
       </div>
-      <label class="row" for="vis">能见度 <output id="distance"></output></label
-      ><input id="vis" type="range" min="300" max="6000" step="100" />
-      <label class="row" for="time">当地时刻 <output id="clock"></output></label
-      ><input id="time" type="range" min="0" max="23.75" step=".25" />
-      <div class="row">
+      <div id="skyScales">
+        <label>能见度<input id="vis" type="range" min="300" max="6000" step="100"><output id="distance"></output></label>
+        <label>当地时刻<input id="time" type="range" min="0" max="23.75" step=".25"><output id="clock"></output></label>
+      </div>
+      <div id="windOptionsFree">
+        <div class="row"><b>风场</b><button id="calm">静风</button><button id="breeze">西风阵风</button></div>
+        <label>来风<input type="range" id="wind-direction" min="0" max="355" step="5"><output id="windFrom"></output></label>
+        <label>风速<input type="range" id="wind-speed" min="0" max="12"><output id="windRate"></output></label>
+        <label>阵风<input type="range" id="wind-gust" min="0" max="4"><output id="windPulse"></output></label>
+        <label>叠加雾<input type="range" id="wind-fog" min="0" max="80" step="5"><output id="fogLoss"></output></label>
+        <label>雨阻<input type="range" id="wind-drag" min="0" max="30"><output id="rainLoss"></output></label>
+        <label>悬停辅助<input type="range" id="wind-assist" min="0" max="100" step="10"><output id="assistance"></output></label>
+        <small>箭头指向下风。巡图档不受风和雨阻影响。</small>
+      </div>
+      <div class="row actions">
         <button id="cancel">取消</button><button id="apply">确定</button>
       </div>
     </dialog>
@@ -691,9 +822,75 @@
     <script src="city.js"></script>
     <script src="model.js"></script>
     <script src="aircraft.js"></script>
+    <script src="glass.js"></script>
+    <script src="deck.js"></script>
     <script src="cockpit.js"></script>
     <script src="pilot.js"></script>
     <script src="controls.js"></script>
+    <aside id="controlHint" hidden role="tooltip">
+      <strong id="hintTitle"></strong><kbd id="hintKey"></kbd>
+      <div id="hintText"></div>
+    </aside>
+    <script src="hints.js"></script>
+    <script src="audio.js"></script>
+    <script src="wind.js"></script>
+    <script src="hover.js"></script>
+    <script src="sites.js"></script>
+    <script src="landing.js"></script>
+    <script src="collision.js"></script>
+    <script src="route-rules.js"></script>
+    <script src="route.js"></script>
+    <script src="course.js"></script>
+    <script src="academy.js"></script>
+    <link rel="stylesheet" href="sensor-link.css">
+    <aside id="sensorDock" hidden aria-label="机载感知">
+      <button id="sensorFold" aria-expanded="false">SENS 感知</button>
+      <div class="sensorBar" id="sensorHeader">
+        <b id="sensorTime"></b>
+        <button id="dualSensor" aria-pressed="false">双画面</button>
+        <button id="sensorTools" aria-expanded="false" aria-controls="sensorOptions">设置</button>
+        <button id="closeSensor">收起</button>
+      </div>
+      <div id="sensorBody">
+        <section>
+          <select id="sensorSelect" aria-label="主画面设备"></select>
+          <canvas id="sensorImage" width="480" height="320"></canvas>
+          <div id="sensorRead"></div>
+          <div id="sensorAlert"></div>
+          <button id="restoreSlot" hidden>恢复此位</button>
+          <button id="otherFault" hidden></button>
+        </section>
+        <section id="secondFeed" hidden>
+          <select id="secondSelect" aria-label="副画面设备"></select>
+          <canvas id="secondImage" width="480" height="320"></canvas>
+          <div id="secondRead"></div>
+          <div id="secondAlert"></div>
+          <button id="secondRestore" hidden>恢复此位</button>
+        </section>
+      </div>
+      <div id="podPanel" hidden>
+        <div class="sensorBar"><span id="podLabel"></span><label id="podZoom" hidden>变焦 <select id="podZoomSeat" aria-label="变焦机位"></select><input id="podMagnification" aria-label="光学倍率" type="range" min="1" max="8" step="0.1"><output id="podScale"></output></label></div>
+        <div id="podSteer"></div>
+      </div>
+      <div id="sensorOptions" hidden>
+        <strong id="sensorTitle"></strong>
+        <label id="targetScope">标靶位置
+          <select id="targetMode">
+            <option value="course">训练起点</option>
+            <option value="original">方案原址</option>
+          </select>
+        </label>
+        <div id="targetHint"></div>
+        <div id="sensorSchedule"></div>
+        <div id="sensorDetails"></div>
+        <div class="sensorBar">
+          <button id="recoverSensors">恢复全部</button>
+          <button id="resetSensors">重置实验</button>
+          <button id="unloadSensors">卸载</button>
+        </div>
+      </div>
+    </aside>
     <script src="flight.js"></script>
+    <script src="sensor-link.js"></script>
   </body>
 </html>

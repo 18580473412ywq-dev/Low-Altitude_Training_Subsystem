@@ -1,0 +1,516 @@
+{
+  "schema_version": "1.3",
+  "module": "02-sensors",
+  "scenario_id": "scene7",
+  "seed": 87,
+  "parameters": {
+    "aircraft_id": "frame7",
+    "model": "eve",
+    "resource": "../01-scene/assets/eve.js",
+    "environment": {
+      "name": "福田联合观测",
+      "task": "拍摄标靶并测距，搜索热源，监测障碍与航向。",
+      "site": "futian",
+      "sky": "晴",
+      "hour": 14,
+      "temp": 18,
+      "fog": 0,
+      "needs": {
+        "thermal": 500,
+        "radar": 600,
+        "inertial": 0,
+        "rgb": 600,
+        "laser": 900
+      },
+      "targets": [
+        {
+          "bearing": -14,
+          "distance": 340,
+          "up": -58,
+          "temp": 710
+        },
+        {
+          "bearing": 4,
+          "distance": 535,
+          "up": -92,
+          "temp": 46
+        },
+        {
+          "bearing": 29,
+          "distance": 960,
+          "up": -30,
+          "temp": 120
+        }
+      ]
+    },
+    "limits": {
+      "kg": 16,
+      "watts": 240
+    },
+    "mounts": [
+      {
+        "id": "A",
+        "name": "机鼻",
+        "xyz": [
+          0,
+          -1.09,
+          -4.44
+        ],
+        "accept": [
+          "night",
+          "thermal",
+          "rgb",
+          "laser"
+        ],
+        "axis": [
+          0,
+          -0.12,
+          -1
+        ],
+        "model_id": "color",
+        "device": {
+          "name": "VC-8 彩色",
+          "kind": "rgb",
+          "kg": 1.2,
+          "watts": 19,
+          "low": -20,
+          "high": 65,
+          "range": 950,
+          "fov": 68,
+          "ev": 0,
+          "saturation": 100
+        },
+        "within_temperature": true
+      },
+      {
+        "id": "B",
+        "name": "前腹",
+        "xyz": [
+          -0.46,
+          -1.52,
+          -2.7
+        ],
+        "accept": [
+          "thermal",
+          "night",
+          "laser",
+          "rgb"
+        ],
+        "axis": [
+          0,
+          -0.16,
+          -1
+        ],
+        "model_id": "laser",
+        "device": {
+          "name": "LR-2 测距",
+          "kind": "laser",
+          "kg": 1.5,
+          "watts": 32,
+          "low": -35,
+          "high": 80,
+          "range": 1800,
+          "fov": 45,
+          "errorM": 0.5,
+          "biasM": 0
+        },
+        "within_temperature": true
+      },
+      {
+        "id": "C",
+        "name": "后腹",
+        "xyz": [
+          0.55,
+          -1.4,
+          -0.12
+        ],
+        "accept": [
+          "radar"
+        ],
+        "axis": [
+          0.35,
+          -0.15,
+          -1
+        ],
+        "model_id": "rd",
+        "device": {
+          "name": "R-12 扫描",
+          "kind": "radar",
+          "kg": 4,
+          "watts": 68,
+          "low": -35,
+          "high": 80,
+          "range": 1200,
+          "fov": 92,
+          "scanHz": 0.4,
+          "errorM": 2,
+          "alertM": 300
+        },
+        "within_temperature": true
+      },
+      {
+        "id": "D",
+        "name": "航电舱",
+        "xyz": [
+          0,
+          0.12,
+          -1.3
+        ],
+        "accept": [
+          "inertial"
+        ],
+        "internal": true,
+        "model_id": "imu",
+        "device": {
+          "name": "IM-2 惯导",
+          "kind": "inertial",
+          "kg": 0.8,
+          "watts": 12,
+          "low": -20,
+          "high": 75,
+          "range": 0,
+          "fov": 0,
+          "headingError": 0.5,
+          "bias": 0.01,
+          "drift": 1
+        },
+        "within_temperature": true
+      },
+      {
+        "id": "E",
+        "name": "右翼吊舱",
+        "xyz": [
+          2.4,
+          -0.55,
+          -1.45
+        ],
+        "accept": [
+          "thermal",
+          "night",
+          "rgb",
+          "laser"
+        ],
+        "axis": [
+          -0.18,
+          -0.2,
+          -1
+        ],
+        "model_id": "ir",
+        "device": {
+          "name": "IR-6 热像",
+          "kind": "thermal",
+          "kg": 2.6,
+          "watts": 39,
+          "low": -20,
+          "high": 50,
+          "range": 800,
+          "fov": 48,
+          "targetMin": -20,
+          "targetMax": 550,
+          "errorC": 2
+        },
+        "within_temperature": true
+      }
+    ],
+    "capabilities": [
+      "thermal",
+      "radar",
+      "inertial",
+      "rgb",
+      "laser"
+    ],
+    "checks": [],
+    "display": {
+      "target": "cockpit-mfd",
+      "pages": [
+        {
+          "slot": "A",
+          "mode": "rgb"
+        },
+        {
+          "slot": "B",
+          "mode": "laser"
+        },
+        {
+          "slot": "C",
+          "mode": "radar"
+        },
+        {
+          "slot": "D",
+          "mode": "inertial"
+        },
+        {
+          "slot": "E",
+          "mode": "thermal"
+        }
+      ]
+    },
+    "sound_events": {
+      "mode": "sensor.mode",
+      "alert": "sensor.warning",
+      "ping": "sensor.echo",
+      "fit": "sensor.mount"
+    },
+    "editor": {
+      "custom": {},
+      "fits": {
+        "eve": {
+          "A": "nv",
+          "B": "ir",
+          "C": "rd",
+          "D": "imu"
+        },
+        "kite": {
+          "A": "mini",
+          "B": null,
+          "C": "micro"
+        },
+        "frame7": {
+          "A": "color",
+          "B": "laser",
+          "C": "rd",
+          "D": "imu",
+          "E": "ir"
+        },
+        "frame8": {
+          "A": "compact",
+          "B": "short",
+          "C": "micro"
+        }
+      },
+      "frames": {
+        "frame7": {
+          "base": "eve",
+          "name": "云隼 · 搜救型",
+          "origin": "虚构",
+          "kg": 16,
+          "watts": 240,
+          "slots": [
+            {
+              "id": "A",
+              "name": "机鼻",
+              "xyz": [
+                0,
+                -1.09,
+                -4.44
+              ],
+              "accept": [
+                "night",
+                "thermal",
+                "rgb",
+                "laser"
+              ],
+              "axis": [
+                0,
+                -0.12,
+                -1
+              ]
+            },
+            {
+              "id": "B",
+              "name": "前腹",
+              "xyz": [
+                -0.46,
+                -1.52,
+                -2.7
+              ],
+              "accept": [
+                "thermal",
+                "night",
+                "laser",
+                "rgb"
+              ],
+              "axis": [
+                0,
+                -0.16,
+                -1
+              ]
+            },
+            {
+              "id": "C",
+              "name": "后腹",
+              "xyz": [
+                0.55,
+                -1.4,
+                -0.12
+              ],
+              "accept": [
+                "radar"
+              ],
+              "axis": [
+                0.35,
+                -0.15,
+                -1
+              ]
+            },
+            {
+              "id": "D",
+              "name": "航电舱",
+              "xyz": [
+                0,
+                0.12,
+                -1.3
+              ],
+              "accept": [
+                "inertial"
+              ],
+              "internal": true
+            },
+            {
+              "id": "E",
+              "name": "右翼吊舱",
+              "xyz": [
+                2.4,
+                -0.55,
+                -1.45
+              ],
+              "accept": [
+                "thermal",
+                "night",
+                "rgb",
+                "laser"
+              ],
+              "axis": [
+                -0.18,
+                -0.2,
+                -1
+              ]
+            }
+          ]
+        },
+        "frame8": {
+          "base": "kite",
+          "name": "巡检四旋翼",
+          "origin": "实机参考",
+          "kg": 1.8,
+          "watts": 42,
+          "slots": [
+            {
+              "id": "A",
+              "name": "机头",
+              "xyz": [
+                0,
+                -0.04,
+                -0.27
+              ],
+              "accept": [
+                "night",
+                "thermal",
+                "rgb",
+                "laser"
+              ],
+              "axis": [
+                0,
+                -0.25,
+                -1
+              ]
+            },
+            {
+              "id": "B",
+              "name": "机腹",
+              "xyz": [
+                0,
+                -0.16,
+                0.05
+              ],
+              "accept": [
+                "radar",
+                "thermal"
+              ],
+              "axis": [
+                0,
+                -0.6,
+                -1
+              ]
+            },
+            {
+              "id": "C",
+              "name": "主板",
+              "xyz": [
+                0,
+                0.09,
+                0.08
+              ],
+              "accept": [
+                "inertial"
+              ],
+              "internal": true
+            }
+          ]
+        }
+      },
+      "scenes": {
+        "scene6": {
+          "name": "福田暮色搜救",
+          "task": "在雨幕中定位高温目标，保持航向并监测近距障碍。",
+          "site": "futian",
+          "sky": "雨",
+          "hour": 17.75,
+          "temp": 18,
+          "fog": 22,
+          "needs": {
+            "thermal": 900,
+            "radar": 600,
+            "inertial": 0
+          },
+          "targets": [
+            {
+              "bearing": -14,
+              "distance": 340,
+              "up": -58,
+              "temp": 710
+            },
+            {
+              "bearing": 4,
+              "distance": 535,
+              "up": -92,
+              "temp": 46
+            },
+            {
+              "bearing": 29,
+              "distance": 960,
+              "up": -30,
+              "temp": 120
+            }
+          ]
+        },
+        "scene7": {
+          "name": "福田联合观测",
+          "task": "拍摄标靶并测距，搜索热源，监测障碍与航向。",
+          "site": "futian",
+          "sky": "晴",
+          "hour": 14,
+          "temp": 18,
+          "fog": 0,
+          "needs": {
+            "thermal": 500,
+            "radar": 600,
+            "inertial": 0,
+            "rgb": 600,
+            "laser": 900
+          },
+          "targets": [
+            {
+              "bearing": -14,
+              "distance": 340,
+              "up": -58,
+              "temp": 710
+            },
+            {
+              "bearing": 4,
+              "distance": 535,
+              "up": -92,
+              "temp": 46
+            },
+            {
+              "bearing": 29,
+              "distance": 960,
+              "up": -30,
+              "temp": 120
+            }
+          ]
+        }
+      }
+    }
+  }
+}

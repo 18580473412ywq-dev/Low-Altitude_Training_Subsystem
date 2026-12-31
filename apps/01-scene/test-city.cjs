@@ -95,6 +95,7 @@ const assert = require("node:assert/strict"),
     await wait("document.getElementById('cityMap').open");
     await shot("map");
     await p.getByRole("button", { name: "福田 · 平安中心" }).click();
+    await p.click("#mapConfirm");
     await wait("pos.x===5890 && pos.equals(origin)");
     await settled();
     await shot("futian");
@@ -111,6 +112,7 @@ const assert = require("node:assert/strict"),
     await wait("!precipitation.visible && sun.intensity < .1");
     await p.click("#mapOpen");
     await p.locator("#overview").click({ position: { x: 384, y: 210 } });
+    await p.click("#mapConfirm");
     await wait(
       "document.getElementById('start').value==='point' && pos.equals(origin)",
     );
@@ -161,7 +163,7 @@ const assert = require("node:assert/strict"),
     await p.selectOption("#start", "futian");
     await press("3");
     await p.keyboard.down("w");
-    await wait("velocity.length()>159");
+    await wait("velocity.length()>299");
     for (let i = 0; i < 5; i++) {
       await step(7);
       await settled();
@@ -169,15 +171,15 @@ const assert = require("node:assert/strict"),
     await p.keyboard.up("w");
     await press("h");
     await step(4);
-    await wait("velocity.length()===0 && pos.distanceTo(origin)>5400");
+    await wait("velocity.length()===0 && pos.distanceTo(origin)>10000");
     await press("r");
     await step(130);
     await wait("mode==='H' && pos.equals(origin)");
     await settled();
     await p.selectOption("#start", "bay");
-    await wait("!urban && pos.y===138");
+    await wait("typeof pos!=='undefined' && !urban && pos.y===138");
     await p.selectOption("#start", "shenzhen");
-    await wait("urban && city.ready && pos.x===-5030");
+    await wait("typeof pos!=='undefined' && urban && city.ready && pos.x===-5030");
     await settled();
     assert.deepEqual(errors, []);
     console.log(

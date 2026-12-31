@@ -1,0 +1,1338 @@
+#academy,
+#begin,
+#retry {
+  background: #0a81ed;
+  color: white;
+  font-weight: 600;
+}
+#open {
+  background: #ffffff20;
+}
+.drawer {
+  position: fixed;
+  inset: 88px 2% auto auto;
+  margin: 0;
+  z-index: 6;
+  max-height: calc(100vh - 105px);
+  overflow: auto;
+  width: 352px;
+  padding: 20px;
+  border-radius: 14px;
+  background: linear-gradient(135deg, #162f49fa, #0e1f31f5);
+  box-shadow: 0 16px 50px #00142644;
+}
+.drawer .title {
+  margin: 0 0 16px;
+}
+.title h2 {
+  margin: 0;
+}
+.title button {
+  flex: 0 0 86px;
+  font-size: 12px;
+}
+.mission {
+  background: linear-gradient(120deg, #105481, #144068);
+  padding: 16px;
+  border: 1px solid #5dbbff50;
+  border-radius: 10px;
+}
+#subjects {
+  margin: 0 0 8px;
+  gap: 6px;
+}
+#subjects button {
+  font-weight: 600;
+  font-size: 14px;
+}
+#subjects button:first-child {
+  flex: 1.2;
+}
+#subjects button.active {
+  background: #146497;
+  box-shadow: inset 0 -3px #68efd0;
+}
+#scoreboard {
+  margin-bottom: 16px;
+}
+#scoreboard .points {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+  margin: 9px 0;
+}
+#scoreboard .points div {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  background: #22415c;
+  border-radius: 6px;
+  padding: 7px;
+  font-size: 12px;
+  color: #c3dbef;
+}
+#scoreboard b {
+  color: #80f7de;
+  font-size: 17px;
+}
+#scoreboard small {
+  font-size: 13px;
+  color: #d5e7f4;
+}
+#completedStats {
+  line-height: 1.65;
+  white-space: pre-line;
+}
+#completion {
+  max-height: calc(85vh - 12px);
+  overflow: auto;
+}
+.mission span {
+  font-size: 13px;
+  color: #d8f3ff;
+}
+#cityMap {
+  width: min(94vw, 122vh, 1100px);
+  padding: 16px 20px;
+}
+#mapSurface {
+  position: relative;
+}
+#mapSurface span {
+  position: absolute;
+  pointer-events: none;
+}
+#mapPlane {
+  width: 18px;
+  height: 21px;
+  filter: drop-shadow(0 1px 2px #061324);
+}
+#mapPlane::before {
+  content: "";
+  display: block;
+  height: 100%;
+  background: #ffce45;
+  clip-path: polygon(50% 0, 100% 100%, 50% 78%, 0 100%);
+}
+#mapPin {
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  border: 3px solid white;
+  background: #0082ff77;
+  box-shadow:
+    0 0 0 3px #087bf0,
+    0 0 16px #081427;
+  transform: translate(-50%, -50%);
+}
+#destination {
+  flex: 1;
+  font: 600 14px "Microsoft YaHei";
+  color: #98e5ff;
+}
+#transfer button {
+  flex: 0 0 96px;
+}
+#mapConfirm {
+  background: #087ded;
+}
+#mapStatus {
+  color: #ffd968;
+  font-family: Consolas;
+}
+#begin {
+  margin: 16px 0;
+  width: 100%;
+  padding: 12px;
+}
+#modeText {
+  font-size: 13px;
+  color: #c3d7e6;
+}
+button:disabled {
+  cursor: default;
+  opacity: 0.5;
+}
+@media (max-width: 1360px) {
+  header button,
+  header select {
+    padding: 9px;
+    font-size: 13px;
+  }
+  header .bar {
+    gap: 5px;
+  }
+}
+@media (max-width: 1100px) {
+  #cityName,
+  header kbd,
+  #compass {
+    display: none;
+  }
+}
+
+#warning {
+  position: absolute;
+  top: 85px;
+  left: 50%;
+  transform: translateX(-50%);
+  background: #7f3824f0;
+  color: #ffefbc;
+  z-index: 3;
+}
+#controls {
+  grid-template-columns: repeat(3, auto);
+}
+#controls button {
+  padding: 6px;
+}
+.inside footer .bar:last-child {
+  position: absolute;
+  right: 0;
+  bottom: auto;
+  top: auto;
+  bottom: calc(98vh - 261px);
+  display: flex;
+  flex-direction: row;
+  gap: 3px;
+}
+.inside footer .bar:last-child button {
+  font-size: 12px;
+  padding: 6px;
+}
+.inside #mapTools {
+  bottom: auto;
+  top: 150px;
+}
+
+#coach,
+#list {
+  position: absolute;
+  z-index: 3;
+  background: #0d2137ef;
+  border: 1px solid #d3effa47;
+  border-radius: 12px;
+  box-shadow: 0 6px 22px #00132226;
+  backdrop-filter: blur(10px);
+  top: 92px;
+  left: 2%;
+  width: 311px;
+  padding: 14px 16px;
+}
+#coach .row {
+  margin: 0;
+  gap: 8px;
+}
+#coach h3 {
+  font-size: 18px;
+  margin: 11px 0 4px;
+}
+#coach p {
+  margin: 0 0 12px;
+  color: #d8e8f4;
+  font-size: 13px;
+}
+#coach button {
+  font-size: 12px;
+  padding: 6px 9px;
+}
+#coach .row:first-child button {
+  flex: 0 0 auto;
+}
+#coach b,
+#outcome,
+#list .done {
+  color: #68efd0;
+}
+#readings {
+  font:
+    14px Consolas,
+    "Microsoft YaHei";
+}
+#coach progress {
+  flex: 1;
+  height: 9px;
+  accent-color: #49ebc6;
+}
+#coach #elapsed {
+  font: 14px Consolas;
+  margin: 9px 0;
+}
+#list:not([hidden]) {
+  left: auto;
+  right: 2%;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 13px 8px;
+  color: #bdccdb;
+  font-size: 13px;
+}
+#list .next {
+  color: #ffd265;
+}
+#result {
+  border-left: 3px solid #63ecc9;
+  padding: 6px 12px;
+  margin-bottom: 15px;
+  background: #ffffff0a;
+}
+#result p {
+  margin: 5px 0;
+  font-size: 13px;
+}
+.lesson #status,
+.lesson #gears,
+.lesson #point,
+.lesson footer .bar:last-child,
+.lesson #mapOpen,
+.lesson #academy,
+.lesson #reset,
+.lesson #start {
+  display: none !important;
+}
+.lesson #mapTools {
+  top: auto;
+  bottom: 7px;
+  pointer-events: none;
+}
+.lesson #controls {
+  top: 330px;
+}
+.lesson #notice {
+  top: 133px;
+}
+.lesson #training {
+  z-index: 8;
+}
+@media (max-height: 700px) {
+  #coach,
+  #list {
+    top: 72px;
+    transform: scale(0.87);
+    transform-origin: top left;
+  }
+  #list {
+    transform-origin: top right;
+  }
+}
+
+#result .row {
+  margin: 7px 0;
+}
+#result button {
+  padding: 7px 4px;
+  font-size: 13px;
+}
+
+body:has(.drawer[open]) footer .keys {
+  visibility: hidden;
+}
+.lesson #mapTools a {
+  pointer-events: auto;
+}
+
+#controlHint {
+  position: fixed;
+  pointer-events: none;
+  z-index: 15;
+  border: 1px solid #91cdea66;
+  background: #0b1e31f7;
+  box-shadow: 0 6px 22px #06162555;
+  border-radius: 9px;
+  padding: 11px 14px;
+  max-width: min(290px, 95vw);
+  line-height: 1.55;
+}
+#hintTitle {
+  font:
+    bold 16px "Microsoft YaHei",
+    sans-serif;
+  color: #71eedc;
+}
+#hintKey {
+  margin-left: 10px;
+  color: white;
+}
+#hintKey[hidden] {
+  display: none;
+}
+#hintText {
+  margin-top: 4px;
+  color: #dcebf7;
+  font-size: 13px;
+}
+
+.completed :is(header .bar:last-child, #controls, #warning, #notice, #open) {
+  display: none !important;
+}
+#completion {
+  position: absolute;
+  z-index: 7;
+  left: 50%;
+  top: clamp(83px, 14vh, 170px);
+  transform: translateX(-50%);
+  width: min(404px, 95vw);
+  padding: 20px;
+  border: 1px solid #84eadf66;
+  border-radius: 16px;
+  background: linear-gradient(125deg, #123649f5, #071b32f5);
+  backdrop-filter: blur(15px);
+  box-shadow: 0 16px 50px #00172555;
+}
+.successHeading {
+  display: flex;
+  gap: 14px;
+  align-items: center;
+}
+.successHeading span {
+  display: grid;
+  place-items: center;
+  background: #66f2d6;
+  color: #0b3440;
+  border-radius: 50%;
+  width: 42px;
+  height: 42px;
+  font-size: 24px;
+  font-weight: bold;
+}
+.successHeading small {
+  color: #9de9e1;
+  font:
+    13px Consolas,
+    "Microsoft YaHei";
+}
+#completion h2 {
+  font-size: 23px;
+  margin: 3px 0 0;
+}
+#completedStats {
+  margin: 15px 0;
+  padding: 12px 0;
+  border-block: 1px solid #ffffff22;
+  color: #dcefff;
+  font-size: 14px;
+  text-align: center;
+}
+.choices {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+#again {
+  background: #0784ee;
+  font-weight: bold;
+}
+.choices:has(#independent[hidden]) #again {
+  grid-column: span 2;
+}
+.choices button:hover {
+  filter: brightness(1.2);
+}
+@media (max-height: 570px) {
+  #completion {
+    top: 70px;
+    max-height: calc(100vh - 82px);
+    overflow: auto;
+  }
+}
+
+#readings.caution,
+#result.failed #outcome {
+  color: #ffbf83;
+}
+#result.failed {
+  border-color: #ffac66;
+}
+
+#subjects {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+}
+#windOptions .row,
+#center label.row {
+  margin-top: 10px;
+}
+#windOptions small {
+  display: block;
+  margin-top: 8px;
+  color: #96e6ff;
+}
+#windOptions select {
+  font-size: 13px;
+}
+#center:has(#windOptions:not([hidden])) {
+  padding: 15px 18px;
+}
+#center:has(#windOptions:not([hidden])) .mission {
+  padding: 10px;
+}
+#center:has(#windOptions:not([hidden])) #begin {
+  margin: 10px 0 6px;
+}
+#training .row {
+  margin-top: 10px;
+}
+#training input {
+  margin: 6px 0;
+}
+#training h2 {
+  margin-bottom: 8px;
+}
+#windOptionsFree {
+  border-block: 1px solid #b4ebff33;
+  margin: 6px 0;
+  padding-bottom: 8px;
+}
+#windOptionsFree .row {
+  margin: 8px 0 5px;
+}
+#windOptionsFree .row button {
+  padding: 6px;
+  font-size: 13px;
+}
+#windOptionsFree label {
+  display: grid;
+  grid-template-columns: 60px 1fr 74px;
+  align-items: center;
+  gap: 10px;
+  font-size: 13px;
+}
+#windOptionsFree output {
+  color: #91efff;
+  text-align: right;
+}
+#windOptionsFree small {
+  color: #add1e4;
+}
+#windBadge,
+#station {
+  position: absolute;
+  top: 88px;
+  left: 50%;
+  transform: translateX(-50%);
+  background: linear-gradient(135deg, #10283df5, #081d32ed);
+  box-shadow: 0 6px 20px #08213b30;
+  border: 1px solid #b5eaff40;
+  border-radius: 13px;
+  pointer-events: none;
+  z-index: 2;
+  font-size: 13px;
+  color: #cbe2ee;
+}
+#windBadge:not([hidden]),
+#station:not([hidden]) {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 7px 14px;
+}
+#windNeedle {
+  font: bold 24px Consolas;
+  color: #ffbd58;
+}
+#windLive,
+#stationWind {
+  color: #ffdc92;
+}
+#station div {
+  display: grid;
+  gap: 7px;
+}
+#stationWind {
+  font-size: 15px;
+}
+#stationSpeed {
+  color: #7ef1e4;
+}
+#drift {
+  width: 118px;
+  height: 118px;
+}
+body:has(#station:not([hidden])) #notice {
+  top: 232px;
+}
+@media (max-height: 700px) {
+  #station {
+    top: 72px;
+  }
+  #drift {
+    width: 92px;
+    height: 92px;
+  }
+}
+
+#windOptionsFree output {
+  font: bold 13px "Microsoft YaHei";
+  white-space: nowrap;
+}
+#weather button.active {
+  background: #167bd1;
+  box-shadow: inset 0 -2px #7ee3fa;
+}
+#center .mission span {
+  font-size: 12px;
+}
+
+/* Shared glass surfaces and compact flight controls */
+:root {
+  --pane:
+    linear-gradient(125deg, #cbeaff36, transparent 44%, #b7ecff10),
+    linear-gradient(165deg, #426581b8, #142b40c4);
+  --edge:
+    inset 0 1px 0 #ffffff60, inset 0 0 1px 1px #dbf3ff40, 0 18px 48px #02162838;
+  --blue: linear-gradient(150deg, #1ca9ff, #076de0);
+}
+#startPage,
+header .icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  padding: 6px;
+  background: transparent;
+}
+header .icon {
+  width: 33px;
+  height: 33px;
+  color: #e1f5ff;
+}
+header .icon svg {
+  width: 19px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+#startPage:hover,
+header .icon:hover {
+  background: #c8eaff29;
+}
+#audioOpen:not(.silent) .slash,
+#audioOpen.silent .waves {
+  display: none;
+}
+#audioOpen.silent {
+  color: #ffc885;
+}
+#startPage b {
+  font-size: 14px;
+}
+header .bar,
+#gears,
+#status,
+#controls,
+footer .bar,
+#compass,
+#mapOpen {
+  background: linear-gradient(140deg, #1d3b57bd, #102537cf);
+  backdrop-filter: blur(16px) saturate(130%);
+  border: 1px solid #cce7ff45;
+  box-shadow:
+    inset 0 1px #d1efff22,
+    0 5px 18px #061c3221;
+  border-radius: 14px;
+}
+header .bar {
+  padding: 5px;
+  gap: 4px;
+}
+header button,
+header select {
+  padding: 9px 12px;
+  border-radius: 9px;
+  font-size: 13px;
+}
+header .active,
+#academy,
+#gears .active {
+  background: var(--blue);
+}
+#gears {
+  top: 84px;
+}
+#controls:not(.expanded)
+  button[data-key]:not(
+    [data-key="G"],
+    [data-key="N"],
+    [data-key="H"],
+    [data-key="L"],
+    [data-key="M"],
+    [data-key="P"]
+  ) {
+  display: none;
+}
+#moreKeys {
+  grid-column: 1/-1;
+  color: #cdeaff;
+  background: #9fdfff13;
+}
+#controls {
+  max-height: calc(100vh - 247px);
+  overflow: auto;
+  scrollbar-width: thin;
+}
+.lesson #controls {
+  max-height: calc(100vh - 425px);
+}
+#controls button {
+  border-radius: 7px;
+}
+#controls button.active {
+  background: #147ac4;
+}
+body .pilotKeys,
+body.inside .pilotKeys,
+footer .keys,
+.inside footer .stats {
+  display: none;
+}
+.inside footer .bar:last-child {
+  top: auto;
+  bottom: calc(100vh - 240px);
+}
+.inside #mapTools {
+  top: 140px;
+}
+#mapTools a {
+  font-size: 10px;
+  background: #12314880;
+}
+#mapOpen {
+  padding: 8px 11px;
+}
+#mapOpen kbd {
+  padding: 1px 4px;
+}
+#status {
+  top: 84px;
+}
+.lesson #startPage,
+.lesson #open:disabled,
+.completed #pause,
+.completed #audioOpen {
+  display: none;
+}
+.lesson header .bar:last-child:has(#open:disabled) {
+  display: none;
+}
+#coach,
+#list,
+#station,
+#windBadge {
+  background: linear-gradient(140deg, #213f58d9, #102237d4);
+  box-shadow:
+    inset 0 1px #ffffff26,
+    0 5px 22px #00142326;
+  backdrop-filter: blur(15px) saturate(125%);
+}
+body:has(.drawer[open])
+  :is(
+    #status,
+    #controls,
+    #gears,
+    #point,
+    #mapTools button,
+    footer,
+    #compass,
+    #windBadge,
+    #station,
+    #coach,
+    #list
+  ) {
+  visibility: hidden;
+}
+body:has(.drawer[open]) #warning {
+  top: 20px;
+}
+.dialogTitle {
+  font-weight: 600;
+}
+dialog.drawer,
+#cityMap,
+#pausePanel,
+#completion {
+  position: fixed;
+  inset: 0;
+  margin: auto;
+  transform: none;
+  width: min(508px, 94vw);
+  height: fit-content;
+  max-height: calc(100dvh - 44px);
+  padding: 22px;
+  overflow: auto;
+  scrollbar-width: thin;
+  scrollbar-color: #c4e8fb70 transparent;
+  border: 1px solid #e0f3ff80;
+  border-radius: 22px;
+  background: var(--pane);
+  backdrop-filter: blur(26px) saturate(136%);
+  box-shadow: var(--edge);
+  color: #fff;
+  text-shadow: 0 1px 3px #0a1f3830;
+}
+dialog.drawer[open],
+#pausePanel[open],
+#completion:not([hidden]) {
+  animation: enterPanel 0.16s ease-out;
+}
+@keyframes enterPanel {
+  from {
+    opacity: 0.35;
+    scale: 0.985;
+  }
+}
+dialog.drawer .title {
+  margin: 0 0 17px;
+}
+dialog.drawer h2,
+#cityMap h2,
+#pausePanel h2 {
+  margin: 0;
+  font-size: 20px;
+  font-weight: 600;
+  letter-spacing: 0.5px;
+}
+dialog.drawer .title h2 {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+dialog.drawer .title h2:before {
+  content: "";
+  display: inline-block;
+  width: 5px;
+  height: 19px;
+  border-radius: 4px;
+  background: #74deff;
+  box-shadow: 0 0 9px #52d5ff9e;
+}
+dialog.drawer .title button {
+  background: #ffffff19;
+  padding: 7px 9px;
+  flex: 0 0 auto;
+}
+dialog.drawer small,
+#cityMap small,
+#cityMap p,
+#cityMap a {
+  color: #e0effc;
+}
+dialog.drawer .live:before {
+  content: "";
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  background: #7ff6d0;
+  border-radius: 50%;
+  margin-right: 7px;
+}
+dialog :is(button, select),
+#completion button {
+  background: #eff7ff20;
+  border-radius: 10px;
+  box-shadow: inset 0 1px 0 #ffffff26;
+  transition: background-color 0.16s;
+}
+dialog button:not(:disabled):hover,
+#completion button:hover {
+  background-color: #fff4;
+  filter: brightness(1.12);
+}
+dialog .primary,
+#begin,
+#retry,
+#apply,
+#mapConfirm,
+#again,
+#subjects button.active,
+#modes button.active,
+#weather button.active {
+  background: var(--blue);
+  color: #fff;
+  box-shadow:
+    inset 0 1px #ffffff61,
+    0 3px 12px #006dcc47;
+}
+#center:has(#windOptions:not([hidden])) {
+  padding: 22px;
+}
+#subjects {
+  gap: 7px;
+}
+#subjects button {
+  font-size: 14px;
+  padding: 13px;
+}
+#center .mission,
+#center:has(#windOptions:not([hidden])) .mission {
+  padding: 11px;
+  background: #102c4240;
+  border: 0;
+  border-radius: 10px;
+  text-align: center;
+}
+#center .mission span {
+  font-size: 13px;
+  color: #eefaff;
+}
+#modeText {
+  margin: 9px 0 16px;
+  color: #e3f4ff;
+}
+#center label.row {
+  margin: 6px 0;
+  padding: 5px 6px 5px 14px;
+  border-radius: 11px;
+  background: #0c263c3d;
+}
+#center select {
+  width: 58%;
+  padding: 7px 11px;
+}
+#center #begin,
+#center:has(#windOptions:not([hidden])) #begin {
+  margin: 13px 0 7px;
+}
+#center > small {
+  display: block;
+  text-align: center;
+}
+#windOptions small {
+  color: #dff8ff;
+}
+#result {
+  border-radius: 9px;
+  background: #182e4477;
+}
+#result p {
+  margin: 8px 0;
+}
+#training {
+  display: none;
+}
+#training[open] {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 5px;
+}
+#training .title {
+  margin: 0 0 8px;
+}
+#training .row,
+#windOptionsFree .row {
+  margin: 0;
+}
+#weather,
+#modes {
+  gap: 4px;
+  padding: 4px;
+  background: #0d2b4340;
+  border-radius: 13px;
+}
+#training #weather {
+  margin-bottom: 5px;
+}
+
+#training output,
+#windOptionsFree output,
+#mixer output {
+  font: 600 13px "Microsoft YaHei";
+  color: #effbff;
+  text-align: right;
+}
+#windOptionsFree {
+  border: 0;
+  border-top: 1px solid #fff4;
+  padding: 12px 0 0;
+  margin: 4px 0;
+}
+#windOptionsFree .row {
+  margin-bottom: 9px;
+}
+#windOptionsFree .row b {
+  flex: 1.7;
+  font-size: 16px;
+}
+#windOptionsFree .row button {
+  padding: 7px;
+}
+#skyScales label,
+#windOptionsFree label,
+#mixer label {
+  display: grid;
+  grid-template-columns: 76px minmax(0, 1fr) 100px;
+  gap: 10px;
+  align-items: center;
+  background: #0a243d42;
+  padding: 5px 12px;
+  min-height: 34px;
+  border-radius: 9px;
+  margin: 4px 0;
+  font-size: 13px;
+}
+#windOptionsFree small {
+  display: block;
+  margin-top: 10px;
+}
+dialog.drawer input[type="range"] {
+  width: 100%;
+  margin: 0;
+  appearance: none;
+  height: 20px;
+  cursor: pointer;
+  background: transparent;
+}
+dialog.drawer input[type="range"]::-webkit-slider-runnable-track {
+  height: 7px;
+  border-radius: 10px;
+  background: linear-gradient(
+    to right,
+    #1ba4ff 0 var(--fill),
+    #e3efff4d var(--fill) 100%
+  );
+}
+dialog.drawer input[type="range"]::-webkit-slider-thumb {
+  appearance: none;
+  margin-top: -5px;
+  background: #fff;
+  width: 20px;
+  height: 17px;
+  border-radius: 6px;
+  box-shadow: 0 2px 6px #102a4440;
+}
+#training .actions,
+.drawer .actions {
+  margin: 7px 0 0;
+  gap: 12px;
+}
+.drawer .actions button {
+  padding: 12px 5px;
+}
+#cityMap {
+  width: min(94vw, 122vh, 1100px);
+  padding: 17px 20px;
+  background: linear-gradient(145deg, #4f758dda, #132e47dc);
+}
+#cityMap::backdrop,
+#pausePanel::backdrop {
+  background: #061e3240;
+  backdrop-filter: blur(4px);
+}
+#destination {
+  color: #d6f9ff;
+}
+#completion {
+  width: min(450px, 94vw);
+  background: linear-gradient(140deg, #365f77d9, #102942dd);
+}
+#scoreboard .points div {
+  background: #051e3759;
+  color: white;
+}
+#homePanel .launchers,
+#keyGuide {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+#homePanel .launchers button {
+  padding: 15px;
+}
+#homePanel h3 {
+  font-size: 15px;
+  margin: 20px 0 10px;
+}
+#keyGuide {
+  grid-template-columns: auto 1fr auto 1fr auto 1fr;
+  align-items: center;
+  font-size: 13px;
+  gap: 9px;
+}
+#keyGuide kbd {
+  text-align: center;
+}
+#homePanel .attribution {
+  display: block;
+  margin: 16px 0;
+  font-size: 11px;
+}
+#homePanel a {
+  color: #d7f6ff;
+}
+#homePanel .primary,
+#pausePanel .primary {
+  width: 100%;
+  padding: 12px;
+}
+#pausePanel {
+  width: min(320px, 90vw);
+  text-align: center;
+}
+.pauseSymbol {
+  display: inline-block;
+  color: #ffe3a4;
+  font-weight: 800;
+  font-size: 28px;
+  margin-bottom: 10px;
+}
+#pausePanel p {
+  font-size: 13px;
+  margin: 9px 0 20px;
+}
+#mixer label {
+  min-height: 53px;
+  grid-template-columns: 96px minmax(0, 1fr) 48px;
+}
+#soundPanel small {
+  display: block;
+  margin: 16px 0;
+}
+#mute[aria-pressed="true"] {
+  background: #965335;
+}
+@media (max-width: 1100px) {
+  #startPage b {
+    display: none;
+  }
+}
+@media (max-width: 850px) {
+  header .bar {
+    padding: 3px;
+  }
+  header button,
+  header select {
+    padding: 7px;
+    font-size: 12px;
+  }
+  #startPage svg {
+    display: block;
+    width: 18px;
+  }
+  #controls {
+    grid-template-columns: repeat(2, auto);
+  }
+}
+@media (max-height: 700px) {
+  dialog.drawer,
+  #center:has(#windOptions:not([hidden])) {
+    padding: 15px;
+    max-height: 94vh;
+  }
+  #windOptionsFree label {
+    min-height: 32px;
+    padding: 2px 9px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  dialog.drawer[open],
+  #pausePanel[open],
+  #completion:not([hidden]) {
+    animation: none;
+  }
+}
+
+#training #skyScales output {
+  font-size: 12px;
+  white-space: nowrap;
+}
+#training #windOptionsFree label,
+#training #skyScales label {
+  padding-block: 4px;
+}
+body:has(.drawer[open]) #frost {
+  display: block;
+  position: fixed;
+  inset: 0;
+  background: #1239531a;
+  backdrop-filter: blur(3px);
+  z-index: 3;
+}
+body:has(.drawer[open]) header {
+  z-index: 4;
+}
+body:has(.drawer[open]) #warning {
+  z-index: 5;
+}
+body:has(.drawer[open]) #alert {
+  z-index: 9;
+}
+body:has(.drawer[open]) #mapTools a,
+.inside #mapTools a {
+  position: fixed;
+  bottom: 6px;
+  right: 2%;
+  background: #122b4099;
+}
+body:has(.drawer[open]) #mapTools {
+  z-index: 4;
+}
+#training #windOptionsFree small {
+  margin-top: 7px;
+}
+#center #modes {
+  margin-top: 12px;
+}
+#center #modeText {
+  margin-bottom: 10px;
+}
+#training #windOptionsFree label input,
+#training #skyScales label input {
+  margin-block: 0;
+}
+#controls #moreKeys {
+  font-size: 12px;
+}
+#controls:not(.expanded) {
+  top: 155px;
+}
+.lesson #controls:not(.expanded) {
+  top: 330px;
+}
+@media (max-width: 1130px) {
+  body:has(.drawer[open]) header {
+    top: 5px;
+  }
+  dialog.drawer,
+  #center:has(#windOptions:not([hidden])) {
+    max-height: calc(100vh - 120px);
+  }
+}
+
+#subjects #routeChoice {
+  grid-column: 1 / -1;
+}
+#subjects #routeChoice[hidden], #center label[hidden], #windOptionsFree label[hidden],
+.impact #warning, .impact #controls {
+  display: none;
+}
+#gateGuide:not([hidden]) {
+  position: absolute;
+  top: 88px;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  background: linear-gradient(125deg, #15314be8, #0b263ada);
+  backdrop-filter: blur(14px);
+  border: 1px solid #c9ffff63;
+  border-radius: 14px;
+  padding: 7px 14px;
+  font-size: 14px;
+  pointer-events: none;
+  box-shadow: 0 4px 12px #00193230;
+}
+#gateHeight {
+  color: #7bffea;
+  border-left: 1px solid #ffffff45;
+  padding-left: 12px;
+}
+#gateArrow {
+  color: #7bffea;
+  font: bold 23px/1 Arial;
+}
+.corridor #warning { top: 140px; }
+.corridor #notice { top: 188px; }
+.corridor #list:not([hidden]) { gap: 7px; }
+.corridor #controls { top: 350px; }
+.corridor #coach p { min-height: 34px; }
+.corridor #readings.caution { color: #ffbd76; }
+.impact::after {
+  content: "";
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  box-shadow: inset 0 0 100px #ff3604ba;
+  z-index: 6;
+}
+.impact #focus { color: #ffad83; }
+.impact #coach { border-color: #ff9c7b; }
+.corridor #notice { pointer-events: none; }
+body:has(.drawer[open]) #gateGuide:not([hidden]) { display: none; }
+@media(max-height: 760px) {
+  #subjects button { padding: 9px; }
+  .corridor #controls { top: 328px; }
+}
+
+/* 05 flight card and shift instruction */
+#trackPick:not([hidden]), #gearStrip, #lessonGears {
+ display:flex;gap:6px;margin-top:10px;
+}
+:is(#trackPick,#gearStrip,#lessonGears) button {
+ flex:1;white-space:nowrap;font-size:13px;padding:10px 4px;
+}
+:is(#trackPick,#gearStrip,#lessonGears) button.active {
+ background:var(--blue);box-shadow:inset 0 1px 0 #c3f5ff80;
+}
+#gearStrip button {padding:7px 2px;font-size:12px}
+#shiftLesson {padding:26px;max-width:92vw}
+#shiftLesson::backdrop {background:#07233b45;backdrop-filter:blur(3px)}
+#shiftLesson small {color:#85fbe9}
+#shiftLesson h2 {margin:12px 0}
+#shiftLesson p {font-size:14px;line-height:1.7}
+#lessonGears {margin:18px 0 24px}
+#lessonGears .required {outline:2px solid #ffdc79;outline-offset:1px}
+#shiftLesson .row {margin-bottom:0}
+#shiftLesson .primary {background:var(--blue)}
+#shiftLesson .primary:disabled {opacity:.45;background:#5c7587}
+#rate {display:flex;justify-content:space-between;align-items:center;margin:10px 0 5px;font-size:14px}
+#rate strong {font: bold 21px Consolas}
+#rate[data-band="1"],#approach {color:#ffe099}
+#rate:not([data-band="0"],[data-band="1"]) {color:#ff9f84}
+#approach {font-size:13px}
+.corridor #coach {padding:12px 13px}
+.corridor #coach h3 {font-size:15px;margin:6px 0}
+.corridor #coach p {min-height:0;margin-bottom:6px}
+.corridor #coach button {padding-inline:5px;white-space:nowrap}
+.corridor #coach .row:last-child button {font-size:12px}
+.corridor #approach:not(:empty){min-height:18px}
+.corridor #warning:not([hidden]) ~ #gateHit {top:190px}
+.corridor.lesson #controls:not(.expanded), .corridor.lesson #controls.expanded {top:418px;max-height:calc(100vh - 490px);overflow:auto}
+.corridor #list:not([hidden]) {max-height:54vh;overflow:auto}
+#gateHit, #trackMap {position: absolute;pointer-events:none;z-index:2;border:1px solid #caffff44;border-radius:14px;background:#0a253dd9;backdrop-filter:blur(16px);box-shadow:var(--edge)}
+#gateHit {top:145px;right:max(27%, 304px);padding:9px 16px;font-weight:bold;color:#ffe597}
+#trackMap {top:92px;right:2%;padding:6px;text-align:center;font-size:12px}
+#trackMap canvas {width:min(260px,23vw);border-radius:10px}
+#trackMap div {padding:4px}
+#trackMap span:first-child {color:#55eee1}
+#trackMap span:nth-child(2) {color:#ffca66}
+#trackMap span:last-child {color:#ff9079}
+body:has(.drawer[open]) :is(#gateHit,#trackMap) {visibility:hidden}
+#scoreboard details {margin:12px 0;font-size:13px;color:#d6f3ff}
+#scoreboard summary {cursor:pointer}
+#scoreboard table {width:100%;text-align:center;margin-top:8px;font-variant-numeric:tabular-nums}
+#scoreboard tr:nth-child(odd) {background:#0a233b42}
+#scoreboard td {padding:3px}
+#scoreboard:has(details) .points {grid-template-columns:1fr 1fr}
+@media(max-height:680px){
+ .corridor #coach {top:74px;transform:scale(.9);transform-origin:top left}
+ .corridor.lesson #controls:not(.expanded), .corridor.lesson #controls.expanded {top:370px;max-height:calc(100vh - 415px)}
+}
+
+#sitePicker:not([hidden]) {
+  display: grid;
+  grid-template-columns: repeat(4,1fr);
+  gap: 6px;
+  margin: 12px 0 8px;
+}
+#sitePicker button {
+  padding: 8px 2px;
+  font-size: 14px;
+  border: 1px solid #d1eeff26;
+  background: #10293f60;
+}
+#sitePicker small {
+  display: block;
+  font: 600 12px/1.5 Consolas,monospace;
+  letter-spacing: .1em;
+  color: #a4e5ff;
+}
+#sitePicker button:hover {background: #427ca0ad}
+#sitePicker button.active, #crossTrain {
+  border-color: #7edbffad;
+  background: linear-gradient(#108ee4, #176ec5);
+}
+#sitePicker button.active small {color:white}
+#crossTrain:not([hidden]) {grid-column: span 2}
+#center:has(#sitePicker:not([hidden])) .mission {margin: 0 0 12px}

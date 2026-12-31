@@ -103,6 +103,7 @@ if (!urban) {
   for (let z = -700; z < 700; z += 15)
     box(-104, 0.22, z, 0.4, 0.04, 7, 0xf6edc0);
 }
+const windSocks = [];
 function platform(p, i) {
   const deck = new T.Mesh(
     new T.CylinderGeometry(26, 27, padHeight, 80),
@@ -165,6 +166,8 @@ function platform(p, i) {
     for (let k = 0; k < 10; k++)
       box(p.x - 65 + 6 * k, 0.24, p.z, 3, 0.03, 0.45, 0xffdd72);
   }
+  const parts = [];
+  windSocks.push(parts);
   // Striped windsock and light poles.
   box(p.x - 29, 0, p.z - 23, 0.2, 9, 0.2, 0xdddbcd);
   for (let j = 0; j < 6; j++) {
@@ -174,6 +177,9 @@ function platform(p, i) {
     );
     flag.position.set(p.x - 29 - j * 0.81, 8.55 - j * 0.17, p.z - 23);
     flag.rotation.z = -1.78;
+    flag.userData.pole = new T.Vector3(p.x - 29, 8.55, p.z - 23);
+    flag.userData.axis = new T.Vector3();
+    parts.push(flag);
     scene.add(flag);
   }
   box(p.x - 52, 0, p.z, 110, 0.21, 65, 0x939ea4);
@@ -547,7 +553,14 @@ function render(dt) {
   waterTex.offset.x += dt * 0.025;
   if (precipitation.visible) {
     precipitation.position.copy(camera.position);
+    const wind = globalThis.flightDeck?.wind;
     for (let i = 1; i < coords.length; i += 3) {
+      if (wind && wind.instant) {
+        coords[i - 1] += dt * wind.x;
+        coords[i + 1] += dt * wind.z;
+        for (let j = i - 1; j <= i + 1; j += 2)
+          if (Math.abs(coords[j]) > 55) coords[j] -= Math.sign(coords[j]) * 110;
+      }
       coords[i] -= dt * (precipitation.material.map === rainMap ? 35 : 5);
       if (coords[i] < -55) coords[i] += 110;
     }

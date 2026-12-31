@@ -9,12 +9,20 @@ function buildCabin() {
   const fill = new T.HemisphereLight(0xe3efff, 0x93aac4, 1.9);
   cabin.add(fill);
   const light = new T.DirectionalLight(0xfff5e7, 1.65);
-  const inverseFrame = new T.Quaternion();
+  const inverseFrame = new T.Quaternion(),
+    neutral = new T.Color(0xdbeaff);
   [dark, edge, alloy].forEach((m) => lighting.coat(m, "trim"));
   dark.specular.setHex(0x878380);
   dark.shininess = 22;
   edge.specular.setHex(0xada7a0);
   alloy.specular.setHex(0xe6d8bf);
+  if (globalThis.flightDeck) {
+    dark.color.setHex(0x252e3a);
+    edge.color.setHex(0x485465);
+    dark.specular.setHex(0x222937);
+    edge.specular.setHex(0x424a51);
+    dark.shininess = 9;
+  }
   cabin.add(light);
   const mesh = (geometry, mat, x, y, z, parent = cabin) => {
     const m = new T.Mesh(geometry, mat);
@@ -40,14 +48,16 @@ function buildCabin() {
       v.sub(u).normalize(),
     );
   }
+  const pillar = globalThis.flightDeck ? 1.005 : 0.77;
   for (const s of [-1, 1]) {
-    rail([s * 0.77, -0.41, -0.96], [s * 1.12, 0.56, -0.62], 0.07, dark);
-    rail([s * 0.77, -0.41, -0.927], [s * 1.12, 0.56, -0.587], 0.049, alloy);
-    rail([s * 0.77, -0.41, -0.889], [s * 1.12, 0.56, -0.549], 0.027, edge);
+    rail([s * pillar, -0.41, -0.96], [s * 1.12, 0.56, -0.62], 0.07, dark);
+    rail([s * pillar, -0.41, -0.927], [s * 1.12, 0.56, -0.587], 0.049, alloy);
+    rail([s * pillar, -0.41, -0.889], [s * 1.12, 0.56, -0.549], 0.027, edge);
 
     // Continuous tapered window sill and lower door, extending into the rear bulkhead.
     const slope = 0.19;
-    const xAt = (z) => s * (0.78 + slope * (z + 0.94));
+    const xAt = (z) =>
+      s * ((globalThis.flightDeck ? 0.924 : 0.78) + slope * (z + 0.94));
     const sidePanel = (z, y, length, height, width, inset, material) => {
       const panel = block(
         xAt(z) + s * inset,
@@ -75,8 +85,24 @@ function buildCabin() {
   // between the floor, rear wall, instrument binnacle and side panels.
   block(0, 0.56, 0, 2.82, 0.1, 2.57, dark);
   block(0, -0.22, 1.14, 2.82, 1.67, 0.14, dark);
-  block(0, -0.714, -1.167, 1.78, 0.763, 0.19, dark);
-  block(0, -0.343, -1.16, 1.72, 0.04, 0.14, dark);
+  block(
+    0,
+    -0.714,
+    -1.167,
+    globalThis.flightDeck ? 2.08 : 1.78,
+    0.763,
+    0.19,
+    dark,
+  );
+  block(
+    0,
+    -0.343,
+    -1.16,
+    globalThis.flightDeck ? 2.03 : 1.72,
+    0.04,
+    0.14,
+    dark,
+  );
 
   // Left stick controls yaw and climb, right controls translation.
   const sticks = [];
@@ -152,9 +178,23 @@ function buildCabin() {
   consoleGroup.rotation.x = -0.31;
   block(0, -0.064, -0.038, 1.43, 0.527, 0.074, edge, consoleGroup);
   block(0, -0.064, -0.028, 1.42, 0.52, 0.073, dark, consoleGroup);
-  block(0, 0.184, 0.007, 1.46, 0.029, 0.115, dark, consoleGroup);
+  block(
+    0,
+    0.184,
+    0.007,
+    globalThis.flightDeck ? 1.41 : 1.46,
+    0.029,
+    0.115,
+    dark,
+    consoleGroup,
+  );
   const lip = mesh(
-    new T.CylinderGeometry(0.009, 0.009, 1.46, 24),
+    new T.CylinderGeometry(
+      0.009,
+      0.009,
+      globalThis.flightDeck ? 1.41 : 1.46,
+      24,
+    ),
     edge,
     0,
     0.196,
@@ -167,7 +207,7 @@ function buildCabin() {
   screen.minFilter = T.LinearFilter;
   screen.generateMipmaps = false;
   const panelMat = new T.MeshBasicMaterial({ map: screen });
-  mesh(
+  const instrumentPanel = mesh(
     new T.PlaneGeometry(1.39, 0.356),
     panelMat,
     0,
@@ -175,35 +215,60 @@ function buildCabin() {
     0.011,
     consoleGroup,
   );
+  const deck = globalThis.flightDeck;
+  const glow = new T.PointLight(0x63caff, 0, 1.65);
+  glow.position.set(0, -0.29, -0.58);
+  if (deck) {
+    deck.glass = buildGlass(screen);
+    cabin.add(glow);
+  }
+  if (deck && urban) {
+    consoleGroup.position.set(0, -0.433, -0.871);
+    consoleGroup.scale.set(1.08, 1.03, 1);
+    consoleGroup.rotation.x = -0.425;
+  }
+  const cover = deck?.install({
+    block,
+    mesh,
+    edge,
+    dark,
+    alloy,
+    consoleGroup,
+    sticks,
+  });
   const caps = [],
     ray = new T.Raycaster();
   for (const [i, [code, title]] of switches.entries()) {
     const face = texture(256, 128, (c) => {
       const g = c.createLinearGradient(0, 0, 0, 128);
-      g.addColorStop(0, "#485864");
-      g.addColorStop(1, "#18202a");
+      g.addColorStop(0, deck ? "#424c59" : "#485864");
+      g.addColorStop(1, deck ? "#202935" : "#18202a");
       c.fillStyle = g;
       c.fillRect(0, 0, 256, 128);
+      if (deck) {
+        c.strokeStyle = "#a4b8d352";
+        c.lineWidth = 3;
+        c.beginPath();
+        c.roundRect(2, 2, 252, 124, 10);
+        c.stroke();
+      }
       c.fillStyle = "#f5faff";
       c.textAlign = "center";
-      c.font = "bold 41px Microsoft YaHei";
-      c.fillText(title, 128, 60);
-      c.fillStyle = "#a9dfff";
+      c.font = deck ? "bold 48px Microsoft YaHei" : "bold 41px Microsoft YaHei";
+      c.fillText(title, 128, deck ? 68 : 60);
+      c.fillStyle = deck ? "#e4f0fc" : "#a9dfff";
       c.font = "bold 40px Consolas";
-      c.fillText(code, 128, 110);
+      c.fillText(code, 128, deck ? 114 : 110);
     });
-    const x = (i - 4.5) * 0.137;
-    block(x, -0.257, 0.011, 0.135, 0.109, 0.02, edge, consoleGroup);
-    const button = block(
-      x,
+    const [x, y, sx, sy] = deck?.place(code) ?? [
+      (i - 4.5) * 0.137,
       -0.257,
-      0.033,
-      0.126,
-      0.098,
-      0.04,
-      dark,
-      consoleGroup,
-    );
+      1,
+      1,
+    ];
+    block(x, y, 0.011, 0.135 * sx, 0.109 * sy, 0.02, edge, consoleGroup);
+    const button = block(x, y, 0.033, 0.126, 0.098, 0.04, dark, consoleGroup);
+    button.scale.set(sx, sy, 1);
     const cap = mesh(
       new T.PlaneGeometry(0.122, 0.089),
       new T.MeshBasicMaterial({ map: face }),
@@ -223,8 +288,22 @@ function buildCabin() {
       new T.MeshBasicMaterial(),
       button,
     );
-    caps.push({ cap, led, button });
+    const rim = deck
+      ? block(
+          0,
+          0,
+          0.019,
+          0.132,
+          0.104,
+          0.003,
+          new T.MeshBasicMaterial({ color: 0xffac29 }),
+          button,
+        )
+      : null;
+    if (rim) rim.visible = false;
+    caps.push({ cap, led, button, rim });
   }
+  const highlight = new T.MeshBasicMaterial({ color: 0xffb835 });
   function hit(event) {
     ray.setFromCamera(
       {
@@ -233,13 +312,26 @@ function buildCabin() {
       },
       eye,
     );
+    if (deck?.sensors?.active && power) {
+      const uv = ray.intersectObject(instrumentPanel,false)[0]?.uv;
+      if (uv) {
+        const x=uv.x*1440-744,y=(1-uv.y)*374-31;
+        if (x>=0 && x<=640 && y>=0 && y<=332)
+          return y<53 && x<84 ? "SENS-prev" : y<53 && x>556 ? "SENS-next" : "SENS";
+      }
+    }
     return ray.intersectObjects(
       caps.map((item) => item.cap),
       false,
     )[0]?.object.userData.code;
   }
   function renderCabin(head, active, pressed, power) {
-    sticks[0].rotation.set(-axis("E", "Q") * 0.26, 0, -axis("D", "A") * 0.29);
+    if (deck) {
+      sticks[0].position.y = (urban ? -0.734 : -0.9) + axis("E", "Q") * 0.067;
+      sticks[0].rotation.x = axis("E", "Q") * 0.34;
+      cover.rotation.x = deck.cover ? -1.7 : 0;
+    } else
+      sticks[0].rotation.set(-axis("E", "Q") * 0.26, 0, -axis("D", "A") * 0.29);
     sticks[1].rotation.set(-axis("W", "S") * 0.26, 0, -axis("X", "Z") * 0.29);
     eye.aspect = camera.aspect;
     eye.updateProjectionMatrix();
@@ -250,15 +342,16 @@ function buildCabin() {
     light.position.copy(lighting.direction).applyQuaternion(inverseFrame);
     lighting.cabinDir.copy(light.position);
     light.color.copy(sun.color);
+    if (deck) light.color.lerp(neutral, 0.76);
     light.intensity = sun.intensity * 1.18;
     fill.intensity = 0.53 + ambient.intensity * 0.67;
-    panelMat.color.setScalar(power ? 1 : 0);
+    panelMat.color.setScalar(power || deck ? 1 : 0);
     if (
-      power &&
+      (power || deck) &&
       drawDisplays(
         pos,
         yaw,
-        velocity.length(),
+        deck ? Math.hypot(velocity.x, velocity.z) : velocity.length(),
         $("bearing").textContent,
         bank,
         nose,
@@ -268,17 +361,36 @@ function buildCabin() {
       )
     )
       screen.needsUpdate = true;
-    for (const { cap, led, button } of caps) {
+    for (const { cap, led, button, rim } of caps) {
       const on = active.includes(cap.userData.code);
       button.position.z =
         pressed === cap.userData.code ? 0.015 : on ? 0.025 : 0.033;
-      led.material.color.set(on ? 0x53ffc5 : 0x10171c);
-      cap.material.color.set(on ? 0xb8fff6 : 0xffffff);
+      const k = cap.userData.code,
+        focus = deck?.highlight === k;
+      button.material = focus ? highlight : dark;
+      if (rim) rim.visible = focus;
+      led.material.color.set(
+        focus
+          ? 0xffbe43
+          : k === "9" && on
+            ? 0xff523e
+            : on
+              ? 0x53ffc5
+              : 0x10171c,
+      );
+      cap.material.color.set(
+        deck ? 0xffffff : focus ? 0xffce65 : on ? 0xb8fff6 : 0xffffff,
+      );
     }
     renderer.autoClear = false;
+    if (deck) {
+      glow.intensity = power && sun.intensity < 0.1 ? 0.29 : 0;
+      eye.updateMatrixWorld();
+      deck.glass.render(eye);
+    }
     renderer.clearDepth();
     renderer.render(cabin, eye);
     renderer.autoClear = true;
   }
-  return { hit, renderCabin, caps, eye };
+  return { hit, renderCabin, caps, eye, sticks, cover };
 }

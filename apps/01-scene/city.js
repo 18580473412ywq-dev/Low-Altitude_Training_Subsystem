@@ -93,7 +93,48 @@ const city =
         c.restore();
       }
     }
-    function jump(key) {
+    let pendingPoint = null;
+    function place(el, x, z) {
+      el.style.left = ((x - left) / (right - left)) * 100 + "%";
+      el.style.top = ((z - top) / (bottom - top)) * 100 + "%";
+    }
+    function track() {
+      place($("mapPlane"), pos.x, pos.z);
+      $("mapPlane").style.transform =
+        "translate(-50%,-50%) rotate(" + yaw + "rad)";
+      $("mapStatus").textContent =
+        Math.round(velocity.length()) + " m/s　" + Math.round(pos.y) + " m";
+    }
+    function mark(key, point = starts[key]) {
+      pendingPoint = point ? { key, point } : null;
+      $("mapCancel").disabled =
+        $("mapConfirm").disabled =
+        $("mapPin").hidden =
+          !point;
+      for (const b of $("places").children)
+        b.classList.toggle("active", b.dataset.start === key);
+      if (!point) {
+        $("destination").textContent = "点击地图或选择下方地点，再确认传送";
+        return;
+      }
+      const [x, y, z, , title] = point;
+      place($("mapPin"), x, z);
+      $("destination").textContent =
+        title +
+        (key === "point"
+          ? "　X " + Math.round(x) + "　Z " + Math.round(z)
+          : "") +
+        (key === "ground" ? "　地面" : "　高度 " + Math.round(y) + " m");
+    }
+    function transfer() {
+      if (!pendingPoint || !$("cityMap").open || globalThis.flightDeck?.lesson)
+        return;
+      const { key, point } = pendingPoint;
+      if (key === "point") {
+        starts.point = point;
+        if (!$("start").querySelector('[value="point"]'))
+          $("start").add(new Option("自选位置", "point"));
+      }
       $("start").value = key;
       spawn();
       $("cityMap").close();
@@ -101,8 +142,8 @@ const city =
     function toggleMap() {
       const dialog = $("cityMap");
       if (dialog.open) return dialog.close();
-      if (!ready) return;
-      keys.clear();
+      if (!ready || globalThis.flightDeck?.lesson) return;
+      mark(null);
       drag = null;
       const c = $("overview").getContext("2d");
       c.drawImage(navImage, 0, 0, 1660, 700);
@@ -123,7 +164,8 @@ const city =
       c.font = 'bold 23px "Microsoft Yahei"';
       c.lineJoin = "round";
       for (const [key, [x, , z, , title]] of Object.entries(starts)) {
-        if (["edge", "ground", "park", "north"].includes(key)) continue;
+        if (["point", "edge", "ground", "park", "north"].includes(key))
+          continue;
         const px = (x - left) / 100,
           pz = (z - top) / 100;
         point(x, z, "#ffffff", 5);
@@ -137,7 +179,7 @@ const city =
         c.fillText(title.split(" · ")[0], tx, pz + offset);
       }
       point(target.x, target.z, "#43fff7", 11);
-      point(pos.x, pos.z, "#ffcc52", 8);
+      track();
       dialog.showModal();
     }
     function setup() {
@@ -150,12 +192,15 @@ const city =
         select.add(new Option(name, key));
         const btn = document.createElement("button");
         btn.textContent = name;
-        btn.onclick = () => jump(key);
+        btn.dataset.start = key;
+        btn.onclick = () => mark(key);
         $("places").append(btn);
       }
       select.add(new Option("切换到海湾", "bay"));
       $("mapOpen").onclick = toggleMap;
       $("mapClose").onclick = toggleMap;
+      $("mapCancel").onclick = () => mark(null);
+      $("mapConfirm").onclick = transfer;
       $("overview").onclick = (e) => {
         const r = e.target.getBoundingClientRect();
         const x = clamp(
@@ -168,10 +213,7 @@ const city =
           top + 6000,
           bottom - 6000,
         );
-        starts.point = [x, Math.max(650, height(x, z) + 250), z, 0, "自选位置"];
-        if (!select.querySelector('[value="point"]'))
-          select.add(new Option("自选位置", "point"));
-        jump("point");
+        mark("point", [x, Math.max(650, height(x, z) + 250), z, 0, "自选位置"]);
       };
     }
     async function load(src = "assets/shenzhen.js") {
@@ -409,7 +451,28 @@ const city =
       }
       return { face, build };
     }
-    function landmark(group, kind, x, y, z, h) {
+    function* buildings(rows, ox, oz, near) {
+      for (const kind of ["B", "J", "K", "F", "D"])
+        for (const [h, pts] of rows[kind] || []) {
+          if (pts.length < 3 || (!near && h < 8)) continue;
+          let x0 = Infinity,
+            z0 = Infinity,
+            x1 = -Infinity,
+            z1 = -Infinity;
+          for (const [x, z] of pts) {
+            x0 = Math.min(x, x0);
+            x1 = Math.max(x, x1);
+            z0 = Math.min(z, z0);
+            z1 = Math.max(z, z1);
+          }
+          const cx = (x0 + x1) / 2,
+            cz = (z0 + z1) / 2,
+            y = height(ox + cx, oz + cz);
+
+          yield { kind, pts, h, x0, x1, z0, z1, cx, cz, y };
+        }
+    }
+    function towerProfile(kind) {
       const round = kind === "J";
       const levels = round
         ? [
@@ -436,6 +499,26 @@ const city =
               [1, 9],
             ];
       const sides = round ? 32 : 8;
+
+      return { levels, sides, round };
+    }
+    // Yield the same near-field outlines even before the visual tile is uploaded.
+    function* buildingData(i, j) {
+      const ox = i * tile,
+        oz = j * tile;
+      for (const b of buildings(unpack(i, j), ox, oz, true)) {
+        yield {
+          x: b.cx + ox,
+          z: b.cz + oz,
+          base: b.y,
+          h: b.h,
+          points: b.pts.map(([x, z]) => [x + ox, z + oz]),
+          profile: b.kind === "B" ? null : towerProfile(b.kind),
+        };
+      }
+    }
+    function landmark(group, kind, x, y, z, h) {
+      const { levels, sides, round } = towerProfile(kind);
       const g = new T.LatheGeometry(
         levels.map(([u, r]) => new T.Vector2(r, u * h)),
         sides,
@@ -546,140 +629,137 @@ const city =
       );
       lighting.waterSurface(terrain);
       group.add(terrain);
+      const deck = globalThis.flightDeck?.sites?.find((s) => s.rooftop);
       const stone = batch(),
         glass = batch(),
         lids = batch();
       let n = Math.abs(i * 827 + j * 41) + 11;
       const random = () => (n = (n * 16807) % 2147483647) / 2147483647;
-      for (const kind of ["B", "J", "K", "F", "D"])
-        for (const [h, pts] of rows[kind] || []) {
-          if (pts.length < 3 || (!near && h < 8)) continue;
-          let x0 = Infinity,
-            z0 = Infinity,
-            x1 = -Infinity,
-            z1 = -Infinity;
-          for (const [x, z] of pts) {
-            x0 = Math.min(x, x0);
-            x1 = Math.max(x, x1);
-            z0 = Math.min(z, z0);
-            z1 = Math.max(z, z1);
-          }
-          const cx = (x0 + x1) / 2,
-            cz = (z0 + z1) / 2,
-            y = height(ox + cx, oz + cz);
-          if (kind !== "B") {
-            landmark(group, kind, cx, y, cz, h);
-            continue;
-          }
-          const outline =
-            near || h > 70
-              ? pts
-              : [
-                  [x0, z0],
-                  [x1, z0],
-                  [x1, z1],
-                  [x0, z1],
-                ];
-          const base = y > 0 ? y - 30 : 0;
-          const high = y + h,
-            office = h > 85 || (h > 42 && random() > 0.58);
-          const color = new T.Color(
-            office
-              ? [0xe3f8ff, 0xd6e6ef, 0x9fd7ee][Math.floor(random() * 3)]
-              : [0xfff2df, 0xf2f6ff, 0xd4e5e8, 0xffdfbe, 0xe5ecfa][
-                  Math.floor(random() * 5)
-                ],
-          );
-          color.multiplyScalar(0.76 + random() * 0.43);
-          const lid = new T.Color(
-            [0xc7cbca, 0xb4c2c5, 0xd1cfc4, 0xa9b6bb][Math.floor(random() * 4)],
-          );
-          for (let k = 0; k < outline.length; k++) {
-            const [x, z] = outline[k],
-              [u, v] = outline[(k + 1) % outline.length];
-            const width = Math.hypot(u - x, v - z) / (office ? 48 : 26),
-              rows = (high - base) / (office ? 108 : 69);
-            (office ? glass : stone).face(
-              [
-                [x, base, z],
-                [u, base, v],
-                [u, high, v],
-                [x, high, z],
+      for (const { kind, pts, h, x0, x1, z0, z1, cx, cz, y } of buildings(
+        rows,
+        ox,
+        oz,
+        near,
+      )) {
+        if (kind !== "B") {
+          landmark(group, kind, cx, y, cz, h);
+          continue;
+        }
+        const outline =
+          near || h > 70
+            ? pts
+            : [
+                [x0, z0],
+                [x1, z0],
+                [x1, z1],
+                [x0, z1],
+              ];
+        const base = y > 0 ? y - 30 : 0;
+        const high = y + h,
+          office = h > 85 || (h > 42 && random() > 0.58);
+        const color = new T.Color(
+          office
+            ? [0xe3f8ff, 0xd6e6ef, 0x9fd7ee][Math.floor(random() * 3)]
+            : [0xfff2df, 0xf2f6ff, 0xd4e5e8, 0xffdfbe, 0xe5ecfa][
+                Math.floor(random() * 5)
               ],
-              [0, 0, width, 0, width, rows, 0, rows],
-              color,
-              [0, 1, 2, 0, 2, 3],
-            );
-          }
-          const triangles = T.ShapeUtils.triangulateShape(
-            outline.map(([x, z]) => new T.Vector2(x, z)),
-            [],
+        );
+        color.multiplyScalar(0.76 + random() * 0.43);
+        const lid = new T.Color(
+          [0xc7cbca, 0xb4c2c5, 0xd1cfc4, 0xa9b6bb][Math.floor(random() * 4)],
+        );
+        for (let k = 0; k < outline.length; k++) {
+          const [x, z] = outline[k],
+            [u, v] = outline[(k + 1) % outline.length];
+          const width = Math.hypot(u - x, v - z) / (office ? 48 : 26),
+            rows = (high - base) / (office ? 108 : 69);
+          (office ? glass : stone).face(
+            [
+              [x, base, z],
+              [u, base, v],
+              [u, high, v],
+              [x, high, z],
+            ],
+            [0, 0, width, 0, width, rows, 0, rows],
+            color,
+            [0, 1, 2, 0, 2, 3],
           );
-          lids.face(
-            outline.map(([x, z]) => [x, high, z]),
-            new Array(outline.length * 2).fill(0),
-            lid,
-            triangles.flat(),
-          );
-          if (near && x1 - x0 > 135 && z1 - z0 > 90) {
-            // Add shallow roof skylights within large halls.
-            const footprint = new Path2D();
-            for (const [x, z] of pts) footprint.lineTo(x, z);
-            const ctx = map.image.getContext("2d");
-            for (let x = x0 + 20; x < x1 - 20; x += 38)
-              for (let z = z0 + 18; z < z1 - 18; z += 28) {
-                const corners = [
-                  [x - 14, z - 6],
-                  [x + 14, z - 6],
-                  [x + 14, z + 6],
-                  [x - 14, z + 6],
-                ];
-                if (
-                  corners.every(([u, v]) =>
-                    ctx.isPointInPath(footprint, u * 0.512, v * 0.512),
-                  )
+        }
+        const triangles = T.ShapeUtils.triangulateShape(
+          outline.map(([x, z]) => new T.Vector2(x, z)),
+          [],
+        );
+        lids.face(
+          outline.map(([x, z]) => [x, high, z]),
+          new Array(outline.length * 2).fill(0),
+          lid,
+          triangles.flat(),
+        );
+        if (near && x1 - x0 > 135 && z1 - z0 > 90) {
+          // Add shallow roof skylights within large halls.
+          const footprint = new Path2D();
+          for (const [x, z] of pts) footprint.lineTo(x, z);
+          const ctx = map.image.getContext("2d");
+          for (let x = x0 + 20; x < x1 - 20; x += 38)
+            for (let z = z0 + 18; z < z1 - 18; z += 28) {
+              const corners = [
+                [x - 14, z - 6],
+                [x + 14, z - 6],
+                [x + 14, z + 6],
+                [x - 14, z + 6],
+              ];
+              if (
+                corners.every(([u, v]) =>
+                  ctx.isPointInPath(footprint, u * 0.512, v * 0.512),
                 )
-                  lids.face(
-                    corners.map(([u, v]) => [u, high + 0.55, v]),
-                    [0, 0, 0, 0, 0, 0, 0, 0],
-                    new T.Color(0x6f90a4),
-                    [0, 1, 2, 0, 2, 3],
-                  );
-              }
-          }
-          if (near && h > 20 && x1 - x0 > 12 && z1 - z0 > 12) {
-            const a = Math.min(9, (x1 - x0) * 0.17),
-              b = Math.min(7, (z1 - z0) * 0.17);
-            const corners = [
-              [cx - a, cz - b],
-              [cx + a, cz - b],
-              [cx + a, cz + b],
-              [cx - a, cz + b],
-            ];
-            const cap = high + Math.min(5, h * 0.055);
+              )
+                lids.face(
+                  corners.map(([u, v]) => [u, high + 0.55, v]),
+                  [0, 0, 0, 0, 0, 0, 0, 0],
+                  new T.Color(0x6f90a4),
+                  [0, 1, 2, 0, 2, 3],
+                );
+            }
+        }
+        // A training helipad replaces the generic rooftop plant on its host tower.
+        if (
+          deck &&
+          Math.hypot(deck.pad.x - cx - ox, deck.pad.z - cz - oz) < 0.1
+        )
+          continue;
+        if (near && h > 20 && x1 - x0 > 12 && z1 - z0 > 12) {
+          const a = Math.min(9, (x1 - x0) * 0.17),
+            b = Math.min(7, (z1 - z0) * 0.17);
+          const corners = [
+            [cx - a, cz - b],
+            [cx + a, cz - b],
+            [cx + a, cz + b],
+            [cx - a, cz + b],
+          ];
+          const cap = high + Math.min(5, h * 0.055);
+          lids.face(
+            corners.map(([x, z]) => [x, cap, z]),
+            [0, 0, 0, 0, 0, 0, 0, 0],
+            new T.Color(0xe3e5df),
+            [0, 1, 2, 0, 2, 3],
+          );
+          for (let k = 0; k < 4; k++) {
+            const [x, z] = corners[k],
+              [u, v] = corners[(k + 1) % 4];
             lids.face(
-              corners.map(([x, z]) => [x, cap, z]),
+              [
+                [x, high, z],
+                [u, high, v],
+                [u, cap, v],
+                [x, cap, z],
+              ],
               [0, 0, 0, 0, 0, 0, 0, 0],
-              new T.Color(0xe3e5df),
+              new T.Color(0x89979d),
               [0, 1, 2, 0, 2, 3],
             );
-            for (let k = 0; k < 4; k++) {
-              const [x, z] = corners[k],
-                [u, v] = corners[(k + 1) % 4];
-              lids.face(
-                [
-                  [x, high, z],
-                  [u, high, v],
-                  [u, cap, v],
-                  [x, cap, z],
-                ],
-                [0, 0, 0, 0, 0, 0, 0, 0],
-                new T.Color(0x89979d),
-                [0, 1, 2, 0, 2, 3],
-              );
-            }
           }
         }
+      }
       stone.build(group, walls);
       glass.build(group, offices);
       lids.build(group, roof);
@@ -848,12 +928,14 @@ const city =
       }
     }
     return {
+      buildingData,
       load,
       setup,
       start,
       update,
       starts,
       toggleMap,
+      track,
       margin,
       nav,
       constrain,

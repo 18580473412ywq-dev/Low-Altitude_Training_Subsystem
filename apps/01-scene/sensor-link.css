@@ -1,0 +1,384 @@
+#loadSensors {
+  width: 100%;
+  margin-top: 8px;
+  color: #92eeff;
+}
+#sensorError:not(:empty) {
+  display: block;
+  color: #ffba84;
+  margin-top: 8px;
+}
+#sensorDock {
+  position: fixed;
+  right: 2%;
+  top: 84px;
+  z-index: 8;
+  width: clamp(385px, 34vw, 565px);
+  max-width: 96vw;
+  max-height: calc(100dvh - 103px);
+  overflow: auto;
+  padding: 10px;
+  color: #ecf7ff;
+  background: #0c2238f7;
+  border: 1px solid #6996af;
+  border-radius: 14px;
+  box-shadow: 0 6px 25px #00112655;
+  font:
+    15px/1.4 "Microsoft YaHei",
+    sans-serif;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+#sensorDock [hidden],
+#sensorDock.folded > :not(#sensorFold),
+#sensorDock:not(.folded) #sensorFold,
+.lesson #unloadSensors,
+body:not(.lesson) #targetScope {
+  display: none;
+}
+#sensorDock.folded {
+  width: auto;
+  padding: 0;
+  top: 136px;
+}
+.lesson #sensorDock.folded {
+  top: 25px;
+  right: calc(2% + 120px);
+}
+#sensorDock .sensorBar,
+#podSteer,
+#podPanel label,
+#targetScope {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  justify-content: space-between;
+}
+#sensorDock button,
+#sensorDock select {
+  font: inherit;
+  padding: 5px 9px;
+  border-radius: 8px;
+  background: #183954;
+  border: 1px solid #497295;
+  color: #d9f3ff;
+  white-space: nowrap;
+  cursor: pointer;
+}
+#sensorDock button:hover,
+#sensorDock button[aria-expanded="true"],
+#sensorDock button[aria-pressed="true"] {
+  background: #1668b7;
+}
+#sensorDock button:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+#sensorDock.dual {
+  width: min(48vw, 106vh, 1080px);
+}
+#sensorBody {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+  margin-top: 8px;
+}
+#sensorDock.dual #sensorBody {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+#sensorBody section {
+  min-width: 0;
+}
+#sensorBody select {
+  width: 100%;
+  text-overflow: ellipsis;
+}
+#sensorBody canvas {
+  display: block;
+  width: 100%;
+  height: auto;
+  background: #05111e;
+  border-radius: 8px;
+  margin-block: 6px;
+}
+#sensorRead,
+#secondRead,
+#sensorTime {
+  color: #8df7e0;
+}
+#sensorDock.alarm,
+#sensorDock.alarm #sensorFold {
+  color: #ffd18e;
+  border-color: #ffba67;
+}
+#sensorDock.alarm {
+  color: #e5f6ff;
+}
+#sensorAlert,
+#secondAlert,
+#otherFault,
+#sensorSchedule,
+#sensorDock.alarm #sensorTime {
+  color: #ffd18e;
+}
+#sensorBody section.offline .radarRead {
+  color: #ffb5aa;
+  min-height: 0;
+}
+#sensorBody section.offline canvas {
+  outline: 1px solid #ff8578;
+}
+#sensorBody section.offline :is(#sensorAlert, #secondAlert) {
+  color: #ffb5aa;
+}
+#sensorOptions,
+#podPanel {
+  margin-top: 8px;
+  border-top: 1px solid #34506f;
+  padding-top: 8px;
+}
+#sensorOptions .sensorBar,
+#targetScope,
+#podSteer {
+  margin-top: 7px;
+}
+#sensorTitle {
+  font: 600 16px "Microsoft YaHei";
+}
+#sensorDetails,
+#targetHint,
+#sensorSchedule {
+  color: #b8d5e7;
+  white-space: pre-line;
+}
+#sensorSchedule.cleared {
+  color: #91f8e0;
+}
+#podPanel input {
+  min-width: 0;
+  flex: 1;
+  width: 96px;
+  accent-color: #6bdedc;
+  cursor: pointer;
+}
+#podPanel label {
+  flex: 1;
+  min-width: 0;
+  white-space: nowrap;
+  gap: 4px;
+}
+#podPanel output {
+  min-width: 41px;
+  text-align: right;
+}
+#podZoomSeat:has(option:only-child) {
+  display: none;
+}
+/* Retain the primary radar summary when changing training target placement. */
+#sensorDock:has(#sensorOptions:not([hidden])) {
+  #podPanel,
+  #sensorBody:not(:has(#sensorRead.radarRead)),
+  #sensorBody canvas,
+  #secondFeed {
+    display: none;
+  }
+  #sensorBody {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  #sensorRead {
+    margin-top: 8px;
+  }
+}
+body:has(dialog[open]) #sensorDock,
+.completed #sensorDock {
+  visibility: hidden;
+}
+@media (max-width: 900px) {
+  #sensorDock.dual {
+    width: 96vw;
+  }
+  #sensorDock.folded {
+    top: 172px;
+  }
+  #sensorDock {
+    font-size: 14px;
+    padding: 7px;
+  }
+  #sensorDock button,
+  #sensorDock select {
+    padding: 5px;
+  }
+  #podPanel .sensorBar {
+    flex-wrap: wrap;
+  }
+  #sensorDock .sensorBar,
+  #sensorBody,
+  #podSteer {
+    gap: 4px;
+  }
+}
+
+@media (min-width: 901px) {
+  body:not(.lesson) #sensorDock:not(.folded) {
+    top: 136px;
+    max-height: calc(100dvh - 151px);
+  }
+  #sensorDock:not(.folded) {
+    max-width: 48vw;
+  }
+}
+#sensorDock:not(.folded) #sensorHeader {
+  justify-content: flex-end;
+}
+#sensorHeader #sensorTime {
+  margin-right: auto;
+}
+#sensorRead,
+#secondRead {
+  font-variant-numeric: tabular-nums;
+}
+#sensorBody section > button {
+  margin-top: 4px;
+}
+#sensorDock :is(#sensorSelect, #secondSelect) {
+  background: #0d2439;
+}
+#sensorDock.dual #sensorBody section:first-child select {
+  border-color: #60cbea;
+}
+#sensorDock.dual #secondSelect {
+  border-color: #efbe73;
+}
+#sensorDock #podLabel {
+  margin-right: 10px;
+}
+#sensorDock #podZoom {
+  justify-content: flex-end;
+}
+#podZoom input {
+  max-width: 160px;
+}
+#sensorDock:not(.folded):has(#sensorOptions:not([hidden])) {
+  width: min(390px, 96vw);
+}
+@media (max-width: 900px) {
+  #sensorDock:not(.folded) {
+    width: 96vw;
+    top: 105px;
+    max-height: calc(100dvh - 125px);
+  }
+}
+
+#sensorBody canvas.steerable {
+  cursor: grab;
+  touch-action: none;
+}
+#sensorBody canvas.steerable:active {
+  cursor: grabbing;
+}
+
+#sensorBody section > div > span {
+  display: inline-block;
+  margin-right: 9px;
+  white-space: nowrap;
+}
+#sensorDock #podLabel {
+  white-space: nowrap;
+}
+@media (max-width: 520px) {
+  #podPanel .sensorBar {
+    display: grid;
+    grid-template-columns: 1fr;
+  }
+  #sensorDock #podZoom {
+    justify-content: space-between;
+  }
+}
+
+#sensorBody section {
+  container-type: inline-size;
+}
+.radarRead {
+  min-height: 100px;
+  align-content: center;
+}
+.radarMetrics {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  background: #061a2c;
+  padding: 8px 0;
+  border-radius: 8px;
+  color: #c5d9ed;
+  font-size: 15px;
+  line-height: 1.3;
+}
+.radarMetrics > div {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  padding: 0 12px;
+}
+.radarMetrics > div:nth-child(even) {
+  border-left: 1px solid #37536d;
+}
+.radarMetrics b {
+  color: #f5faff;
+  font:
+    bold 18px/1.25 Consolas,
+    "Microsoft YaHei",
+    monospace;
+  white-space: nowrap;
+}
+.radarMetrics > div:nth-child(n + 3) {
+  margin-top: 6px;
+  padding-top: 6px;
+  border-top: 1px solid #37536d;
+  flex-direction: column;
+}
+.radarMetrics > div:nth-child(n + 3) b {
+  font-size: 23px;
+}
+.radarMetrics > div:nth-child(4) b {
+  color: #6effcb;
+}
+.radarMetrics .radarMiss {
+  align-self: center;
+  justify-content: center;
+}
+.radarMetrics .radarMiss b {
+  color: #ffd294;
+  font-size: 16px;
+  white-space: normal;
+}
+@container (width < 316px) {
+  .radarRead {
+    min-height: 116px;
+  }
+  .radarMetrics > div {
+    padding-inline: 8px;
+    flex-direction: column;
+  }
+  .radarMetrics > div:nth-child(n + 3) b {
+    font-size: 20px;
+  }
+}
+@container (width < 245px) {
+  .radarRead {
+    min-height: 113px;
+  }
+  .radarMetrics {
+    grid-template-columns: 1fr;
+    gap: 4px;
+  }
+  .radarMetrics > div:nth-child(n) {
+    flex-direction: row;
+    border: none;
+    margin: 0;
+    padding: 0 6px;
+    flex-wrap: wrap;
+  }
+  .radarMetrics > div:nth-child(n) b {
+    font-size: 17px;
+    margin-left: auto;
+  }
+}

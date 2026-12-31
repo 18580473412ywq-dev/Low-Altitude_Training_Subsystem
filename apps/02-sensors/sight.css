@@ -1,0 +1,157 @@
+#lensTools {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+#lensTools label {
+  white-space: nowrap;
+}
+#lensTools input {
+  width: 80px;
+  background: #091c31;
+  color: #fff;
+  border: 1px solid #436283;
+  border-radius: 7px;
+  padding: 7px;
+  font: inherit;
+}
+#lensTools input:invalid {
+  border-color: #ff9756;
+}
+#lensTools input:disabled {
+  opacity: 0.7;
+}
+#parameters #lensTools input {
+  margin: 0;
+}
+#hotspots .soft,
+.marks .soft {
+  color: #ffce78;
+  border: 2px dashed #ffce78;
+  white-space: nowrap;
+}
+body[data-kind="laser"] #right,
+.screen.aiming {
+  cursor: crosshair;
+}
+.beam {
+  position: absolute;
+  z-index: 3;
+  transform: translate(-50%, -50%);
+  width: 19px;
+  height: 19px;
+  border-radius: 50%;
+  border: 2px solid #fff9bd;
+  box-shadow: 0 0 0 1px #593816;
+  pointer-events: none;
+}
+.beam:before {
+  position: absolute;
+  content: "+";
+  font: bold 18px/18px monospace;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  color: #fff096;
+  text-shadow: 0 1px 2px #222;
+}
+.beam:after {
+  content: attr(data-label);
+  position: absolute;
+  left: 23px;
+  bottom: 12px;
+  white-space: nowrap;
+  border-radius: 6px;
+  background: #07192df2;
+  color: #ffe08b;
+  font-size: 15px;
+  padding: 6px 10px;
+}
+.beam.flip:after {
+  left: auto;
+  right: 23px;
+}
+.beam.bottom:after {
+  bottom: auto;
+  top: 24px;
+}
+#lensTools[hidden],
+.beam[hidden] {
+  display: none;
+}
+
+body[data-kind="rgb"] #parameters article {
+  flex-basis: 100%;
+}
+#lensTools select {
+  margin-left: 5px;
+}
+#lensTools #lockFocus {
+  margin-left: 0;
+}
+@media (max-width: 760px) {
+  #lensTools {
+    width: 100%;
+    display: grid;
+    grid-template-columns: auto auto;
+    gap: 7px 4px;
+  }
+  #lensTools select {
+    padding: 7px 4px;
+  }
+  #lensTools input {
+    width: 64px;
+  }
+  #lensTools label {
+    font-size: 14px;
+  }
+  #parameters #blockTarget {
+    font-size: 14px;
+    padding: 5px 9px;
+  }
+}
+@media (max-width: 355px) {
+  #lensTools {
+    display: flex;
+  }
+}
+
+#lensTools label {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+#lensTools label input {
+  display: inline-block;
+}
+#parameters #lensTools input {
+  padding: 6px;
+}
+#lensTools label select {
+  margin: 0;
+}
+#lensTools {
+  gap: 10px 14px;
+}
+#parameters #lensTools :is(input, select) {
+  font-variant-numeric: tabular-nums;
+}
+#lensTools .lensUnit {
+  color: #c5dae8;
+}
+@media (max-width: 760px) {
+  #lensTools {
+    gap: 7px 5px;
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+  #lensTools input {
+    max-width: 60px;
+  }
+  #lensTools select {
+    font-size: 14px;
+  }
+  #lensTools label {
+    gap: 3px;
+  }
+}

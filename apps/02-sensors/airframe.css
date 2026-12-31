@@ -1,0 +1,498 @@
+#editAir {
+  color: var(--cyan);
+}
+#plane {
+  max-width: min(24vw, 250px);
+}
+#airBox {
+  width: min(1120px, 96vw);
+}
+#airGrid {
+  display: grid;
+  grid-template-columns: 1fr 390px;
+  gap: 22px;
+}
+#airStage {
+  position: relative;
+  min-height: 420px;
+  overflow: hidden;
+  border-radius: 15px;
+  background: radial-gradient(ellipse at 48% 45%, #305575, #0b1928 78%);
+}
+#airStage #stage {
+  position: absolute;
+  inset: 0;
+}
+#airHome,
+#airStats {
+  position: absolute;
+  z-index: 2;
+  background: #0d2036dc;
+}
+#airHome {
+  top: 10px;
+  right: 10px;
+}
+#airStats {
+  bottom: 12px;
+  left: 12px;
+  padding: 6px 12px;
+  border-radius: 8px;
+  color: var(--cyan);
+  pointer-events: none;
+}
+#airSide {
+  min-width: 0;
+}
+#airSide .tabs {
+  margin: 0 0 14px;
+}
+#airSide label {
+  display: block;
+  min-width: 0;
+}
+#airSide input:not([type="checkbox"]),
+#airSide select {
+  display: block;
+  width: 100%;
+  margin-top: 4px;
+  background: #0b1b2c;
+  color: white;
+}
+#airProfile > label,
+.airFields,
+#slotPicker {
+  margin-bottom: 12px;
+}
+.airFields,
+#compatibleTypes {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+#coordinates,
+#compatibleTypes {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+#compatibleTypes label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  cursor: pointer;
+  white-space: nowrap;
+}
+#compatibleTypes input {
+  accent-color: var(--cyan);
+  width: 17px;
+  height: 17px;
+  margin: 0;
+}
+#slotPicker {
+  display: flex;
+  gap: 6px;
+}
+#slotPicker button,
+#airSide .pair button {
+  flex: 1;
+  padding-inline: 6px;
+}
+#airError:empty {
+  display: none;
+}
+#airStatus {
+  margin-right: auto;
+}
+#airBox .dialogActions {
+  padding-bottom: 12px;
+}
+#slots:has(button:nth-child(5)) button {
+  padding-inline: 6px;
+  gap: 5px;
+}
+@media (max-width: 1200px) {
+  #scheme {
+    max-width: 11vw;
+  }
+  #plane {
+    max-width: 180px;
+  }
+}
+@media (max-width: 990px) {
+  #scheme {
+    display: none;
+  }
+}
+@media (max-width: 880px) {
+  #airGrid {
+    grid-template-columns: 100%;
+    gap: 14px;
+  }
+  #airStage {
+    min-height: clamp(200px, 29dvh, 310px);
+  }
+  #airSide input:not([type="checkbox"]) {
+    padding-inline: 6px;
+  }
+  #airStatus {
+    font-size: 14px;
+  }
+  #airBox .dialogActions {
+    bottom: -16px;
+  }
+  #plane {
+    max-width: 52vw;
+  }
+  #airGrid .pair {
+    margin-top: 10px;
+  }
+  #airSide #compatibleTypes {
+    column-gap: 4px;
+  }
+  #airBox button {
+    padding-inline: 8px;
+  }
+  #airBox {
+    padding: 16px;
+  }
+}
+
+#airSide input {
+  scroll-margin-block: 90px;
+}
+#airBox #airStage {
+  min-width: 0;
+}
+@media (max-width: 880px) {
+  #airSide .tabs,
+  #airSide .airFields,
+  #slotPicker {
+    margin-bottom: 8px;
+  }
+  #airSide .tabs {
+    margin-top: 0;
+  }
+  #airGrid {
+    gap: 9px;
+  }
+  #airStage {
+    min-height: clamp(176px, 23dvh, 240px);
+  }
+  #airStats {
+    bottom: 5px;
+    padding: 4px 8px;
+    font-size: 13px;
+  }
+  #airTitle {
+    margin-bottom: 10px;
+  }
+  #airBox .dialogActions {
+    margin-top: 8px;
+    padding: 9px 0;
+  }
+}
+
+#markers button::before {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  height: 1px;
+  width: calc(var(--leader) - 12px);
+  transform-origin: left;
+  transform: rotate(var(--angle)) translateX(12px);
+  background: #9cdff5;
+  pointer-events: none;
+}
+
+@media (max-width: 880px) {
+  #airStats {
+    top: 9px;
+    bottom: auto;
+    left: 6px;
+    max-width: calc(100% - 88px);
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+    pointer-events: none;
+  }
+  #airHome {
+    top: 5px;
+    right: 5px;
+  }
+}
+
+#mountTools,
+#mountReadout {
+  position: absolute;
+  z-index: 4;
+  display: flex;
+  gap: 4px;
+  background: #091b2fed;
+  border-radius: 10px;
+}
+#mountTools {
+  top: 10px;
+  left: 10px;
+  padding: 3px;
+}
+#mountTools button {
+  background: transparent;
+  border-color: transparent;
+}
+#mountTools button[aria-pressed="true"] {
+  background: #204763;
+  border-color: var(--cyan);
+  color: var(--cyan);
+}
+#mountReadout {
+  bottom: 10px;
+  right: 10px;
+  padding: 6px 10px;
+  color: #dffaff;
+  pointer-events: none;
+  font-variant-numeric: tabular-nums;
+}
+#airStage:has(#mountReadout:not([hidden])) #airStats {
+  display: none;
+}
+#gizmo,
+#gizmo svg {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 3;
+  width: 100%;
+  height: 100%;
+}
+#gizmo svg {
+  z-index: 0;
+  filter: drop-shadow(0 1px 2px #081625);
+}
+#airBox #gizmo button {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  pointer-events: auto;
+  touch-action: none;
+  border: 2px solid var(--axis);
+  color: var(--axis);
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  padding: 0;
+  font-weight: bold;
+  background: #081a2e;
+  cursor: grab;
+  box-shadow: 0 2px 6px #091b31aa;
+}
+#airBox #gizmo button:active {
+  cursor: grabbing;
+  background: #21405e;
+}
+#airStage #stage.placing canvas {
+  cursor: crosshair;
+}
+#stage.placing #markers,
+#airStage:has(.placing) #mountTools {
+  visibility: hidden;
+}
+#airStage:has(.placing) #mountReadout {
+  top: 10px;
+  left: 10px;
+  right: auto;
+  bottom: auto;
+  max-width: calc(100% - 120px);
+  color: #9fefff;
+  border: 1px solid #387696;
+}
+#airStage:has(.placing) #mountReadout.ready {
+  color: #a0ffda;
+  border-color: #45e7ae;
+}
+#airStage:has(.placing) #mountReadout.miss {
+  color: #ffce92;
+  border-color: #ae7840;
+}
+#landing {
+  position: absolute;
+  z-index: 3;
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border: 2px solid #82ffdc;
+  border-radius: 50%;
+  box-shadow:
+    0 0 0 2px #061b2b,
+    inset 0 0 0 1px #071c2e,
+    0 0 15px #30e7c5;
+}
+#landing:before {
+  content: "";
+  border-radius: 50%;
+  width: 6px;
+  height: 6px;
+  background: #92ffce;
+  box-shadow: 0 0 0 2px #072139;
+}
+#landing.touch {
+  width: 58px;
+  height: 58px;
+  border-style: dashed;
+}
+#airSide #placeActions {
+  margin: 0 0 12px;
+  display: flex;
+  gap: 8px;
+}
+#placeActions #addMount {
+  color: var(--cyan);
+  border-color: #338aab;
+  background: #143551;
+}
+#airSide #mountProps {
+  background: #0a1b2d;
+  border-radius: 10px;
+  padding: 6px 12px;
+}
+#mountProps summary {
+  cursor: pointer;
+  color: var(--cyan);
+  font-weight: 400;
+}
+#mountSummary {
+  float: right;
+  color: var(--soft);
+  max-width: 68%;
+  text-overflow: ellipsis;
+  overflow: hidden;
+  white-space: nowrap;
+}
+#mountProps .airFields {
+  margin-top: 10px;
+}
+#mountProps #removeMount {
+  color: #ffb384;
+  background: transparent;
+  border-color: #825546;
+  margin: 2px 0 6px;
+}
+@media (max-width: 880px) {
+  #airStage:has(.placing) #mountReadout {
+    left: 5px;
+    top: 5px;
+    padding: 5px 7px;
+    max-width: calc(100% - 95px);
+  }
+  #airSide #placeActions,
+  #airSide #precision {
+    margin-block: 8px;
+  }
+}
+#coverageBar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 4px 10px;
+  margin-bottom: 12px;
+  padding: 9px 12px;
+  border-radius: 8px;
+  background: #0b1c2e;
+  color: var(--cyan);
+}
+@media (max-width: 880px) {
+  #airStage:has(#mountTools:not([hidden])) #airStats {
+    display: none;
+  }
+  #mountTools {
+    left: 4px;
+    top: 4px;
+    gap: 1px;
+    padding: 1px;
+  }
+  #mountTools button,
+  #airHome {
+    padding: 6px;
+  }
+  #mountReadout {
+    bottom: 2px;
+    right: 4px;
+    padding: 2px 7px;
+  }
+  #coverageBar {
+    padding: 5px 8px;
+    margin-bottom: 8px;
+  }
+}
+
+@media (max-width: 880px) {
+  #stage:has(#gizmo:not([hidden])) #markers button:not([aria-pressed="true"]) {
+    visibility: hidden;
+  }
+  #airStage:has(#mountTools:not([hidden])) {
+    min-height: clamp(195px, 25dvh, 260px);
+  }
+}
+
+#coverageBar {
+  font-size: 14px;
+  gap: 5px;
+}
+#coverageBar #trial {
+  width: auto;
+  max-width: 65%;
+  margin: 0;
+  padding: 4px 7px;
+}
+#coverageInfo summary,
+.coverageWarning summary {
+  cursor: pointer;
+}
+#coverageInfo[open] {
+  width: 100%;
+}
+#coverageNote {
+  color: #c7d5e6;
+  line-height: 1.6;
+}
+#stage.dragAxis #markers button:not([aria-pressed="true"]),
+#stage.dragAxis #gizmo button:not(.hot) {
+  opacity: 0.18;
+}
+#airBox #gizmo button.hot {
+  color: #081625;
+  background: var(--axis);
+  box-shadow: 0 0 15px var(--axis);
+}
+#airBox #handle-mountPitch,
+#airBox #handle-mountYaw {
+  font-size: 22px;
+}
+@media (max-width: 420px) {
+  #mountTools button,
+  #airBox #airHome {
+    padding-inline: 4px;
+  }
+  #airSide .pair button {
+    padding-inline: 2px;
+  }
+}
+
+#coverageNote {
+  overflow-wrap: anywhere;
+  text-wrap: pretty;
+}
+#airStage:has(.placing) #mountReadout {
+  white-space: nowrap;
+  font-size: 14px;
+}
+@media (max-width: 365px) {
+  #airStage:has(.placing) #mountReadout {
+    white-space: normal;
+  }
+  #airSide #mountSummary {
+    max-width: 60%;
+  }
+}

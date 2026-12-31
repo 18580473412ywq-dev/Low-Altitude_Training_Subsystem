@@ -396,13 +396,19 @@ function buildAircraft() {
     green.color.set(nav ? 0x26ff94 : 0x16433b);
 
     group.visible = visible;
-    shadow.visible =
+    const surface =
       visible &&
-      pos.y < 18 &&
-      pads.some((p) => Math.hypot(pos.x - p.x, pos.z - p.z) < 24);
-    if (shadow.visible) {
-      shadow.position.set(pos.x, 0.638, pos.z);
-      shadow.material.opacity = (18 - pos.y) / 15;
+      pads.find(
+        (p, i) =>
+          pos.y >= p.y - 0.1 &&
+          pos.y - p.y < 15.6 &&
+          Math.hypot(pos.x - p.x, pos.z - p.z) <
+            (globalThis.flightDeck?.sites?.[i]?.radius ?? 26) - 2,
+      );
+    shadow.visible = !!surface;
+    if (surface) {
+      shadow.position.set(pos.x, surface.y - 1.79 + 0.038, pos.z);
+      shadow.material.opacity = (15.6 - pos.y + surface.y) / 15;
     }
     if (!visible) return;
     group.position.copy(pos);

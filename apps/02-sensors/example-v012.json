@@ -1,0 +1,221 @@
+{
+  "schema_version": "1.5",
+  "module": "02-sensors",
+  "scenario_id": "routine",
+  "seed": 87,
+  "parameters": {
+    "gimbal": {
+      "channels": [
+        "A",
+        "B"
+      ],
+      "pan": 0,
+      "tilt": -6
+    },
+    "faults": {
+      "B": {
+        "type": "failed",
+        "at_ms": 4000,
+        "level": 75
+      }
+    },
+    "aircraft_id": "eve",
+    "model": "eve",
+    "resource": "../01-scene/assets/eve.js",
+    "environment": {
+      "name": "常规巡检",
+      "temp": 24,
+      "sky": "晴",
+      "hour": 16.5,
+      "task": "沿深圳湾检查航向与近距障碍。",
+      "needs": {
+        "inertial": 0,
+        "radar": 500
+      }
+    },
+    "limits": {
+      "kg": 12,
+      "watts": 190
+    },
+    "mounts": [
+      {
+        "id": "A",
+        "name": "机鼻",
+        "xyz": [
+          0,
+          -1.09,
+          -4.44
+        ],
+        "axis": [
+          0,
+          -0.12,
+          -1
+        ],
+        "accept": [
+          "night",
+          "thermal",
+          "rgb",
+          "laser"
+        ],
+        "model_id": "color",
+        "device": {
+          "name": "VC-8 彩色",
+          "kind": "rgb",
+          "kg": 1.2,
+          "watts": 19,
+          "low": -20,
+          "high": 65,
+          "range": 950,
+          "fov": 68,
+          "ev": 0,
+          "saturation": 100
+        },
+        "within_temperature": true
+      },
+      {
+        "id": "B",
+        "name": "前腹",
+        "xyz": [
+          -0.46,
+          -1.52,
+          -2.7
+        ],
+        "axis": [
+          -0.15,
+          -0.205,
+          -1
+        ],
+        "accept": [
+          "thermal",
+          "night",
+          "laser",
+          "rgb"
+        ],
+        "model_id": "laser",
+        "device": {
+          "name": "LR-2 测距",
+          "kind": "laser",
+          "kg": 1.5,
+          "watts": 32,
+          "low": -35,
+          "high": 80,
+          "range": 1800,
+          "fov": 45,
+          "errorM": 0.5,
+          "biasM": 0
+        },
+        "within_temperature": true
+      },
+      {
+        "id": "C",
+        "name": "后腹",
+        "xyz": [
+          0.55,
+          -1.4,
+          -0.12
+        ],
+        "axis": [
+          0.35,
+          -0.15,
+          -1
+        ],
+        "accept": [
+          "radar"
+        ],
+        "model_id": "rd",
+        "device": {
+          "name": "R-12 扫描",
+          "kind": "radar",
+          "kg": 4,
+          "watts": 68,
+          "low": -35,
+          "high": 80,
+          "range": 1200,
+          "fov": 92,
+          "scanHz": 0.4,
+          "errorM": 2,
+          "alertM": 300
+        },
+        "within_temperature": true
+      },
+      {
+        "id": "D",
+        "name": "航电舱",
+        "xyz": [
+          0,
+          0.12,
+          -1.3
+        ],
+        "internal": true,
+        "accept": [
+          "inertial"
+        ],
+        "model_id": "imu",
+        "device": {
+          "name": "IM-2 惯导",
+          "kind": "inertial",
+          "kg": 0.8,
+          "watts": 12,
+          "low": -20,
+          "high": 75,
+          "range": 0,
+          "fov": 0,
+          "headingError": 0.5,
+          "bias": 0.01,
+          "drift": 1
+        },
+        "within_temperature": true
+      }
+    ],
+    "capabilities": [
+      "radar",
+      "inertial",
+      "rgb",
+      "laser"
+    ],
+    "checks": [],
+    "display": {
+      "target": "cockpit-mfd",
+      "pages": [
+        {
+          "slot": "A",
+          "mode": "rgb"
+        },
+        {
+          "slot": "B",
+          "mode": "laser"
+        },
+        {
+          "slot": "C",
+          "mode": "radar"
+        },
+        {
+          "slot": "D",
+          "mode": "inertial"
+        }
+      ]
+    },
+    "sound_events": {
+      "mode": "sensor.mode",
+      "alert": "sensor.warning",
+      "ping": "sensor.echo",
+      "fit": "sensor.mount"
+    },
+    "editor": {
+      "custom": {},
+      "fits": {
+        "eve": {
+          "A": "color",
+          "B": "laser",
+          "C": "rd",
+          "D": "imu"
+        },
+        "kite": {
+          "A": "mini",
+          "B": null,
+          "C": "micro"
+        }
+      }
+    }
+  }
+}

@@ -40,3 +40,7 @@
 - [CC0 说明](https://creativecommons.org/publicdomain/zero/1.0/deed.zh-hans)允许复制、修改和商业使用，不覆盖商标等其他权利。
 - CC Attribution 资源应保留标题、作者、原页、实际许可版本及链接，记录减面、改色等修改。参阅 [CC BY 4.0 说明](https://creativecommons.org/licenses/by/4.0/deed.zh-hans)，实际版本以下载页和随包文件为准。
 - 导入前核对具体资产及贴图许可。优先导出内嵌贴图的 GLB，检查朝向、米制比例、旋翼轴心和夜间材质。当前 Demo 双击走本地文件，需把模型数据打包为本地可读取资源并复测断网启动。
+
+## V0.6.1 离线预览
+
+previews 目录的 9 张 JPEG 来自本程序实景渲染，涵盖海湾、深圳 H01 至 H05、悬停和福田双航线。机型和场景所用素材沿用上文来源和许可。深圳地理数据 © OpenStreetMap contributors，ODbL。设计参考图不随程序分发。
