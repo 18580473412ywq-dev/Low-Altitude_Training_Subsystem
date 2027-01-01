@@ -1,7 +1,7 @@
 // The original procedural airframe remains available until a complete GLB is ready.
 // Read self-contained files in memory so file:// launches need no local server.
 function exteriorModel(parent, original, environment) {
-  let current, eve, animate;
+  let current, eve, animate, disposeCustom;
   function release(root) {
     if (!root) return;
     root.removeFromParent();
@@ -72,17 +72,27 @@ function exteriorModel(parent, original, environment) {
     }
     return model;
   }
-  async function load(data, angle = Math.PI) {
+  async function load(data, angle = Math.PI, valid = () => true) {
     const model = await parse(data, angle, false);
+    if (!valid()) {
+      release(model);
+      return null;
+    }
+    return attach(model);
+  }
+  function attach(model, dispose) {
     clear();
     if (eve) eve.visible = false;
     parent.add(model);
     current = model;
+    disposeCustom = dispose;
     original.visible = false;
     return model;
   }
   function clear() {
-    if (current !== eve) release(current);
+    if (disposeCustom) disposeCustom();
+    else if (current !== eve) release(current);
+    disposeCustom = null;
     current = eve;
     if (eve) eve.visible = true;
     original.visible = !eve;
@@ -120,6 +130,7 @@ function exteriorModel(parent, original, environment) {
       if (current === eve && animate) animate(dt, rpm, nav, landing, speed);
     },
     load,
+    attach,
     clear,
     get model() {
       return current;

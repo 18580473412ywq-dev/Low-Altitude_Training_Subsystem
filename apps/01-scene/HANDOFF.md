@@ -243,3 +243,11 @@ Windows 离线运行，Three.js 本地打包，原创简易三维滨海地图。
 - 双击 02 启动感知.cmd，以默认 Eve 进入 01 飞行，点 SENS 选 C 位 R-12，查看[感知窗口](../02-sensors/review/v012-radar-single.jpg)。进入冷启动与定点悬停独立练习，选 C 位，打开[设置](../02-sensors/review/v012-radar-settings.jpg)切换训练起点与方案原址。也可在 01 载入 example-v011.json，先恢复全部再查看。
 - 在 apps/02-sensors 执行 node test-radar-layout.cjs，再设 $env:REVIEW_DIR='node_modules/v08-reg' 分别运行 node test-link-review.cjs、node test-link.cjs、node test-v012.cjs、node test-v04.cjs、node test-compare.cjs。6 项均通过。离线 Edge 检查 1280×720、390×844、单双路、无回波、信号中断、六类设备与吊舱。初测发现副窗残留数据并清理，复测修正布靶切换后测试先于下一帧读取的问题。
 - 读数仍是模拟值。窄屏雷达图内文字受画幅限制，优先看图下方读数。未在实体手机上验证。未改飞行、故障或文件协议，等待用户反馈排版效果。
+
+## 2027-01-01 · 第二阶段 · 深圳自由飞行联动待评审
+
+用户要求完成第二阶段。从 work/04-training 的 e953371 接入 04 的两款 EVT 及其 02 感知装配，未改训练评分。正式入口为[启动场景.cmd](启动场景.cmd)。左上首页可载入验证或装配 JSON，或从 04、02 发起。常规档 W/E 测前进和爬升，V 切座舱，SENS 看设备，Shift+O 恢复 Eve。选择训练中心开始基础航线考核，确认标准机型。
+
+- 模型使用本地 04 资源，原尺寸、逐桨转向和轴向保留。与起降坪的纵向偏移一并作用到观察点和感知相机。飞行首页列出 6 项改装数值。只有常规档使用改装估算，原快速、巡图保持地图辅助。原课程只用标准参数。开课、重开、复位、传送均使待处理导入失效。自选考核风速限 2–12 m/s，按原 5° 步长处理方向。
+- 在本目录忽略目录 node_modules/phase2 内逐项执行 `node ../../test-model.cjs ../../`，同参数运行 test-v061.cjs、test-v041.cjs、test-v06.cjs、test-limits.cjs、test.cjs、test-tour.cjs，均通过。GLB 迟到测试延后真实文件解析，开课后候选对象释放。改动前后 test-v061 在 1280、1920 均通过。一次开发中写入 city.js 与页面读取重合，出现脚本不完整。对固定组合副本重跑 test-city.cjs 和 test-v061.cjs 均通过，包含 14 个起点、地图、返航、着陆、场景切换及课程成绩。复现时将上述命令最后的参数换成组合副本的 apps/01-scene 路径。
+- [联动回归](../04-training/review/phase2/README.md)实测两机在原 15 门基础航线各得 100 分、14 次完美。开课后 O、拖放和 JSON 不能替换，重开仍为 Eve。04 改装设备只用于自由飞行，普通 Eve 感知训练保持可用。转速、飞行性能、镜头读数与设备配额为模拟，未做物理标定和触控硬件验证。等待本阶段评审。

@@ -553,7 +553,7 @@
   <link rel="stylesheet" href="training.css">
   <link rel="stylesheet" href="academy.css">
   <body>
-    <input hidden id="airframe-file" type="file" accept=".glb" />
+    <input hidden id="airframe-file" type="file" accept=".glb,.json" />
     <canvas id="displays" width="1440" height="374"></canvas>
     <header>
       <div class="bar views">
@@ -588,7 +588,7 @@
       <button data-gear="0">1 常规</button>
       <button data-gear="1">2 快速</button>
       <button data-gear="2">3 巡图</button>
-      <span id="cap" title="当前水平目标速度上限"></span>
+      <b hidden id="fitBadge"></b><span id="cap" title="当前水平目标速度上限"></span>
     </div>
     <div id="controls" class="bar"></div>
     <button id="moreKeys" aria-expanded="false">全部操纵键 ⌄</button>
@@ -645,7 +645,13 @@
         <button data-launch="academy">训练中心</button><button data-launch="open">天气与风</button>
         <button data-launch="audioOpen">声音设置</button><button data-launch="mapOpen">全图传送</button>
       </div>
-      <button id="loadSensors">载入 02 感知方案 · JSON</button>
+      <section id="retrofit" hidden>
+        <b id="fitName"></b>
+        <div id="fitSummary"></div>
+        <small>教学估算 · 快速和巡图仅供浏览，开课恢复标准 Eve</small>
+        <button id="restoreEve">卸载改装 · 恢复 Eve</button>
+      </section>
+      <button id="loadSensors">载入 04 验证 / 02 感知 · JSON</button>
       <input id="sensorFile" type="file" hidden accept=".json,application/json">
       <small id="sensorError" role="alert"></small>
       <h3>飞行按键</h3>
@@ -654,7 +660,7 @@
         <kbd>G</kbd>精调<kbd>H</kbd>制动<kbd>V</kbd>切换视角<kbd>C</kbd>视角回正
         <kbd>J</kbd>全图<kbd>1 2 3</kbd>调速<kbd>4</kbd>雨刷<kbd>空格</kbd>暂停
       </div>
-      <small class="attribution">机模　<a id="credit" href="https://sketchfab.com/3d-models/evetol-design-2022-bc66affb41cd48aa853d292ae89882a8" target="_blank" rel="noopener">EVETOL DESIGN 2022 · EveAir</a>　<a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>　已拆分旋翼</small>
+      <small class="attribution">标准机模　<a id="credit" href="https://sketchfab.com/3d-models/evetol-design-2022-bc66affb41cd48aa853d292ae89882a8" target="_blank" rel="noopener">EVETOL DESIGN 2022 · EveAir</a>　<a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>　已拆分旋翼</small>
       <button class="primary" data-close>返回飞行</button>
     </dialog>
     <dialog id="soundPanel" class="drawer" aria-label="声音设置">
@@ -891,6 +897,7 @@
       </div>
     </aside>
     <script src="flight.js"></script>
+    <script src="retrofit.js"></script>
     <script src="sensor-link.js"></script>
   </body>
 </html>

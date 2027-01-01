@@ -75,7 +75,7 @@ function updateEnvironment() {
     ? "进入预备区后设置"
     : (sky === "沿用当前" ? "沿用当前" : sky + "天") + " · " + condition;
   if (subject === "wind" && $("begin").disabled)
-    $("envLabel").textContent = "风速不足，请重新选择";
+    $("envLabel").textContent = "训练风速限 2–12 m/s，请重新选择";
   for (const b of document.querySelectorAll("#envPanel button[data-value]")) {
     const active = $(b.dataset.for).value === b.dataset.value;
     b.classList.toggle("active", active);

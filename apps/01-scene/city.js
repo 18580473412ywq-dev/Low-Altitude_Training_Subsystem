@@ -129,6 +129,7 @@ const city =
     function transfer() {
       if (!pendingPoint || !$("cityMap").open || globalThis.flightDeck?.lesson)
         return;
+      globalThis.flightDeck?.admission?.cancel();
       const { key, point } = pendingPoint;
       if (key === "point") {
         starts.point = point;

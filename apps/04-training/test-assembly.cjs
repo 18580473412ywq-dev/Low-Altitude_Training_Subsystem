@@ -57,6 +57,7 @@ async function modify(page, id) {
 // Compare actual geometry and per-rotor hardware in the two documents.
 function geometry() {
   const m =
+    globalThis.flightDeck?.retrofit ? flightDeck.retrofit.m :
     typeof viewer !== "undefined" && viewer.model
       ? viewer.model
       : typeof studioView === "undefined"
@@ -85,7 +86,7 @@ async function verify(p, packet) {
   const id = packet.scenario_id,
     d = packet.parameters;
   assert.equal(await p.inputValue("#plane"), id);
-  assert(await p.isDisabled("#enterFlight"));
+  assert.equal(await p.isDisabled("#enterFlight"), id === "UAV-01");
   assert(
     await p.evaluate(
       () =>
@@ -251,7 +252,7 @@ async function viewMargin(p) {
     return gap;
   });
 }
-async function exercise(p, packet, source) {
+async function exercise(p, packet, source, forFlight = false) {
   const id = packet.scenario_id,
     micro = id === "UAV-01",
     click = (k) => p.click("#" + k);
@@ -334,14 +335,17 @@ async function exercise(p, packet, source) {
     await click("cancelAir");
   }
   await click("save");
-  await p.fill("#schemeName", "装配复核 " + id);
+  // Both suites exercise the same persistent library in a single offline session.
+  await p.fill("#schemeName", (forFlight ? "飞行复核 " : "装配复核 ") + id);
   await click("confirm");
+  assert(!(await p.isVisible("#confirmBox")), "named save rejected for " + id);
   await click("more");
   const [download] = await Promise.all([p.waitForEvent("download"), click("export")]);
   const saved = JSON.parse(fs.readFileSync(await download.path(), "utf8"));
   assert.equal(saved.schema_version, "1.6");
   assert.deepEqual(saved.parameters.editor.frames[id].trials, packet);
   assert.equal(saved.parameters.mounts[0].device.opticalZoom, 3);
+  if (forFlight) return saved;
   await p.reload();
   await p.waitForFunction(() => typeof studioView !== "undefined" && studioView.asset.eve);
   await verify(p, packet);

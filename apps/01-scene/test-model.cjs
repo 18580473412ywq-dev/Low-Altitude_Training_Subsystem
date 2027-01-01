@@ -178,6 +178,30 @@ function fixture() {
     await p.waitForFunction(
       "aircraft.exterior.model === aircraft.exterior.eve && aircraft.exterior.eve.visible",
     );
+    // Finish parsing an actual GLB after a course has already started.
+    await p.evaluate((bytes) => {
+      const original = T.GLTFLoader.prototype.parseAsync;
+      T.GLTFLoader.prototype.parseAsync = async function (...args) {
+        T.GLTFLoader.prototype.parseAsync = original;
+        const parsed = await original.apply(this, args);
+        parsed.scene.getObjectByProperty("isMesh", true).geometry
+          .addEventListener("dispose", () => window.freed = true);
+        await new Promise(resolve => window.finishParse = resolve);
+        return parsed;
+      };
+      window.pendingModel = previewModel(new File([Uint8Array.from(bytes)], "late.glb"));
+    }, Array.from(fixture()));
+    await p.waitForFunction("typeof window.finishParse === 'function'");
+    await p.click("#academy");
+    await p.click("#begin");
+    await p.waitForFunction("!!flightDeck.lesson");
+    assert(await p.evaluate(async () => {
+      finishParse();
+      await pendingModel;
+      return window.freed && aircraft.exterior.model === aircraft.exterior.eve &&
+        aircraft.exterior.eve.visible && !importing;
+    }));
+    console.log("PASS delayed GLB released behind course lock");
     assert.deepEqual(errors, []);
     console.log("PASS", result);
   } finally {

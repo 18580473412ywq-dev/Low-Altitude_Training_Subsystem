@@ -10,7 +10,7 @@ const aircraft = buildAircraft();
 const drawDisplays = buildDisplays($("displays"));
 const cabin = buildCabin();
 const clearHint = installHints(view, cabin);
-const chaseOffset = new T.Vector3();
+const chaseOffset = new T.Vector3(), zeroOffset = new T.Vector3();
 let inside = true,
   orbit,
   elevation,
@@ -23,6 +23,10 @@ function centerView() {
   orbit = flightDeck.lesson?.route ? 0 : urban ? -0.32 : 0.51;
   elevation = flightDeck.lesson?.route ? 0.23 : urban ? 0.36 : 0.44;
   zoom = 1;
+  if (flightDeck.retrofit) {
+    orbit = 0.14;
+    elevation = 0.47;
+  }
   if (flightDeck.lesson?.site?.elevated) {
     orbit = flightDeck.lesson.landing ? 0.54 : 0.22;
     zoom = flightDeck.lesson.landing ? 2 : 1.4;
@@ -44,6 +48,8 @@ function setView(cabin) {
 $("inside").onclick = () => setView(true);
 $("outside").onclick = () => setView(false);
 function updateView(dt) {
+  const fit = flightDeck.retrofit;
+  fit?.update(dt);
   aircraft.update(
     pos,
     yaw,
@@ -55,18 +61,21 @@ function updateView(dt) {
     navLights,
     landingLight,
   );
-  camera.fov = inside ? 66 : 60;
+  camera.fov = inside ? (fit?.template.fov ?? 66) : 60;
   camera.updateProjectionMatrix();
   if (inside) {
     head.setFromEuler(new T.Euler(pitch, -look, 0, "YXZ"));
     camera.rotation.set(nose, -yaw, bank, "YXZ");
     camera.position
-      .set(0, 0.52, -1.5)
+      .fromArray(fit?.template.eye ?? [0, 0.52, -1.5])
+      .add(fit?.m.root.position ?? zeroOffset)
       .applyQuaternion(camera.quaternion)
       .add(pos);
     camera.quaternion.multiply(head);
   } else {
-    const radius = zoom * Math.max(15, 25 / camera.aspect);
+    const radius = zoom * (fit
+      ? fit.template.span * Math.max(1.27, 1.29 / camera.aspect)
+      : Math.max(15, 25 / camera.aspect));
     const nearby = sites[nearest().index];
     const tilt = Math.max(
       nearby.elevated &&
@@ -89,7 +98,7 @@ function updateView(dt) {
       );
     // Aim above the aircraft to leave the runway and waypoint visible.
     camera.rotation.set(
-      -tilt + 0.13 * Math.min(zoom, 1),
+      -tilt + (fit ? 0.045 : 0.13) * Math.min(zoom, 1),
       orbit - yaw,
       0,
       "YXZ",
@@ -272,9 +281,9 @@ function syncProfile() {
     cfg = wind.roundConfig(subject, courseMode);
   $("support").disabled = exam;
   if (subject === "wind") $("support").value = exam ? "0" : manualSupport;
-  const invalid = subject === "wind" && cfg.speed < 2;
+  const invalid = subject === "wind" && (cfg.speed < 2 || cfg.speed > 12);
   $("windChoice").textContent = invalid
-    ? "请在天气面板设置至少 2 m/s 的风速"
+    ? "训练风速限 2–12 m/s，请调整天气或选预设"
     : wind.name(cfg.direction) +
       "风 " +
       cfg.speed +
@@ -339,11 +348,14 @@ $("moreKeys").onclick = () => {
 };
 if (urban) city.setup();
 $("start").onchange = () => {
+  flightDeck.admission?.cancel();
   if ($("start").value === "bay" || $("start").value === "shenzhen")
     location.search = urban ? "?bay" : "";
   else spawn();
 };
 $("reset").onclick = () => {
+  if (flightDeck.lesson) return;
+  flightDeck.admission?.cancel();
   closeExtras();
   center.close();
   panel.close();
@@ -351,7 +363,7 @@ $("reset").onclick = () => {
   setView(true);
   $("start").value = "air";
   spawn();
-  wind.set();
+  wind.set(flightDeck.retrofit ? flightDeck.admission.weatherFor(flightDeck.retrofit) : undefined);
   preview("晴", 6000, 14);
   flightDeck.sensors?.restartFlight();
 };
@@ -362,7 +374,9 @@ $("home").onclick = () => command("R");
 const importFile = $("airframe-file");
 let importing = false;
 async function previewModel(file) {
-  if (flightDeck.sensors) return notice("更换外观前请卸载感知方案");
+  if (flightDeck.lesson) return notice("训练锁定标准 Eve");
+  if (file && /\.json$/i.test(file.name)) return flightDeck.readPlan(file);
+  if (flightDeck.retrofit || flightDeck.sensors) return notice("更换外观前请先卸载改装或感知方案");
   if (
     flightDeck.lesson ||
     !file ||
@@ -372,18 +386,21 @@ async function previewModel(file) {
   )
     return;
   if (!/\.glb$/i.test(file.name)) return notice("请选择带内嵌贴图的 .glb 文件");
+  const valid = flightDeck.admission.ticket();
   importing = true;
   notice("正在读取本地机模…");
   try {
-    await aircraft.exterior.load(await file.arrayBuffer());
+    const data = await file.arrayBuffer();
+    if (!valid() || !(await aircraft.exterior.load(data, Math.PI, valid)) || !valid()) return;
     setView(false);
     centerView();
     notice("已载入 " + file.name + " · Shift + O 还原", 3500);
   } catch (error) {
+    if (!valid()) return;
     notice("无法载入，请检查 GLB 格式与内嵌贴图", 4500);
     console.warn(error);
   } finally {
-    importing = false;
+    if (valid()) importing = false;
   }
 }
 importFile.onchange = () => {
@@ -453,8 +470,10 @@ onkeydown = (e) => {
   if (e.code === "KeyO" && flightDeck.lesson) return;
   if (e.code !== "KeyO" || e.altKey || e.ctrlKey || e.metaKey)
     return handleKey(e);
-  if (e.repeat || panel.open || $("cityMap").open || importing) return;
-  if (flightDeck.sensors) return notice("更换外观前请卸载感知方案");
+  if (e.repeat || panel.open || $("cityMap").open) return;
+  if (e.shiftKey && flightDeck.retrofit) return flightDeck.unloadPlan();
+  if (flightDeck.sensors && e.shiftKey) return notice("更换外观前请卸载感知方案");
+  flightDeck.admission.cancel();
   if (e.shiftKey) {
     aircraft.exterior.clear();
     notice("已还原内置机型");
@@ -601,6 +620,7 @@ function frame(now) {
   if (urban && $("cityMap").open) city.track();
   flightDeck.sensors?.draw();
   render(dt);
+  if (flightDeck.retrofit) flightDeck.retrofit.drawn = true;
   instruments(velocity.length());
   flightDeck.lesson?.draw();
   updateConsole();

@@ -36,6 +36,12 @@ function selectGear(index) {
   fine = false;
   syncGear();
 }
+// Only conventional free-flight uses the verified design. The two map aids
+// and all course profiles retain their original values.
+function activeGear() {
+  const d = globalThis.flightDeck;
+  return (!d?.lesson && gear === 0 && d?.retrofit?.gear) || gears[gear];
+}
 function syncGear() {
   const automatic = mode === "N" || mode === "R";
   gearButtons.forEach((button, i) => {
@@ -53,7 +59,7 @@ function syncGear() {
         : gear !== 2 && globalThis.flightDeck?.wind?.instant > 0
           ? "指令"
           : "上限";
-  const max = automatic ? gears[gear].cruise : manualLimit();
+  const max = +(automatic ? activeGear().cruise : manualLimit()).toFixed(1);
   const status = power ? prefix + " " + max + " m/s" : "未通电";
   if ($("cap").textContent !== status) $("cap").textContent = status;
 }
@@ -62,7 +68,7 @@ function manualLimit() {
   if (globalThis.flightDeck?.lesson?.route)
     return fine ? 4 : flightDeck.lesson.commandSpeed;
   if (globalThis.flightDeck?.lesson) return fine ? 1 : 3;
-  return fine ? 4 : pos.y < 10 ? 8 : gears[gear].forward;
+  return Math.min(activeGear().forward, fine ? 4 : pos.y < 10 ? 8 : Infinity);
 }
 const velocity = new T.Vector3(),
   desired = new T.Vector3(),
@@ -178,6 +184,7 @@ function activeSwitches() {
   ];
 }
 function level() {
+  globalThis.flightDeck?.retrofit?.drift.setScalar(0);
   keys.clear();
   velocity.setScalar(0);
   turnRate = 0;
@@ -352,10 +359,10 @@ function move(dt) {
       forward = axis("W", "S");
     const max = manualLimit();
     desired
-      .set(side * (fine ? 4 : gears[gear].side), 0, -forward * max)
+      .set(side * (fine ? 4 : activeGear().side), 0, -forward * max)
       .clampLength(0, max);
     desired.applyAxisAngle(up, -yaw);
-    desired.y = axis("E", "Q") * (fine ? 2 : gears[gear].vertical);
+    desired.y = axis("E", "Q") * (fine ? 2 : activeGear().vertical);
     // Ease off the vertical command before reaching either manual altitude limit.
     desired.y = clamp(
       desired.y,
@@ -398,9 +405,9 @@ function move(dt) {
       const a = Math.atan2(delta.x, -delta.z) - yaw;
       turn = clamp(Math.atan2(Math.sin(a), Math.cos(a)) * 2, -1, 1);
       const cruise = Math.min(
-        gears[gear].cruise,
+        activeGear().cruise,
         dist * 1.45,
-        Math.sqrt(dist * gears[gear].accel * 1.65),
+        Math.sqrt(dist * activeGear().accel * 1.65),
       );
       desired.set(delta.x, 0, delta.z).setLength(cruise);
       if (pos.y < 11) desired.setScalar(0);
@@ -421,14 +428,14 @@ function move(dt) {
   }
   turnRate = T.MathUtils.damp(turnRate, turn, 6, dt);
   yaw += turnRate * dt;
-  globalThis.flightDeck?.wind?.apply(desired);
+  globalThis.flightDeck?.wind?.apply(desired, false, dt);
   const change = desired.sub(velocity);
   const verticalStep = dt * Math.max(10, Math.abs(velocity.y) * 2);
   velocity.y += clamp(change.y, -verticalStep, verticalStep);
   change.y = 0;
   // Retain enough braking authority when downshifting from a high map speed.
   const speed = Math.hypot(velocity.x, velocity.z);
-  const accel = fine && mode === "manual" ? 15 : gears[gear].accel;
+  const accel = fine && mode === "manual" ? 15 : activeGear().accel;
   velocity.add(
     change.clampLength(0, dt * Math.max(accel, (speed - 32) * 1.25)),
   );

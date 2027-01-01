@@ -10,50 +10,52 @@
   let page = false,
     dual = false,
     revision = 0;
-  const loaded = new Set();
-  let current = null,
-    restore = null,
-    graphics,
-    loading = false;
-  async function scripts() {
-    for (const name of [
-      "faults",
-      "catalogue",
-      "gimbal-ui",
-      "perception",
-      "device-screen",
-      "optics",
-      "sight",
-    ]) {
-      if (loaded.has(name)) continue;
-      await new Promise((resolve, reject) => {
+  const admission = flightDeck.admission;
+  const loaded = new Map();
+  let current = null, restore = null, graphics;
+  async function scripts(folder, names) {
+    for (const name of names) {
+      const src = "../" + folder + "/" + name + ".js";
+      if (!loaded.has(src)) loaded.set(src, new Promise((resolve, reject) => {
         const script = document.createElement("script");
-        script.src = "../02-sensors/" + name + ".js";
-        script.onload = () => {
-          loaded.add(name);
-          resolve();
-        };
+        script.src = src;
+        script.onload = resolve;
         script.onerror = () => {
+          loaded.delete(src);
           script.remove();
-          reject(Error("缺少相邻的 02-sensors 离线资源"));
+          reject(Error("缺少离线资源 " + src));
         };
         document.head.append(script);
-      });
+      }));
+      await loaded.get(src);
     }
+  }
+  async function resources(data) {
+    if (data?.module === "04-trials" || data?.schema_version === "1.6") {
+      window.airframes ??= {};
+      await scripts("04-training", [
+        "models/UAV-01", "models/EVT-01", "models/EVT-02", "micro", "details",
+        "source-blade", "blades", "fittings", "structure", "airframe",
+        "engine", "exchange", "connect02",
+      ]);
+    }
+    if (data?.module === "02-sensors") await scripts("02-sensors", [
+      "faults", "catalogue", "hardware", "gimbal-ui", "perception",
+      "device-screen", "optics", "sight",
+    ]);
   }
   function validate(data) {
     if (!urban || !city.ready) throw Error("请先进入深圳并等待地图加载");
-    if (
-      !aircraft.exterior.eve ||
-      aircraft.exterior.model !== aircraft.exterior.eve ||
-      importing
-    )
+    if (!aircraft.exterior.eve || (!flightDeck.retrofit &&
+        aircraft.exterior.model !== aircraft.exterior.eve))
       throw Error("请先恢复内置 Eve 外观");
+    if (data.module === "04-trials") return null;
     const plan = Lab.load(data),
       a = Lab.evaluate(plan),
       p = data.parameters;
-    if (a.frame.model !== "eve" || a.frame.display !== "cockpit-mfd")
-      throw Error("仅支持 Eve 及其座舱模板，无法加载该机型");
+    if (a.frame.display !== "cockpit-mfd" ||
+        (a.frame.trials ? !["EVT-01", "EVT-02"].includes(a.frame.model) : a.frame.model !== "eve"))
+      throw Error("01 仅支持 Eve 和已验证的两款 EVT 座舱");
     if (!a.items.length) throw Error("方案没有已安装的设备");
     const site = a.env.site || "air";
     if (!Object.hasOwn(city.starts, site) || !Object.hasOwn(Lab.sites, site))
@@ -107,105 +109,144 @@
     return { plan, a, site };
   }
   $("loadSensors").onclick = () => {
-    if (!loading) file.click();
+    if (flightDeck.lesson) return;
+    admission.cancel();
+    file.click();
   };
   function error(message) {
     $("sensorError").textContent = message;
     notice(message, 4500);
   }
-  file.onchange = async () => {
+  file.onchange = () => {
     const f = file.files[0];
     file.value = "";
-    if (loading || !f) return;
-    await loadPlan(f);
+    if (f) loadPlan(f, "home");
   };
-  async function loadPlan(f, direct = false) {
-    loading = true;
+  file.oncancel = admission.cancel;
+  $("airframe-file").oncancel = admission.cancel;
+  flightDeck.readPlan = (file) => loadPlan(file, "file");
+  function apply(next, fit) {
+    restore ??= flightDeck.captureFreeFlight();
+    closeSettings();
+    const modified = !!flightDeck.retrofit;
+    admission.install(fit);
+    if (fit) wind.set(admission.weatherFor(fit));
+    else if (modified) wind.set();
+    $("sensorError").textContent = "";
+    current = next;
+    flightDeck.sensors = next ? driver : null;
+    dock.hidden = !next;
+    if (!next) {
+      $("start").value = "air";
+      spawn();
+      preview("晴", 6000, 14);
+      setView(false);
+      notice(fit.template.model + " 已应用 · V 切换座舱 · 首页可恢复 Eve", 3200);
+      return;
+    }
+    const { a, plan } = next;
+    $("targetMode").value = "course";
+    select.replaceChildren(...a.items.map(
+      (i) => new Option(i.slot.id + " 位 · " + i.device.name, i.slot.id),
+    ));
+    const configured = Object.keys(plan.faults || {});
+    if (configured.length) select.value = configured[0];
+    second.replaceChildren(...Array.from(select.options, (o) => new Option(o.text, o.value)));
+    second.selectedIndex = select.selectedIndex === 0 ? 1 : 0;
+    $("dualSensor").hidden = a.items.length < 2;
+    $("sensorTitle").textContent = a.env.name + " · " + a.frame.name;
+    $("sensorDetails").textContent = a.issues.join("\n");
+    setView(true);
+    driver.restartFlight();
+    notice((fit ? fit.template.model + " · " : "") + "已载入 " + a.items.length +
+      " 台模拟设备" + (a.issues.length ? "，存在 " + a.issues.length + " 项规格提示" : ""));
+  }
+  async function loadPlan(source, route, valid = admission.ticket()) {
+    const direct = route === "01" || route === "02";
+    if (!valid()) return { reason: "已取消或训练锁定标准 Eve" };
     $("loadSensors").disabled = true;
     try {
-      if (f.size > 512000) throw Error("文件超过 512000 字节");
-      const data = JSON.parse(
-        new TextDecoder("utf-8", { fatal: true }).decode(await f.arrayBuffer()),
-      );
-      await scripts();
+      let data;
+      if (route === "01") data = source;
+      else {
+        if (source.size > 512000) throw Error("文件超过 512000 字节");
+        data = JSON.parse(new TextDecoder("utf-8", { fatal: true }).decode(await source.arrayBuffer()));
+      }
+      if (route === "01" ? data?.module !== "04-trials" :
+          route === "02" ? data?.module !== "02-sensors" :
+          !["04-trials", "02-sensors"].includes(data?.module))
+        throw Error("需要 04 性能验证包或 02 感知方案");
+      if (!valid()) return { reason: "接入已取消" };
+      await resources(data);
       if (direct) {
         const start = performance.now();
-        while (!city.ready || !aircraft.exterior.eve) {
+        while (valid() && (!city.ready || !aircraft.exterior.eve)) {
           if (performance.now() - start > 30000)
             throw Error("地图或 Eve 尚未就绪，请手动载入 JSON");
-          await new Promise((resolve) => setTimeout(resolve, 100));
+          await new Promise((resolve) => setTimeout(resolve, 80));
         }
       }
-      if (
-        flightDeck.lesson ||
-        pausePanel.open ||
-        (direct ? document.querySelector("dialog[open]") : !$("homePanel").open)
-      )
-        throw Error("请在自由飞行首页载入");
+      if (!valid()) return { reason: "接入已取消" };
+      if (flightDeck.lesson || pausePanel.open ||
+          (route === "home" ? !$("homePanel").open :
+            document.querySelector("dialog[open]" + (direct ? "" : ":not(#homePanel)"))))
+        throw Error("请在深圳自由飞行载入");
       const next = validate(data);
-      graphics ??= createDisplay();
-      restore ??= flightDeck.captureFreeFlight();
-      closeSettings();
-      $("sensorError").textContent = "";
-      current = next;
-      flightDeck.sensors = driver;
-      const { a, plan } = next;
-      $("targetMode").value = "course";
-      select.replaceChildren(
-        ...a.items.map(
-          (i) => new Option(i.slot.id + " 位 · " + i.device.name, i.slot.id),
-        ),
-      );
-      const configured = Object.keys(plan.faults || {});
-      if (configured.length) select.value = configured[0];
-      second.replaceChildren(
-        ...Array.from(select.options, (o) => new Option(o.text, o.value)),
-      );
-      second.selectedIndex = select.selectedIndex === 0 ? 1 : 0;
-      $("dualSensor").hidden = a.items.length < 2;
-      $("sensorTitle").textContent = a.env.name + " · " + a.frame.name;
-      $("sensorDetails").textContent = a.issues.join("\n");
-      dock.hidden = false;
-      driver.restartFlight();
-      notice(
-        "已载入 " +
-          a.items.length +
-          " 台模拟设备" +
-          (a.issues.length ? "，存在 " + a.issues.length + " 项规格提示" : ""),
-      );
+      const packet = next ? next.a.frame.trials : data;
+      if (next) graphics ??= createDisplay();
+      const fit = packet ? admission.prepare(packet, next?.a.items) : null;
+      apply(next, fit);
+      // Require a rendered flight frame, including the mounted hardware, before acknowledging.
+      await new Promise(requestAnimationFrame);
+      if (!valid() || next !== current || fit !== flightDeck.retrofit ||
+          (fit && (!fit.drawn || aircraft.exterior.model !== fit.m.root ||
+            fit.m.root.parent !== aircraft.group || !fit.m.root.visible ||
+            fit.m.rotors.length !== packet.parameters.rotors.length)))
+        return { reason: "飞行状态已变，请核对目标机型" };
+      return { applied: true, model: fit?.template.model ?? "eve" };
     } catch (e) {
-      error(
-        "感知方案未载入 · " +
-          (e instanceof SyntaxError || e instanceof TypeError
-            ? "请检查 UTF-8 JSON 结构"
-            : e.message),
-      );
+      const reason = e instanceof SyntaxError || e instanceof TypeError
+        ? "请检查 UTF-8 JSON 结构" : e.message;
+      if (valid()) error("方案未载入 · " + reason);
+      return { reason };
     } finally {
-      loading = false;
-      $("loadSensors").disabled = false;
+      if (valid()) $("loadSensors").disabled = false;
     }
   }
-  // Local files have opaque origins. Reply via a single-use port to the opener.
-  if (location.hash.startsWith("#sense-")) {
-    const request = location.hash.slice(7);
-    history.replaceState(null, "", location.href.split("#")[0]);
-    const fallback = () => error("方案传递中断，请在飞行首页手动载入 JSON");
-    if (window.opener) {
-      const channel = new MessageChannel();
-      const timer = setTimeout(() => {
-        channel.port1.close();
-        fallback();
-      }, 15000);
-      channel.port1.onmessage = ({ data }) => {
-        clearTimeout(timer);
-        channel.port1.close();
-        if (typeof data !== "string" || loading || current) return fallback();
-        loadPlan(new Blob([data]), true);
-      };
-      window.opener.postMessage({ request }, "*", [channel.port2]);
-      window.opener = null;
-    } else fallback();
+
+  // file:// has opaque origins. Only the opener receives this single-use reply port.
+  function connect() {
+    const params = new URLSearchParams(location.hash.slice(1));
+    const via02 = location.hash.startsWith("#sense-");
+    if (!via02 && params.get("target") !== "01") return;
+    const request = via02 ? location.hash.slice(7) : params.get("from04");
+    if (!request || !opener) return error("请在飞行首页手动载入 JSON");
+    if (via02) history.replaceState(null, "", location.href.split("#")[0]);
+    const valid = admission.ticket();
+    const { port1, port2 } = new MessageChannel();
+    const timer = setTimeout(() => {
+      port1.close();
+      if (valid()) error("方案传递中断，请在飞行首页手动载入 JSON");
+    }, 15000);
+    port1.onmessage = async ({ data }) => {
+      clearTimeout(timer);
+      port1.onmessage = null;
+      let result;
+      if (via02 && typeof data === "string")
+        result = await loadPlan(new Blob([data]), "02", valid);
+      else if (!via02 && data?.request === request && data.target === "01" && data.type === "04-trials")
+        result = await loadPlan(data.packet, "01", valid);
+      else result = { reason: "接入消息与请求不匹配" };
+      port1.postMessage({
+        type: via02 ? "02-result" : "04-result", request, target: "01", ...result,
+      });
+      port1.close();
+    };
+    opener.postMessage(via02 ? { request } :
+      { type: "04-ready", version: "1.0", request, target: "01" }, "*", [port2]);
+    window.opener = null;
   }
+  connect();
   function settings(on) {
     $("sensorOptions").hidden = !on;
     $("sensorTools").setAttribute("aria-expanded", String(on));
@@ -331,14 +372,17 @@
   $("fold").addEventListener("click", () => {
     if (current && !$("list").hidden) fold(true);
   });
-  $("unloadSensors").onclick = () => {
-    if (!current || flightDeck.lesson) return;
+  $("unloadSensors").onclick = $("restoreEve").onclick = flightDeck.unloadPlan = () => {
+    if (!restore || flightDeck.lesson) return;
+    admission.cancel();
+    admission.install(null);
     current = null;
     flightDeck.sensors = null;
     dock.hidden = true;
     keys.clear();
     restore();
     restore = null;
+    $("sensorError").textContent = "";
     notice("已卸载，恢复原自由飞行");
   };
   // Anchor once on entry. Neither turning nor replaying faults moves these fixtures.
@@ -747,9 +791,10 @@
         new T.Euler(nose, -yaw, bank, "YXZ"),
       );
       const origin = new T.Vector3(...slot.xyz)
+        .add(flightDeck.retrofit?.m.root.position ?? zeroOffset)
         .applyQuaternion(attitude)
         .add(pos);
-      const axis = new T.Vector3(...(slot.axis || [0, 0, -1])).applyQuaternion(
+      const axis = new T.Vector3(...(slot.axis || [0, 0, -1])).normalize().applyQuaternion(
         attitude,
       );
       const points = targets.map((t) => Perception.relative(t, origin, axis));

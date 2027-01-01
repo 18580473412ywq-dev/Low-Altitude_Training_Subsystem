@@ -24,6 +24,8 @@ function createWind() {
   }
   function roundConfig(subject, kind) {
     const cfg = { ...snapshot(), t: 0 };
+    // A verified design allows one-degree input. Course controls use 5° bearings.
+    if (flightDeck.retrofit) cfg.direction = Math.round(cfg.direction / 5) * 5 % 360;
     if (subject !== "wind") return { ...cfg, speed: 0, gust: 0, assist: 0 };
     const p = profiles[$("profile").value];
     Object.assign(cfg, p);
@@ -53,9 +55,26 @@ function createWind() {
     $("assistance").textContent = w.assist + "%";
     paintTracks();
   }
-  function apply(v, training = false) {
-    if (!training && (gear === 2 || !["manual", "H"].includes(mode))) return;
+  function apply(v, training = false, dt = 0) {
+    const fit = !training && !flightDeck.lesson && flightDeck.retrofit;
+    if (!training && (gear === 2 || !["manual", "H"].includes(mode))) {
+      if (fit) fit.drift.setScalar(0);
+      return;
+    }
     const rain = weather === "雨" ? 1 - w.drag / 100 : 1;
+    if (fit && gear === 0) {
+      // Wind vector in world axes, a = 0.5 ρ Cd A |u| u / m.
+      // First-order residual drift with a 2 s time constant. Integrate only once.
+      const gain = 2 * fit.template.dragPerMass * w.instant *
+        (mode === "H" ? 1 - w.assist / 100 : 1);
+      const k = -Math.expm1(-dt / 2);
+      for (const axis of ["x", "z"]) {
+        fit.drift[axis] += (gain * w[axis] - fit.drift[axis]) * k;
+        v[axis] = rain * v[axis] + fit.drift[axis];
+      }
+      return;
+    }
+    if (fit) fit.drift.setScalar(0);
     // The controller damps most of the crosswind. Assistance cancels the residual drift.
     const residual =
       0.16 * (1 - (training || mode === "H" ? w.assist / 100 : 0));

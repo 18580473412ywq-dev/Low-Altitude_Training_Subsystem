@@ -241,3 +241,11 @@
 在本目录设置 `$env:REVIEW_DIR='node_modules/phase1'`，离线 Edge 159.0.4402.78 运行 `node test-v012.cjs`、`node test-link.cjs`、`node test-v010-mount.cjs`、`node test-v011.cjs`、`node test-compare.cjs`、`node test-radar-layout.cjs` 均通过。最终又复测 `node test-link.cjs`、`node test-v012.cjs`、`node test-v04.cjs` 和 `node test-v07.cjs`，均退出 0。旧 1.0–1.5 七份样例读取、打包与重读一致。04 侧正式入口三机一键与手动、重开及异常路径见[实测截图](../04-training/review/phase1/README.md)和[交接](../04-training/HANDOFF.md)。
 
 限制　感知教学配额不表示实际载荷。未标定真实镜头、质量、惯性、机械稳像或设备供电，读数为模拟。02 导出的改装方案只供 02 重开，未接入 01 飞行。等待用户评审。
+
+## 2027-01-01 · 第二阶段 · 04 装配进入 01 深圳自由飞行待评审
+
+按用户要求在第一阶段 e953371 上放行已验证的 EVT-01、EVT-02，仍禁 UAV-01。双击[启动感知.cmd](启动感知.cmd)，导入 04 验证包后调整 A 位和吊舱，应用并点「进入 01 飞行」。或导出 1.6 装配文件，从 01 飞行首页载入。原一次性端口新增飞行接收结果，见[文件约定](INTERFACE.md)。
+
+- 两款机分别走 04 → 02 → 01 及装配 JSON，实测机型、轴向、安装位、3 倍光学镜头、A/B 共架、B 位失效与恢复，另测仅 A 共架、B 固定。各机光心或单位视轴与实体挂点误差均小于 1e−6。改装进入训练前一并卸下设备，旧 Eve 感知训练仍可用。
+- 在本目录设置 `$env:REVIEW_DIR='node_modules/phase2'`，执行 `node test-link.cjs`、`node test-v012.cjs` 和 `node test-link-review.cjs`。离线 Edge 通过原方案、感知时序、双通道、变焦、故障隔离、布靶、卸载及兼容机型回归。04 侧组合测试和截图见[阶段记录](../04-training/review/phase2/README.md)。
+- 沿用 02 安装与供电配额，未将设备重量或阻力反馈到 04。飞行中的变焦和吊舱临时操作不回写原方案。等待用户评审。

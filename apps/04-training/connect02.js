@@ -13,7 +13,7 @@ const Training04 = (() => {
       throw Error("缺少受支持的 04 机型或结构请求值");
     const {
       m,
-      design: { id },
+      design: { id }, response, result,
     } = checkPacket(packet);
     try {
       // Compute bounds from the installed parts, including the new blades and guards.
@@ -45,6 +45,8 @@ const Training04 = (() => {
         resource: "04:" + packet.model_version + "/" + id,
         display: id === "UAV-01" ? "remote-mfd" : "cockpit-mfd",
         span,
+        response,
+        dragPerMass: (0.5 * 1.225 * result.area * result.cd) / result.mass,
         scale,
         ground: box.min.y,
         eye,

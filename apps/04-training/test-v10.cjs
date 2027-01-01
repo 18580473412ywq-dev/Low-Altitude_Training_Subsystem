@@ -164,7 +164,11 @@ module.exports = async ({ assert, page, click, fill, get, model, large, download
   await click("nav-handoff");
   for (const code of ["01", "03"]) {
     const p = await openTarget(code);
-    if (code === "01") await p.waitForFunction(() => city.ready && aircraft.exterior.eve);
+    if (code === "01") {
+      await waitStatus("01", "已接收 · EVT-02");
+      assert(await p.evaluate(() => city.ready && flightDeck.retrofit?.drawn &&
+        aircraft.exterior.model === flightDeck.retrofit.m.root));
+    }
     if (code === "03") {
       await p.waitForFunction(
         () =>
@@ -189,8 +193,8 @@ module.exports = async ({ assert, page, click, fill, get, model, large, download
       }
     }
     const state = await page.innerText("#target-" + code);
-    console.log("Unmodified entry", code, p.url().split("#")[0], state);
-    assert(!state.includes("已接收"));
+    console.log("Official entry", code, p.url().split("#")[0], state);
+    assert.equal(state.includes("已接收"), code === "01");
     await snap(p, "v10-entry-" + code);
     await p.close();
   }

@@ -38,7 +38,7 @@ Lab.add("handoff", (root) => {
     <div id="receivers"></div>
     <div class="reserve"><button id="sendFile" ${verified ? "" : "disabled"}>导出验证 JSON</button>
     <details><summary>手动导入与旧版兼容</summary>
-    <p>在 02 装配实验室的方案菜单点「导入 JSON」接收验证包。01、03 需配套接收端。以下为旧版演示，不能证明正式系统已接入。</p>
+    <p>在 01 飞行首页或 02 装配实验室载入验证 JSON。03 需配套接收端。以下为旧版演示，不能证明正式系统已接入。</p>
     <div class="oldLinks"></div></details></div>
   </section>`;
   let pending = null;
@@ -95,7 +95,7 @@ Lab.add("handoff", (root) => {
         else end("未接入 · " + String(data.reason || "回执与机型不符").slice(0, 90), "error");
       };
       port.postMessage({ type: "04-trials", request, target: id, packet: proof });
-      show("已传递，等待装配确认…", "wait");
+      show(id === "01" ? "等待飞行确认…" : "已传递，等待装配确认…", "wait");
     }
     button.disabled = true;
     show("已打开，尚未确认接收", "wait");
@@ -103,10 +103,10 @@ Lab.add("handoff", (root) => {
     job.timer = setTimeout(
       () =>
         end(
-          job.port ? "未收到装配回执，请在目标页核对" : "未收到接收端响应，请检查版本或手动导入",
+          job.port ? "未收到回执，请在目标页核对" : "未收到接收端响应，请检查版本或手动导入",
           "wait",
         ),
-      12000,
+      id === "01" ? 35000 : 12000,
     );
   }
   for (const [id, name, folder, legacy, icon, description] of destinations) {
@@ -117,7 +117,7 @@ Lab.add("handoff", (root) => {
      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="${icon}"/></svg>
      <div><h3><span>${id}</span> ${name}</h3><p>${description}</p></div>
      <output id="target-${id}" role="status" data-state="${excluded ? "excluded" : "idle"}">${excluded ? "不接收 UAV" : verified ? "可发起" : "待验证"}</output>
-     <button id="link-${id}" aria-label="打开${name}正式入口" ${excluded || !verified ? "disabled" : ""}>${id === "02" ? "应用到 02 ↗" : "打开正式入口 ↗"}</button>
+     <button id="link-${id}" aria-label="打开${name}正式入口" ${excluded || !verified ? "disabled" : ""}>${id === "03" ? "打开正式入口 ↗" : "应用到 " + id + " ↗"}</button>
      </div>`,
     );
     const button = $("link-" + id);

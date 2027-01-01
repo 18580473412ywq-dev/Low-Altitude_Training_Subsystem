@@ -335,6 +335,12 @@ function setupCourses() {
     site = siteFor(selected),
   ) {
     if (d.lesson || (urban && !city.ready)) return;
+    // Every subject, repeat and cross-training route enters here before capture.
+    if (selected === "wind" && (env[3].speed < 2 || env[3].speed > 12)) {
+      syncProfile();
+      return;
+    }
+    if (!d.admission.standard()) return;
     center.close();
     panel.close();
     $("lastTry").hidden = $("result").hidden = true;

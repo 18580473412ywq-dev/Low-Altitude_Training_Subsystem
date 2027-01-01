@@ -29,6 +29,9 @@ for (const module of ["01-scene", "02-sensors", "03-planning"])
   copy(path.join(actual, module), path.join(apps, module));
 for (const entry of [
   "01-scene/index.html",
+  "01-scene/retrofit.js",
+  "01-scene/sensor-link.js",
+  "02-sensors/editor.js",
   "02-sensors/index.html",
   "02-sensors/preview.html",
   "02-sensors/receive-training.js",
@@ -59,4 +62,4 @@ function test(name, args = [], env = {}) {
     },
   });
 }
-test("test-lab", ["8", "10"], { TRAINING_RECEIVER: "" });
+test("test-lab", ["flight", "8", "10"], { TRAINING_RECEIVER: "" });

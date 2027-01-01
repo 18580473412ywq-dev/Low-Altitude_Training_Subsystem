@@ -298,9 +298,9 @@ function render(choice) {
         .filter(Boolean)
         .join(" · ")
     : "";
-  byId("enterFlight").disabled = !!source;
-  byId("enterFlight").title = source
-    ? "当前改装仅在 02 感知实验中使用"
+  byId("enterFlight").disabled = source?.id === "UAV-01";
+  byId("enterFlight").title = source?.id === "UAV-01"
+    ? "UAV-01 仅在 02、03、04 使用"
     : "用已应用的方案打开 01 飞行训练";
   byId("configureFault").textContent = plan.faults
     ? "故障实验 · " + Object.keys(plan.faults).length + " 处"
@@ -421,8 +421,9 @@ function exchangePlan() {
 byId("enterFlight").onclick = () => {
   const dest = "../01-scene/index.html";
   const reason =
-    !hasCabin() || analysis.frame.model !== "eve"
-      ? "01 仅支持 Eve 座舱"
+    !hasCabin() || !(analysis.frame.model === "eve" ||
+        (analysis.frame.trials && ["EVT-01", "EVT-02"].includes(analysis.frame.model)))
+      ? "01 仅支持 Eve 与已验证的两款 EVT"
       : !analysis.items.length
         ? "尚未安装设备"
         : analysis.env.fog > 80
@@ -438,6 +439,7 @@ byId("enterFlight").onclick = () => {
     !confirm("场景修改尚未应用。用已应用的版本进入 01？")
   )
     return;
+  const model = analysis.frame.model;
   const payload = JSON.stringify(exchangePlan());
   const token = crypto.randomUUID();
   const tab = window.open(dest + "#sense-" + token, "_blank");
@@ -449,11 +451,25 @@ byId("enterFlight").onclick = () => {
   function connect(e) {
     if (e.source !== tab || e.data?.request !== token || !e.ports[0]) return;
     cleanup();
-    e.ports[0].postMessage(payload);
-    e.ports[0].close();
+    const port = e.ports[0];
+    const timeout = setTimeout(() => {
+      port.close();
+      show("01 未确认接收，请在飞行首页核对", true);
+    }, 35000);
+    port.onmessage = ({ data }) => {
+      if (data?.request !== token || data.type !== "02-result" || data.target !== "01") return;
+      clearTimeout(timeout);
+      port.close();
+      if (data.applied && data.model === model) show("01 已接收 · " + model);
+      else show("01 未接入 · " + (data.reason || "机型不一致"), true);
+    };
+    port.postMessage(payload);
   }
   addEventListener("message", connect);
-  const timer = setTimeout(cleanup, 30000);
+  const timer = setTimeout(() => {
+    cleanup();
+    show("未收到 01 响应，请手动载入 JSON", true);
+  }, 30000);
 };
 byId("export").onclick = () => {
   const link = node("a", "");
