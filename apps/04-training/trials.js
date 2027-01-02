@@ -2,47 +2,50 @@ Lab.add("tests", (root) => {
   const { $, fmt } = Lab;
   root.innerHTML = `<div class="sheet trials"><div id="trialTabs"></div>
   <div id="values" class="bar"></div><div id="plot"></div><div class="bar" id="readout"></div><p id="caption"></p></div>
-  <div class="sheet formSheet"><h3>同工况对照</h3><div id="testEnv"></div>
+  <div class="sheet formSheet verifyPanel"><h3>验证工况</h3><div id="testEnv"></div>
   <button id="startTrials" class="primary">运行六项实验</button>
   <p id="testMsg" role="status"></p>
-  <div class="row"><button id="saveRun">保存结果</button><label class="control">复核记录<input type="file" accept=".json" id="importRun" hidden></label></div>
-  <p>教学估算 · 原厂保持原配置，当前设计包含附加载荷。复核时请先恢复同一设计与工况。</p></div>`;
+  <div class="row"><button id="saveRun">保存结果</button><button id="reviewRun">复核 JSON</button>
+  <input type="file" accept=".json" id="importRun" hidden></div>
+  <details class="method"><summary>教学估算 · 复核条件</summary>
+  <p>原厂保持原配置，当前设计含附加载荷。复核前请恢复相同设计和工况，每项重算 61 个样点。</p></details></div>`;
   let tab = 0;
+  $("reviewRun").onclick = () => $("importRun").click();
+  const titles = ["静推", "悬停", "爬升", "风阻", "侧风", "续航"];
+  const tabs = titles.map((title, i) => {
+    const button = document.createElement("button");
+    button.id = "trial-" + i;
+    button.textContent = title;
+    button.onclick = () => { tab = i; refresh(); };
+    $("trialTabs").append(button);
+    return button;
+  });
   function refresh() {
     const proof = Lab.proof,
       stats = proof?.validation.datasets;
     $("startTrials").disabled = !!(Lab.result.issues.length || Lab.original.issues.length);
     $("saveRun").disabled = !proof;
-    $("testMsg").className = "";
+    $("testMsg").className = proof ? "verified" : $("startTrials").disabled ? "bad" : "";
     $("testMsg").textContent = proof
-      ? "已完成 · 每项 61 个样点"
+      ? "已验证 · 6 / 6 项"
       : Lab.original.issues.length
         ? "原厂无法试飞，降低风速"
         : Lab.result.issues.length
-          ? "请先解决设计问题"
-          : "待验证 · 修改后需重跑";
-    $("trialTabs").innerHTML = ["静推", "悬停", "爬升", "风阻", "侧风", "续航"]
-      .map(
-        (v, i) =>
-          `<button id="trial-${i}" aria-pressed="${i === tab}" ${stats ? "" : "disabled"}>${v}</button>`,
-      )
-      .join("");
-    [...$("trialTabs").children].forEach(
-      (e, i) =>
-        (e.onclick = () => {
-          tab = i;
-          refresh();
-        }),
-    );
+          ? "无法验证 · " + Lab.result.issues[0]
+          : "待验证 · 设计或工况变更后需重跑";
+    tabs.forEach((e, i) => {
+      e.disabled = !stats;
+      e.setAttribute("aria-pressed", String(i === tab));
+    });
     $("readout").replaceChildren();
     if (!stats) {
       $("values").textContent = $("caption").textContent = "";
-      $("plot").textContent = "运行实验后，在这里对照原厂与当前曲线";
+      $("plot").textContent = "点击「运行六项实验」对照原厂与当前设计";
       return;
     }
     const { samples, values, unit, summary, axis, measure, desc } = stats[tab];
     $("values").innerHTML =
-      `<strong>${summary} · ${unit}</strong><span style="color:#ffcf87">┄ 原厂　${fmt(values[0])}</span><b>━ 当前　${fmt(values[1])}</b>`;
+      `<strong>${summary} · ${unit}</strong><span style="color:#ffcf87">┄ 原厂　${fmt(values[0])}</span><b>━ 当前　${fmt(values[1])}</b><b class="delta">差值 ${values[1] > values[0] ? "+" : ""}${fmt(values[1]-values[0])} ${unit}</b>`;
     $("caption").textContent = desc;
     const max = Math.max(...samples.flatMap((r) => r.slice(1))) || 1,
       end = samples.at(-1)[0];
@@ -71,6 +74,7 @@ Lab.add("tests", (root) => {
       $("timepoint").textContent = axis + "　" + fmt(t);
       $("twoValues").textContent = measure + "　" + fmt(a) + " → " + fmt(b);
       $("difference").textContent = "差　" + (b > a ? "+" : "") + fmt(b - a);
+      scrub.setAttribute("aria-valuetext", $("timepoint").textContent + "，" + $("twoValues").textContent);
       $("cursor").innerHTML =
         `<path d="M${x(i)} 46V329" stroke="#91b4cf" stroke-dasharray="4 4"/><circle cx="${x(i)}" cy="${y(b)}" r="7" fill="#56dafa"/><circle cx="${x(i)}" cy="${y(a)}" r="4" fill="#ffcf87"/>`;
     }

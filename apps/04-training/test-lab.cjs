@@ -16,7 +16,7 @@ async function suite() {
   try {
     const args = process.argv.slice(2);
     fs.mkdirSync(path.join(__dirname, "outputs"), { recursive: true });
-    for (const name of args.length ? args : ["5", "6", "7", "8", "9", "10", "flight", "fleet", "draft", "polish"]) {
+    for (const name of args.length ? args : ["5", "6", "7", "8", "9", "10", "flight", "fleet", "draft", "polish", "mist", "layout"]) {
       // Each suite gets a new browser profile. Model changes must persist within a suite.
       const context = await browser.newContext({
         offline: true,

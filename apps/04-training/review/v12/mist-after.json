@@ -1,0 +1,81 @@
+{
+  "phase": "after",
+  "width": 1440,
+  "height": 860,
+  "edge": "159.0.4402.78",
+  "gpu": "ANGLE (Intel, Intel(R) Iris(R) Xe Graphics (0x000046A6) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+  "size": [
+    1075,
+    586
+  ],
+  "density": "64",
+  "id": "EVT-02",
+  "inputs": {
+    "wind": 9,
+    "direction": 0,
+    "alpha": 0,
+    "drive": 110,
+    "load": 0,
+    "offset": 0,
+    "cd": 0.58,
+    "source": "estimate",
+    "reference": ""
+  },
+  "frame": {
+    "length": 110,
+    "thickness": 100,
+    "support": "brace",
+    "shield": "none",
+    "payload": "none",
+    "battery": "none",
+    "span": 115,
+    "chord": 100,
+    "foil": "stock",
+    "tip": "stock",
+    "extension": 0
+  },
+  "drag": [
+    149.6313,
+    171.32783849999996
+  ],
+  "runs": [
+    {
+      "count": 672,
+      "duration": 5006.5,
+      "fps": 134.23,
+      "p50": 7.4,
+      "p95": 8,
+      "max": 8.5,
+      "over50": 0,
+      "over100": 0
+    },
+    {
+      "count": 656,
+      "duration": 5004.5,
+      "fps": 131.08,
+      "p50": 7.5,
+      "p95": 8.1,
+      "max": 27.5,
+      "over50": 0,
+      "over100": 0
+    },
+    {
+      "count": 662,
+      "duration": 5001,
+      "fps": 132.37,
+      "p50": 7.5,
+      "p95": 8,
+      "max": 23.2,
+      "over50": 0,
+      "over100": 0
+    }
+  ],
+  "benchmark": [
+    960,
+    540
+  ],
+  "clip": {
+    "frames": 85,
+    "seconds": 6.250753899999999
+  }
+}

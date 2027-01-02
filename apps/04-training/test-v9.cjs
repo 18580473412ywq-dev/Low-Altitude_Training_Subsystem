@@ -4,7 +4,7 @@ module.exports = async ({ assert, page, small, large, click, fill, model, get, s
     await page.waitForSelector("#search:enabled");
     const info = await page.innerText("#countGrid");
     console.log(info, await page.innerText("#bench"), await page.innerText("#scanStatus"));
-    assert.match(info, /组一致/);
+    assert.match(info, /串并行校验一致/);
   };
   const apply = () => page.locator("#ranking button").first().click();
   const open = () => click("nav-scan");
@@ -31,7 +31,10 @@ module.exports = async ({ assert, page, small, large, click, fill, model, get, s
   await page.waitForSelector("#search:enabled");
   assert.match(await page.innerText("#scanStatus"), /取消/);
   await run();
-  assert.match(await page.innerText("#countGrid"), /13923 组一致 · 11107 可用/);
+  assert.match(await page.innerText("#bench"), /11107 \/ 13923/);
+  await page.click("#exclusions summary");
+  assert.match(await page.innerText("#explanation"), /结构限位 819.*升力裕量不足 1997/);
+  await page.click("#exclusions summary");
   await shot("v09-optimized");
   const start = await get(() => Lab.params());
   const pos = await get(() => viewer.model.rotors[0].node.position.toArray());
@@ -96,7 +99,7 @@ module.exports = async ({ assert, page, small, large, click, fill, model, get, s
     await run();
     assert.equal(await page.locator("#ranking button").count(), 5);
     if (id === "EVT-02") {
-      assert.match(await page.innerText("#countGrid"), /76725 组一致 · 53266 可用/);
+      assert.match(await page.innerText("#bench"), /53266 \/ 76725/);
       await shot("v09-optimized-small");
     }
     await page.selectOption("#goal", "power");

@@ -171,14 +171,15 @@ function launchSearch(config, progress) {
     root.innerHTML = `<section class="sheet"><div class="bar"><h3>候选方案</h3><small id="countGrid"></small></div>
     <div id="bench" class="checkStrip"></div>
     <p role="status" id="scanStatus"></p>
-    <div id="ranking"></div></section>
+    <div id="ranking"></div>
+    <details id="exclusions" class="method" hidden><summary>耗时与排除明细</summary><p id="explanation"></p></details></section>
     <section class="sheet formSheet"><h3>扫描范围</h3>
-    <p>臂长 ${min}–${max}%　粗细 75–${thick}%<br>三种电池 · 桨叶、载荷与风况沿用当前设计</p>
+    <p>臂长 ${min}–${max}%　粗细 75–${thick}%<br>三种电池 · 沿用桨叶、载荷与风况</p>
     <label>动力范围 / %</label><div class="driveRow"><input type="number" id="low" aria-label="动力下限" min="0" max="150" value="50"> 至 <input type="number" aria-label="动力上限" id="high" min="0" max="150" value="130"></div>
     <select id="density" aria-label="采样密度"><option value="0">快速扫描</option><option selected value="1">标准扫描</option><option value="2">精细扫描</option></select>
     <select id="goal" aria-label="排序目标"><option value="minutes">优先长续航</option><option value="power">优先低功率</option><option value="height">优先爬升高度</option></select>
     <div class="row"><button id="search" class="primary">扫描并校验</button><button id="stopSearch" disabled>取消</button></div>
-    <p>可用组模拟 15 秒爬升，续航按抗风功率估算。单机 Worker，耗时含启动和传输。</p>
+    <p>本机 Worker · 15 秒爬升与续航估算</p>
     <div class="row"><button id="undoScan">撤销应用</button><button id="resetScan">恢复基准</button></div></section>`;
     const status = $("scanStatus"),
       ranking = $("ranking"),
@@ -218,9 +219,11 @@ function launchSearch(config, progress) {
     function clear() {
       latest = null;
       ranking.replaceChildren();
+      $("exclusions").hidden = true;
+      $("exclusions").open = false;
       status.className = "";
       status.textContent = valid()
-        ? "将按初检和装配限位过滤，串并行逐项一致后才能应用。"
+        ? "扫描后显示排名，串并行一致后可应用。"
         : "请填写 0–150 的整数，下限不能高于上限";
       if (!valid()) status.className = "bad";
       $("countGrid").textContent = valid()
@@ -251,19 +254,24 @@ function launchSearch(config, progress) {
       }
       const best = groups.sort(compare).slice(0, 5);
       const stat = (text, t) =>
-        `<span>${text} <b>${fmt(t)} ms</b> · ${Math.round((count / t) * 1000).toLocaleString()} 组/s</span>`;
+        `<span>${text} <b>${fmt(t)} ms</b></span>`;
       bench.innerHTML =
         stat("串行", serial) +
         stat(concurrency + " 路", parallel) +
-        `<b>${(serial / parallel).toFixed(2)} ×</b>`;
-      $("countGrid").textContent = `${count} 组一致 · ${rows.length} 可用`;
+        `<span>有效 <b>${rows.length} / ${count}</b></span><span>加速比 <b>${(serial / parallel).toFixed(2)} ×</b></span>`;
+      $("countGrid").textContent = "串并行校验一致";
       const reasons = Object.entries(rejects)
         .map(([key, n]) => key + " " + n)
         .join("　");
-      status.textContent =
-        (rows.length ? "按首项原因排除 · " : "无可行方案 · ") + (reasons || "无冲突");
+      $("exclusions").hidden = false;
+      const throughput = (ms) => Math.round(count / ms * 1000).toLocaleString();
+      $("explanation").textContent =
+        "串行 " + throughput(serial) + " 组/s，并行 " + throughput(parallel) +
+        " 组/s，均含启动与传输。按首项原因排除 · " + (reasons || "无冲突") +
+        "。每种结构和电池取一组。动力仅改变推力，同分优先推重比、净距。";
+      status.textContent = rows.length ? "前 " + best.length + " 组 · 应用后需重新验证" : "无可行方案 · " + Object.keys(rejects).join("、");
       if (!best.length) return;
-      ranking.innerHTML = `<table><thead><tr><th>臂长 / 粗细</th><th>增配电池</th><th>动力</th><th>续航 min</th><th>功率 W</th><th>爬升 m</th><th></th></tr></thead><tbody>${best.map((r) => `<tr><th>${r.length}% / ${r.thickness}%</th><td>${{ none: "无", standard: "标准", large: "大容量" }[r.battery]}</td><td>${r.drive}%</td><td>${fmt(r.minutes)}</td><td>${fmt(r.power)}</td><td>${fmt(r.height)}</td><td><button>应用</button></td></tr>`).join("")}</tbody></table><p>每种结构与电池取一组。动力仅改变推力，同分优先推重比、净距。应用后请重新验证。</p>`;
+      ranking.innerHTML = `<table><thead><tr><th>臂长 / 粗细</th><th>增配电池</th><th>动力</th><th>续航 min</th><th>功率 W</th><th>爬升 m</th><th></th></tr></thead><tbody>${best.map((r) => `<tr><th>${r.length}% / ${r.thickness}%</th><td>${{ none: "无", standard: "标准", large: "大容量" }[r.battery]}</td><td>${r.drive}%</td><td>${fmt(r.minutes)}</td><td>${fmt(r.power)}</td><td>${fmt(r.height)}</td><td><button>应用</button></td></tr>`).join("")}</tbody></table>`;
       [...ranking.querySelectorAll("button")].forEach(
         (b, i) =>
           (b.onclick = () => {

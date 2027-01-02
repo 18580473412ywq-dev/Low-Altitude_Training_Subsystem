@@ -292,14 +292,14 @@ main.testing {
 }
 @media (max-height: 830px) {
   #experiment {
-    --gap: 1.1vh;
+    --gap: clamp(5px, 4vh - 26px, 9px);
   }
   .expStats dd {
     font-size: 17px;
   }
   #expShape,
   #expPower {
-    gap: 1.1vh;
+    gap: var(--gap);
   }
   .expActions > *:not([hidden]) {
     height: 34px;

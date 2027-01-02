@@ -1,0 +1,56 @@
+#lab .method {
+  margin-top: clamp(8px, 1.7vh, 20px);
+  color: #abc2d7;
+  font-size: 13px;
+}
+.method summary {
+  cursor: pointer;
+  width: fit-content;
+  padding-block: 4px;
+}
+.method summary:hover, .method summary:focus-visible {
+  color: #79e0ff;
+}
+#lab #values, #lab #readout, #lab #bench {
+  margin: 0;
+  font-variant-numeric: tabular-nums;
+  gap: 5px;
+}
+#values .delta, #lab #testMsg.verified {
+  color: #7beac1;
+}
+#lab .trials {
+  gap: clamp(6px, 1.4vh, 18px);
+}
+#lab #testMsg {
+  min-height: 1.7em;
+  font-weight: 600;
+}
+#lab .verifyPanel .row {
+  gap: 8px;
+}
+#lab .verifyPanel .row button {
+  flex: auto;
+}
+#lab #ranking th:not(:first-child), #lab #ranking td {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+#lab #ranking tr:hover, #lab #ranking tr:focus-within {
+  background: #193952;
+}
+#lab #ranking tbody tr:first-child button {
+  color: #6fe3ff;
+  border-color: #36acd4;
+}
+#lab #bench b {
+  white-space: nowrap;
+}
+#lab #bench {
+  padding: clamp(6px, 1.2vh, 14px);
+}
+@media (max-height: 650px) {
+  #lab #scanStatus {
+    margin-block: 4px;
+  }
+}

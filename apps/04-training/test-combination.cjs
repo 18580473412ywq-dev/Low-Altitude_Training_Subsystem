@@ -64,4 +64,5 @@ function test(name, args = [], env = {}) {
     },
   });
 }
-test("test-lab", ["fleet", "flight", "8", "10"], { TRAINING_RECEIVER: "" });
+const cases = process.argv.slice(2);
+test("test-lab", cases.length ? cases : ["fleet", "flight", "8", "10"], { TRAINING_RECEIVER: "" });

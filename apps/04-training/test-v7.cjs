@@ -26,7 +26,13 @@ module.exports = async ({ assert, page, model, click, fill, get, shot, small, do
   assert(ds[0].values[1] > ds[0].values[0] && ds[2].values[1] > ds[2].values[0]);
   assert(ds[5].values[1] < ds[5].values[0]);
   assert(Math.abs(ds[3].values[1] - (await get(() => Lab.result.drag))) < 1e-10);
-  await click("trial-2");
+  await page.locator("#trial-2").press("Enter");
+  assert.equal(await get(() => document.activeElement.id), "trial-2");
+  assert.equal(await page.innerText("#values .delta"),
+    "差值 +" + await get(() => {
+      const { values } = Lab.proof.validation.datasets[2];
+      return Lab.fmt(values[1] - values[0]);
+    }) + " " + ds[2].unit);
   await page.locator("#sample").press("ArrowLeft");
   assert.equal(await page.inputValue("#sample"), "29");
   const box = await page.locator("#plot svg").boundingBox();
@@ -34,6 +40,11 @@ module.exports = async ({ assert, page, model, click, fill, get, shot, small, do
   assert.equal(await page.inputValue("#sample"), "28");
   console.log("cursor", await page.innerText("#readout"));
   await shot("v07-cursor");
+  const [picker] = await Promise.all([
+    page.waitForEvent("filechooser"), page.locator("#reviewRun").press("Enter"),
+  ]);
+  await picker.setFiles([]);
+  assert.deepEqual(await download("saveRun"), p);
   await fill("lab-wind", 0);
   assert(await page.isDisabled("#saveRun"));
   assert.equal(await get(() => Lab.proof), null);
