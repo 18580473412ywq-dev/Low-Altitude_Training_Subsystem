@@ -321,6 +321,11 @@ async function exercise(p, packet, source, forFlight = false) {
   await click("confirm");
   assert.deepEqual(await p.evaluate(() => ({ faults: plan.faults, gimbal: plan.gimbal })), before);
   assert.equal(await p.evaluate(() => studioView.mounts.children[0].position.x), x);
+  // Repeating a verified 04 JSON must not destroy the active 02 plan.
+  const assembled = await p.evaluate(() => Lab.pack(plan));
+  await importFile(p, packet);
+  assert.deepEqual(await p.evaluate(() => Lab.pack(plan)), assembled);
+  assert.equal(await p.evaluate(() => studioView.mounts.children[0].position.x), x);
   if (micro) {
     await click("editAir");
     await click("slotTab");

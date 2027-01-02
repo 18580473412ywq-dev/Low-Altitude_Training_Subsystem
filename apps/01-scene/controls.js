@@ -413,7 +413,12 @@ function move(dt) {
       if (pos.y < 11) desired.setScalar(0);
     }
     if (urban && dist > 1000) delta.y = Math.max(0, 680 - pos.y);
-    desired.y = clamp(delta.y * 1.4, -14, 14);
+    // Navigation shares the retrofit's simulated climb limit in conventional
+    // gear. The map aids and the original Eve autopilot keep their own caps.
+    const climb = gear === 0 && globalThis.flightDeck?.retrofit
+      ? Math.min(14, activeGear().vertical)
+      : 14;
+    desired.y = clamp(delta.y * 1.4, -14, climb);
     desired.y = clamp(
       desired.y,
       -Math.sqrt(16 * Math.abs(delta.y)),
@@ -436,8 +441,9 @@ function move(dt) {
   // Retain enough braking authority when downshifting from a high map speed.
   const speed = Math.hypot(velocity.x, velocity.z);
   const accel = fine && mode === "manual" ? 15 : activeGear().accel;
+  const threshold = gear === 0 && globalThis.flightDeck?.retrofit ? activeGear().forward : 32;
   velocity.add(
-    change.clampLength(0, dt * Math.max(accel, (speed - 32) * 1.25)),
+    change.clampLength(0, dt * Math.max(accel, (speed - threshold) * 1.25)),
   );
   pos.addScaledVector(velocity, dt);
   if (mode !== "T" && mode !== "L" && pos.y < floor) {

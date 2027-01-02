@@ -24,6 +24,26 @@
       if (generation !== ticket) return;
       const data = JSON.parse(text);
       const state = prepare(data);
+      // Validate the entire file before considering a repeat. A matching
+      // airframe alone is insufficient: different revisions share the same ID.
+      const previous = plan.frames?.[plan.airframe]?.trials;
+      if (data.module === "04-trials" && previous && data.scenario_id === plan.airframe) {
+        let same = true;
+        try {
+          verifyRun(data, previous);
+        } catch {
+          same = false;
+        }
+        if (same) {
+          confirmAction(
+            "已装配 " + plan.airframe,
+            [node("p", "验证包与当前机型一致。保留安装位、设备、吊舱和故障设置。")],
+            "保留装配",
+            () => show("已核对验证包 · 装配未变"),
+          );
+          return;
+        }
+      }
       shelf.replace(
         state,
         data.module === "04-trials"
