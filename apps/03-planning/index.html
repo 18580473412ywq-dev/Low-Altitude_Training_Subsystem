@@ -189,6 +189,17 @@
     <div class="row">
       <button id="add">＋ 四旋翼</button><button id="remove">减一架</button>
     </div>
+    <section id="equip" aria-label="04 验证机型">
+      <div class="row">
+        <select id="slot" aria-label="接入机位"></select>
+        <button id="importPlane" title="载入 04 性能验证 JSON" disabled>载入机型</button>
+        <input id="receive" type="file" accept=".json,application/json" hidden />
+      </div>
+      <div class="row">
+        <small id="receipt" role="status">F01 保留 Eve · 04 验证 JSON</small>
+        <button id="stopImport" hidden>取消</button>
+      </div>
+    </section>
     <hr />
     <h3>航点 <b id="total"></b></h3>
     <div id="list"></div>
@@ -198,13 +209,15 @@
     <div id="tags"></div>
     <nav class="row">
       <button id="home">⌖ 全局</button><button id="plus">＋</button
-      ><button id="minus">－</button>　↑ N
+      ><button id="minus">－</button><button id="follow" hidden>跟随</button>　↑ N
     </nav>
   </main>
   <aside>
     <h3><em id="progressName">巡检进度</em> <span id="pct"></span></h3>
     <progress id="bar" max="1"></progress>
     <p id="summary"></p>
+    <p id="missionTime"></p>
+    <div id="excess" role="alert" hidden></div>
     <div id="report" hidden></div>
     <button id="auto" class="primary">自动分配任务</button>
     <p id="assignmentHint">
@@ -227,9 +240,9 @@
       拖动地图平移，滚轮缩放。调整机队至 5～10
       架。点击地图新增航点，点选航点后可改派、调整坐标或删除。
     </p>
-    <p>自动分配保留手动指派。开始后各机按航点编号巡检，全部到达即完成。</p>
+    <p>可在 F02 起的机位载入 04 验证 JSON，也可从 04 直接发送。点击机位查看预计用时、跟随或卸载。自动分配保留手动指派，接入后按预计完成时间和续航选机。开始后按航点编号依次巡检，到达最后一点即结束。</p>
     <p>暂停后可继续。重置保留路线，恢复预设会还原本关初始机队与航点。</p>
-    <small>教学模拟 · 速度 50 m/s · 机模放大 · 不计算避障与耗电</small>
+    <small>教学估算 · 机模放大。标准机按 50 m/s，不限续航。改装机全程携带验证时的额外载荷，计入质量、速度和续航。航段用时取三维距离和升降高度各自所需时间的较大值。续航按验证工况估算，不含返航、避障和逐段耗电。</small>
     <form method="dialog"><button class="primary">返回巡检</button></form>
   </dialog>
   <script src="../01-scene/vendor/three.min.js"></script>
@@ -240,5 +253,6 @@
   <script src="../01-scene/city.js"></script>
   <script src="../01-scene/model.js"></script>
   <script src="../01-scene/aircraft.js"></script>
+  <script src="fleet.js"></script>
   <script src="plan.js"></script>
 </html>

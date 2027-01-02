@@ -170,6 +170,8 @@ module.exports = async ({ assert, page, click, fill, get, model, large, download
         aircraft.exterior.model === flightDeck.retrofit.m.root));
     }
     if (code === "03") {
+      await waitStatus("03", "已接收 · EVT-02 · F02");
+      assert(await p.evaluate(() => units[1].plane.drawn && units[1].plane.design.id === "EVT-02"));
       await p.waitForFunction(
         () =>
           typeof ready !== "undefined" &&
@@ -194,7 +196,7 @@ module.exports = async ({ assert, page, click, fill, get, model, large, download
     }
     const state = await page.innerText("#target-" + code);
     console.log("Official entry", code, p.url().split("#")[0], state);
-    assert.equal(state.includes("已接收"), code === "01");
+    assert(state.includes("已接收"));
     await snap(p, "v10-entry-" + code);
     await p.close();
   }

@@ -36,6 +36,8 @@ for (const entry of [
   "02-sensors/preview.html",
   "02-sensors/receive-training.js",
   "03-planning/index.html",
+  "03-planning/fleet.js",
+  "03-planning/plan.js",
   "03-planning/emergency/index.html",
 ]) {
   if (!fs.readFileSync(path.join(actual, entry)).equals(fs.readFileSync(path.join(apps, entry))))
@@ -62,4 +64,4 @@ function test(name, args = [], env = {}) {
     },
   });
 }
-test("test-lab", ["flight", "8", "10"], { TRAINING_RECEIVER: "" });
+test("test-lab", ["fleet", "flight", "8", "10"], { TRAINING_RECEIVER: "" });

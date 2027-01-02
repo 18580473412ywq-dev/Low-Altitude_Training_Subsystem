@@ -1,6 +1,7 @@
 const ui = (id) => document.getElementById(id),
   map = document.querySelector("main"),
-  svg = map.querySelector("svg");
+  svg = map.querySelector("svg"),
+  patrol = window.PatrolFleet;
 map.prepend(renderer.domElement);
 const pos = new T.Vector3(),
   velocity = new T.Vector3(),
@@ -80,6 +81,7 @@ ui("manual").onclose = () => {
   last = performance.now();
 };
 function preset() {
+  if (patrol && !patrol.clear()) return;
   n = initialFleet;
   points = [];
   for (let j = 0; j < 3; j++)
@@ -97,21 +99,32 @@ function preset() {
   reset();
 }
 function reset() {
+  patrol?.cancel();
   running = locked = false;
   elapsed = 0;
-  points.forEach((p) => (p.done = false));
+  points.forEach((p) => {
+    p.done = false;
+    delete p.arrival;
+  });
   units.forEach((u, i) => {
     u.v = u.origin.clone();
+    u.flown = 0;
+    u.finished = null;
     u.model.visible = i < n;
   });
   draw();
 }
 function assign() {
+  if (patrol && fleet().some((u) => u.plane)) {
+    patrol.distribute();
+    return reset();
+  }
   let i = 0;
   for (const p of points) if (!p.manual) p.owner = units[i++ % n];
   reset();
 }
 function choose(item) {
+  patrol?.select(item);
   selected = item;
   draw();
 }
@@ -174,6 +187,7 @@ function draw() {
             if (i === 0) p.v.x = v - 5030;
             if (i === 1) p.v.z = 4300 - v;
             if (i === 2) p.v.y = v;
+            patrol?.refresh();
           }),
       );
   }
@@ -202,6 +216,7 @@ function draw() {
     ui("tags").append(b);
   }
   progressUI();
+  patrol?.refresh();
 }
 function progressUI() {
   const d = done(),
@@ -260,6 +275,7 @@ function progressUI() {
       : Math.round(p.v.y) + " m";
     if (p.done) p.tag.textContent = "✓";
   });
+  patrol?.progress();
 }
 ui("add").onclick = () => {
   selected = units[n++];
@@ -267,6 +283,7 @@ ui("add").onclick = () => {
   home();
 };
 ui("remove").onclick = () => {
+  if (patrol && !patrol.remove(units[n - 1])) return;
   const removed = units[--n];
   for (const p of points) if (p.owner === removed) p.manual = false;
   selected = units[0];
@@ -276,6 +293,7 @@ ui("auto").onclick = assign;
 ui("reset").onclick = reset;
 ui("preset").onclick = preset;
 ui("start").onclick = () => {
+  if (patrol && !patrol.start()) return;
   running = locked = true;
   last = performance.now();
   draw();
@@ -285,6 +303,7 @@ ui("pause").onclick = () => {
   draw();
 };
 function advance(dt) {
+  if (patrol) return patrol.advance(dt);
   elapsed += dt;
   for (const u of fleet()) {
     let budget = dt * 50;
@@ -306,6 +325,7 @@ function advance(dt) {
   } else progressUI();
 }
 function home() {
+  patrol?.stopFollow();
   pos.set(-5030, 230, 4300);
   zoom = Math.max(1550, 2000 / camera.aspect);
   for (const v of [
@@ -351,6 +371,7 @@ map.onpointermove = (e) => {
     s = (zoom * 1.155) / h;
   if (Math.hypot(dx, dy) > 4) drag.moved = true;
   if (drag.moved) {
+    patrol?.stopFollow();
     pos.x = T.MathUtils.clamp(drag[2].x - dx * s, -7030, -3030);
     pos.z = T.MathUtils.clamp(drag[2].z - (dy * s) / 0.84, 2300, 6300);
   }
@@ -402,23 +423,28 @@ function frame(now) {
   const dt = Math.max(0, Math.min(0.5, (now - last) / 1000));
   last = now;
   if (running && !ui("manual").open) advance(dt * 4);
+  patrol?.track();
   camera.position.set(0, 0.84 * zoom, 0.543 * zoom).add(pos);
   camera.lookAt(pos);
   fleet().forEach((u, i) => {
     const next = route(u).find((p) => !p.done)?.v;
     const yaw = next ? Math.atan2(next.x - u.v.x, u.v.z - next.z) : 0;
     u.model.scale.setScalar(Math.max(1, zoom / (i ? 80 : 235)));
+    if (patrol && u.plane) patrol.scaleModel(u);
     if (i) {
       u.model.position.copy(u.v);
       u.model.rotation.y = -yaw;
     } else eve.update(u.v, yaw, 0, 0, dt, true, 1, true, false);
   });
   render(dt);
+  patrol?.rendered();
   overlay();
   requestAnimationFrame(frame);
 }
 ring.visible = false;
+patrol?.init();
 preset();
+patrol?.connect();
 Promise.all([city.load("../01-scene/assets/shenzhen.js"), eve.exterior.ready])
   .then(() => {
     climate("晴", 10000, 14);

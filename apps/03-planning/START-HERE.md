@@ -50,3 +50,7 @@ $temporary = [System.IO.Directory]::CreateTempSubdirectory('planning03-check-')
 Push-Location -LiteralPath $temporary.FullName
 try { node $entry } finally { Pop-Location }
 ```
+
+## 04 联动版 · 协同巡检
+
+本段只适用于 work/04-training。直接打开 [index.html](index.html)，选择 F02 或后续机位，点「载入机型」选择 04 的验证 JSON。也可在 04 运行六项验证后「应用到 03」，连续发送不同设计至同一巡检窗口。选择机位后点地图上的「跟随」，检查改装外形。选择「自动分配任务」再「开始」。任务锁定后请先重置再换机。超续航时改派航点或卸载。标准机不限制续航，地图机模按显示需要放大。

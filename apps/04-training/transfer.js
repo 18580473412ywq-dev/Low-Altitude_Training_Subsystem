@@ -1,4 +1,5 @@
 // The three formal apps own their DOM and scene. Never infer success from window.open.
+let patrolSession;
 Lab.add("handoff", (root) => {
   const { $, proof, revision } = Lab;
   const model = Lab.design.id,
@@ -26,7 +27,7 @@ Lab.add("handoff", (root) => {
       "03-planning",
       "planning",
       "M6 6H17A3 3 0 0 1 17 12H7A3 3 0 0 0 7 18H18 M5 4V8M19 16V20",
-      "深圳湾协同巡检 · 保留首机位",
+      "深圳湾协同巡检 · F02 起连续分配",
     ],
   ];
   const current = () =>
@@ -38,7 +39,7 @@ Lab.add("handoff", (root) => {
     <div id="receivers"></div>
     <div class="reserve"><button id="sendFile" ${verified ? "" : "disabled"}>导出验证 JSON</button>
     <details><summary>手动导入与旧版兼容</summary>
-    <p>在 01 飞行首页或 02 装配实验室载入验证 JSON。03 需配套接收端。以下为旧版演示，不能证明正式系统已接入。</p>
+    <p>在 01 飞行首页、02 装配实验室或 03 巡检机队的导入入口载入验证 JSON。以下为旧版演示，不能证明正式系统已接入。</p>
     <div class="oldLinks"></div></details></div>
   </section>`;
   let pending = null;
@@ -59,7 +60,8 @@ Lab.add("handoff", (root) => {
       status.textContent = text;
       status.dataset.state = state;
     };
-    const child = window.open(url.href, "_blank");
+    const reuse = id === "03" && patrolSession && !patrolSession.child.closed;
+    const child = reuse ? patrolSession.child : window.open(url.href, "_blank");
     if (!child) {
       show("窗口被阻止，请允许弹窗后重试", "error");
       return;
@@ -68,6 +70,7 @@ Lab.add("handoff", (root) => {
     pending = job;
     function end(text, state) {
       if (pending !== job) return;
+      if (reuse && !job.port) patrolSession = null;
       if (current()) show(text, state);
       button.disabled = false;
       finish();
@@ -83,30 +86,43 @@ Lab.add("handoff", (root) => {
         !port ||
         msg?.type !== "04-ready" ||
         msg.request !== request ||
+        (reuse && msg.first !== patrolSession?.first) ||
         msg.target !== id ||
         msg.version !== "1.0"
       )
         return;
       window.removeEventListener("message", listen);
+      if (id === "03" && !reuse && msg.first === request)
+        patrolSession = { child, first: request };
+      if (reuse) {
+        clearTimeout(job.timer);
+        job.timer = setTimeout(() => end("未收到回执，请在机队中核对", "wait"), 30000);
+      }
       job.port = port;
       port.onmessage = ({ data }) => {
         if (data?.request !== request || data.target !== id || data.type !== "04-result") return;
-        if (data.applied === true && data.model === model) end("已接收 · " + model, "ok");
+        const slot = id === "03" && /^F[0-9]{2}$/.test(data.slot) ? " · " + data.slot : "";
+        if (data.applied === true && data.model === model && (id !== "03" || slot))
+          end("已接收 · " + model + slot, "ok");
         else end("未接入 · " + String(data.reason || "回执与机型不符").slice(0, 90), "error");
       };
       port.postMessage({ type: "04-trials", request, target: id, packet: proof });
-      show(id === "01" ? "等待飞行确认…" : "已传递，等待装配确认…", "wait");
+      show(id === "01" ? "等待飞行确认…" : id === "02" ? "已传递，等待装配确认…" : "等待机位确认…", "wait");
     }
     button.disabled = true;
     show("已打开，尚未确认接收", "wait");
     window.addEventListener("message", listen);
+    if (reuse) {
+      child.postMessage({ type: "04-invite", target: id, request, version: "1.0" }, "*");
+      child.focus();
+    }
     job.timer = setTimeout(
       () =>
         end(
           job.port ? "未收到回执，请在目标页核对" : "未收到接收端响应，请检查版本或手动导入",
           "wait",
         ),
-      id === "01" ? 35000 : 12000,
+      id === "01" ? 35000 : id === "03" ? (reuse ? 4000 : 30000) : 12000,
     );
   }
   for (const [id, name, folder, legacy, icon, description] of destinations) {
@@ -117,7 +133,7 @@ Lab.add("handoff", (root) => {
      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="${icon}"/></svg>
      <div><h3><span>${id}</span> ${name}</h3><p>${description}</p></div>
      <output id="target-${id}" role="status" data-state="${excluded ? "excluded" : "idle"}">${excluded ? "不接收 UAV" : verified ? "可发起" : "待验证"}</output>
-     <button id="link-${id}" aria-label="打开${name}正式入口" ${excluded || !verified ? "disabled" : ""}>${id === "03" ? "打开正式入口 ↗" : "应用到 " + id + " ↗"}</button>
+     <button id="link-${id}" aria-label="打开${name}正式入口" ${excluded || !verified ? "disabled" : ""}>应用到 ${id} ↗</button>
      </div>`,
     );
     const button = $("link-" + id);
