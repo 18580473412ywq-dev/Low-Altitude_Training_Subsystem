@@ -47,7 +47,7 @@ function numericControl(parent, key, title, unit, read, change, hint, rollback, 
   entry.oninput = () => {
     dirty = true;
     const value = entry.valueAsNumber;
-    const valid = Number.isFinite(value) && value >= +entry.min && value <= +entry.max;
+    const valid = Number.isFinite(value) && entry.validity.valid;
     if (valid) apply(value);
     warn(!valid);
   };
@@ -67,7 +67,7 @@ function numericControl(parent, key, title, unit, read, change, hint, rollback, 
   entry.onblur = () => {
     if (dirty) {
       const value = entry.valueAsNumber;
-      if (Number.isFinite(value)) apply(value);
+      if (Number.isFinite(value) && entry.validity.valid) apply(value);
       else cancel();
     }
     dirty = moving = editing = false;

@@ -7,6 +7,7 @@
     <link rel="stylesheet" href="library.css" />
     <link rel="stylesheet" href="lab.css" />
     <link rel="stylesheet" href="experiment.css" />
+    <link rel="stylesheet" href="draft.css" />
   </head>
   <body>
     <svg class="symbols" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
@@ -72,7 +73,7 @@
         >
       </nav>
       <div class="status">
-        <span><i></i>离线运行</span>
+        <output id="saveState" role="status">读取草稿中</output>
       </div>
     </header>
     <main>
@@ -81,6 +82,15 @@
           <svg><use href="#grid" /></svg>选择机型 <small>03</small>
         </h2>
         <div id="choices"></div>
+        <section id="plans" aria-label="本机型方案">
+          <div><label for="planPick">设计方案</label><button id="baseline">恢复基准</button></div>
+          <select id="planPick" aria-label="切换已存方案"></select>
+          <div class="planActions">
+            <button id="planSave">保存</button>
+            <button id="planSaveAs">另存</button>
+            <button id="planManage">管理</button>
+          </div>
+        </section>
       </aside>
       <section id="stage" aria-label="三维模型">
         <canvas id="viewport" aria-label="拖动旋转，右键平移，滚轮缩放" tabindex="0"></canvas>
@@ -188,6 +198,24 @@
       <aside id="experiment" class="experimentOnly" aria-label="参数实验"></aside>
       <section id="traces" class="experimentOnly" aria-label="实时估算曲线"></section>
     </main>
+    <dialog id="planDialog" aria-labelledby="planTitle">
+      <form id="planForm">
+        <h2 id="planTitle"></h2>
+        <p id="planNote"></p>
+        <input id="planName" aria-label="方案名称" maxlength="32" placeholder="输入方案名，最多 32 字" />
+        <p id="planError" role="alert"></p>
+        <div id="planOptions">
+          <button type="button" id="planReload">重载已存版</button>
+          <button type="button" id="planCopy">复制</button>
+          <button type="button" id="planRename">改名</button>
+          <button type="button" id="planDelete">删除</button>
+        </div>
+        <div class="planEnd">
+          <button type="button" id="planCancel">取消</button>
+          <button id="planConfirm">确认</button>
+        </div>
+      </form>
+    </dialog>
     <dialog id="batchBox" aria-labelledby="batchTitle">
       <form method="dialog"><button aria-label="关闭批跑">×</button></form>
       <h2 id="batchTitle">垂直仿真 · 512 组对比</h2>
@@ -223,7 +251,7 @@
       <div>
         <button id="guide">
           <svg><use href="#help" /></svg>操作指南</button
-        ><span class="version">V0.10</span>
+        ><span class="version">V0.11</span>
       </div>
     </footer>
     <dialog id="info">
@@ -256,6 +284,7 @@
     <script src="trials.js"></script>
     <script src="transfer.js"></script>
     <script src="search.js"></script>
+    <script src="draft.js"></script>
     <script src="app.js"></script>
   </body>
 </html>

@@ -189,6 +189,7 @@ module.exports = async function testExperiment(page) {
   assert.match(await page.innerText("#notice"), /禁止试飞/);
   assert.match(await page.innerText("#altitude b"), /—/);
   await click("reset");
+  await click("planConfirm");
   assert.equal(await height(), 160.02);
   await select("EVT-02");
   await fill("exp-length", 117);
@@ -210,6 +211,7 @@ module.exports = async function testExperiment(page) {
   await click("nav-experiment");
   assert.equal(await page.inputValue("#exp-drive"), "120");
   await click("reset");
+  await click("planConfirm");
   for (const key of ["load", "drive"]) {
     await page.selectOption("#axis", key);
     await click("run");

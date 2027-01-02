@@ -1,0 +1,125 @@
+/* The same sidebar is available while experimenting. */
+#plans {
+  flex: none;
+  padding: clamp(8px, 1.6vh, 17px) calc(var(--inset) * .78);
+  border-top: 1px solid var(--edge);
+  display: grid;
+  gap: clamp(8px, 1.4vh, 14px);
+  grid-template-columns: minmax(0, 1fr);
+}
+#plans > div, .planEnd, #planOptions:not([hidden]) {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+#plans label { font-weight: 600; }
+#baseline, #planReload { color: var(--accent); }
+#baseline { font-size: 13px; }
+#planPick, #planName {
+  width: 100%;
+  min-width: 0;
+  padding: 7px;
+  font: inherit;
+  text-overflow: ellipsis;
+  background: #091523;
+  color: #eaf5ff;
+  border: 1px solid #3a536f;
+  border-radius: 5px;
+}
+.planActions button, #planForm button {
+  color: #dbeaff;
+  background: #172a3e;
+  border: 1px solid #334d68;
+  border-radius: 5px;
+  padding: 6px 0;
+  flex: 1;
+}
+#planForm [hidden] { display: none; }
+#planForm button { flex: none; padding: 7px 13px; }
+#planForm #planConfirm, .planActions #planSave:enabled {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #062331;
+  font-weight: 600;
+}
+#planForm #planDelete, #planError { color: #ffaf85; }
+#planForm button:enabled:hover, .planActions button:enabled:hover { border-color: var(--accent); }
+.planActions button:disabled { cursor: default; opacity: .5; }
+#planForm { float: none; color: inherit; font: inherit; }
+#planNote { margin: 12px 0 16px; overflow-wrap: anywhere; }
+#planError:empty { display: none; }
+#planOptions { flex-wrap: wrap; }
+#planForm .planEnd { margin-top: 22px; justify-content: flex-end; gap: 12px; }
+#saveState {
+  max-width: clamp(140px, 20vw, 320px);
+  text-align: right;
+  color: #69dcbe;
+  line-height: 1.5;
+}
+#saveState.failed { color: #ffb577; }
+header .status { flex-shrink: 1; }
+#choices {
+  grid-template-rows: repeat(3, minmax(0,1fr));
+  min-height: 0;
+  gap: clamp(6px, 1.1vh, 16px);
+}
+#choices .card { grid-template-rows: auto minmax(0, 1fr) auto; min-height: 0; }
+#choices .card img { transform: none; min-width: 0; }
+.profile #name { display: none; }
+.profile #type { font-weight: 600; font-size: 16px; color: #e2f3ff; }
+#experiment .expStats dd { font-variant-numeric: tabular-nums; }
+#experiment .expGroup .field, #experiment .cdOptions .field {
+  grid-template-columns: 4.25em minmax(34px, 1fr) 62px 24px;
+}
+#experiment .cdOptions { border-top: 1px solid var(--edge); padding-top: var(--gap); }
+#experiment .cdOptions button { margin-left: auto; font-size: 12px; color: var(--accent); }
+#experiment .cdOptions button:disabled { color: var(--muted); }
+#experiment .cdOptions button { margin-bottom: 4px; }
+#experiment .batchOptions { border-top: 1px solid var(--edge); padding-top: var(--gap); }
+#experiment .field input[type=number], #lab .valueRow input { font-variant-numeric: tabular-nums; text-align: right; padding-right: 5px; }
+#labContent:has(#metricsRows) .bar { border: none; }
+#labContent:has(#metricsRows) .sheet { border: 0; border-radius: 6px; }
+#labContent:has(#metricsRows) details { margin-top: 12px; color: var(--muted); }
+#labContent:has(#metricsRows) summary { cursor: pointer; }
+#labContent:has(#metricsRows) .row { margin-top: 12px; }
+#labContent:has(#metricsRows) #draftStatus:empty { display: none; }
+body[data-page="metrics"] #summary { display: none; }
+body[data-page="metrics"] footer { justify-content: flex-end; }
+#labContent:has(#metricsRows) td { font-family: var(--mono); }
+#labContent:has(#metricsRows) td:last-child { font-family: inherit; }
+#safety.bad { max-width: 50%; }
+#labId { white-space: nowrap; min-width: 0; max-width: 38vw; overflow: hidden; text-overflow: ellipsis; }
+@media (max-height: 710px) and (min-width: 861px) {
+  #choices .card {
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-rows: 1fr 1fr;
+    align-items: center;
+    padding: 7px;
+  }
+  #choices .card span { align-self: end; }
+  #choices .card strong { align-self: start; }
+  #choices .card img { grid-row: 1/3; grid-column: 2; width: clamp(57px, 6.7vw, 94px); }
+  #choices .card[aria-pressed=true]::after { content: none; }
+  #plans { gap: 6px; padding-block: 9px; }
+  #planPick, .planActions button { padding-block: 4px; }
+  #experiment .expBody { gap: 3px; padding-block: 3px; }
+  #experiment #expPower, #experiment #expShape { gap: 4px; }
+  #experiment .cdOptions { display: flex; flex-direction: column-reverse; }
+  #experiment .cdOptions button { margin-bottom: 0; }
+  #experiment .expBottom { gap: 4px; }
+  #labContent:has(#metricsRows) details,
+  #labContent:has(#metricsRows) .row { margin-top: 7px; }
+}
+@media (max-width: 860px) {
+  #choices { grid-template-rows: minmax(0,1fr); }
+  #plans { grid-template-columns: auto minmax(0,1fr) auto; align-items: center; }
+  #plans > div { gap: 10px; }
+  .planActions button { padding-inline: 6px; }
+}
+@media (max-width: 650px) {
+  #plans { grid-template-columns: minmax(0,1fr); }
+}
+
+
+main.testing #baseline { display: none; }

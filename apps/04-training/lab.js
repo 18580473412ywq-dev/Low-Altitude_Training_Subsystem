@@ -39,7 +39,7 @@ const Lab = (() => {
     if (ui.key !== key) {
       ui.revision++;
       $("quickUndo").hidden = true;
-      ui.proof = null;
+      ui.proof = ui.drafts?.previewProof(key) || null;
       ui.key = key;
     }
     ui.design = d;
@@ -47,14 +47,15 @@ const Lab = (() => {
     ui.result = aero.evaluate(d);
     const m = ui.result;
     $("summary").textContent =
-      ui.page === "experiment"
+      ui.page !== "fleet"
         ? "设计指标 →"
         : `${fmt(m.mass)} kg　推重比 ${fmt(m.ratio)}　${m.issues[0] || "查看指标 →"}`;
     $("summary").classList.toggle("bad", !!m.issues.length);
+    ui.drafts?.changed();
     if (!workspace.hidden) status();
   }
   function status() {
-    $("labId").title = $("labId").textContent = ui.design.id + "   /   " + $("name").textContent;
+    $("labId").title = $("labId").textContent = ui.design.id + "   /   " + (ui.drafts?.name() || "未命名草稿");
     const badge = $("safety");
     badge.textContent = ui.result.issues.length
       ? "禁止试飞 · " + ui.result.issues.join("、")
@@ -67,6 +68,10 @@ const Lab = (() => {
   }
   function model() {
     if (ui.busy) return;
+    setBase();
+    sync();
+  }
+  function setBase() {
     const m = viewer.model;
     const { exploded, overlay, ...frame } = m.structure.state;
     const stock = m.rotors.map((r) => ({ ...r.defaults }));
@@ -81,7 +86,6 @@ const Lab = (() => {
       sweeps: m.rotors.map((r) => r.stock.sweep),
     };
     ui.proof = null;
-    sync();
   }
   function params(d = ui.design) {
     return { id: d.id, frame: d.frame, requested: d.requested, rotors: d.rotors, inputs: d.inputs };
@@ -98,13 +102,13 @@ const Lab = (() => {
   const check = checkDesign;
   function apply(raw) {
     const d = check(copy(raw));
-    if (sessions && d.id !== ui.design.id) sessions.set(ui.design.id, copy(params()));
+    if (ui.drafts && !ui.drafts.installing() && d.id !== ui.design.id)
+      return ui.drafts.importDesign(d);
+    ui.drafts?.flush();
     ui.busy = true;
     try {
       selectModel(fleet.find((x) => x.id === d.id));
-      ui.busy = false;
-      model();
-      ui.busy = true;
+      setBase();
       ui.inputs = d.inputs;
       viewer.model.rotors.forEach((r, i) => installBlades(r, d.rotors[i]));
       viewer.model.structure.apply({ ...d.frame, ...d.requested });
@@ -128,19 +132,22 @@ const Lab = (() => {
   }
   function file(input, handler, report) {
     let request = 0;
+    input.onclick = input.oncancel = () => ++request;
     input.onchange = async () => {
       const ticket = ++request,
-        revision = ui.revision;
+        revision = ui.revision,
+        page = ui.page;
       const chosen = input.files[0];
       input.value = "";
       if (!chosen) return;
       try {
         if (chosen.size > 1000000) throw Error("文件不能超过 1 MB");
         const text = await chosen.text();
-        if (ticket !== request || !input.isConnected) return;
+        if (ticket !== request || !input.isConnected || page !== ui.page) return;
         if (revision !== ui.revision) throw Error("设计已变化，请再次选择文件");
         await handler(JSON.parse(text));
       } catch (e) {
+        if (ticket !== request || !input.isConnected || page !== ui.page) return;
         report.textContent = "未载入 · " + e.message;
         report.classList.add("bad");
       }
@@ -165,20 +172,13 @@ const Lab = (() => {
     };
     nav.append(b);
   }
-  // Keep design data only. Never retain another airframe's WebGL objects.
-  let sessions;
   function choose(item) {
-    const testing = ui.page === "experiment";
-    if (testing && item.id === ui.design.id) return;
-    if (item.id !== ui.design.id && sessions?.has(item.id)) {
-      apply(sessions.get(item.id));
-    } else {
-      sessions?.set(ui.design.id, copy(params()));
-      selectModel(item);
-    }
-    if (testing) open("experiment");
+    if (item.id === ui.design.id) return;
+    ui.drafts.select(item);
+    if (ui.page === "experiment") open("experiment");
   }
   function open(id) {
+    ui.drafts?.leave();
     ui.onLeave?.();
     ui.onLeave = null;
     ui.page = id;
@@ -198,7 +198,6 @@ const Lab = (() => {
       editor.close();
       sync();
       if (testing) {
-        sessions ??= new Map();
         ui.onLeave = ui.experiment();
       }
       return;
@@ -218,6 +217,8 @@ const Lab = (() => {
       const el = row.querySelector("input");
       el.value = ui.inputs[k];
       if (k === "cd") el.disabled = ui.inputs.source === "estimate";
+      let initial;
+      el.onfocus = () => { initial = ui.inputs[k]; };
       el.oninput = () => {
         if (!Number.isFinite(el.valueAsNumber) || !el.validity.valid) {
           el.setAttribute("aria-invalid", "true");
@@ -228,11 +229,21 @@ const Lab = (() => {
         sync();
         refresh();
       };
+      function rollback() {
+        if (initial !== undefined && initial !== ui.inputs[k]) {
+          ui.inputs[k] = initial;
+          sync();
+          refresh();
+        }
+        el.value = ui.inputs[k];
+      }
       el.onblur = () => {
+        if (el.getAttribute("aria-invalid") === "true") rollback();
         el.value = ui.inputs[k];
         el.removeAttribute("aria-invalid");
       };
       el.onkeydown = (e) => {
+        if (e.key === "Escape") { rollback(); el.blur(); }
         if (e.key === "Enter") el.blur();
       };
       target.append(row);
@@ -242,13 +253,14 @@ const Lab = (() => {
     root.innerHTML = `<div class="sheet"><div class="bar"><h3>原厂与当前设计</h3><small>同一风况 · 教学估算</small></div>
  <table><thead><tr><th>指标 / 单位</th><th>原厂</th><th>当前</th><th>差值</th><th>变化</th><th>依据</th></tr></thead><tbody id="metricsRows"></tbody></table>
  <div id="checks" class="checkStrip"></div>
- <p id="assumptions"></p>
- <div class="row"><button id="draftSave">保存草稿</button><label class="control">载入草稿<input type="file" id="draftLoad" accept=".json" hidden></label><button id="flyCheck" class="primary">试飞预检</button></div>
- <p id="draftStatus" role="status"></p></div>
+ <div class="row"><button id="draftSave">导出 JSON</button><button id="pickDraft">载入 JSON</button><input type="file" id="draftLoad" accept=".json" hidden><button id="flyCheck" class="primary">试飞预检</button></div>
+ <p id="draftStatus" role="status"></p>
+ <details><summary>估算依据与单位</summary><p id="assumptions"></p>
+ <p>动力百分比代表可用推力设定。试转转速仅控制动画。载荷偏心按半跨计。</p></details></div>
  <div class="sheet formSheet"><h3>工况与动力</h3><div id="conditions"></div>
  <select id="originCd"><option value="estimate">经验估算 · Cd</option><option value="manual">手填 · Cd</option><option value="solver">外部求解值 · Cd</option></select>
  <input id="solverRef" maxlength="80" placeholder="填写外部求解器和工况记录编号">
- <p>动力百分比代表可用推力设定。试转转速仅控制动画。载荷偏心按半跨计。</p></div>`;
+ </div>`;
     const out = $("draftStatus");
     function refresh() {
       const a = ui.original,
@@ -302,22 +314,33 @@ const Lab = (() => {
       refresh();
     };
     $("solverRef").value = ui.inputs.reference;
+    let priorRef;
+    $("solverRef").onfocus = () => { priorRef = ui.inputs.reference; };
+    $("solverRef").onkeydown = (e) => {
+      if (e.key === "Escape") {
+        e.target.value = ui.inputs.reference = priorRef;
+        sync();
+        refresh();
+      }
+      if (["Enter", "Escape"].includes(e.key)) e.target.blur();
+    };
     $("solverRef").oninput = (e) => {
       ui.inputs.reference = e.target.value;
       sync();
       refresh();
     };
+    $("pickDraft").onclick = () => $("draftLoad").click();
     $("draftSave").onclick = () => save(packet(), ui.design.id + "-草稿");
     file(
       $("draftLoad"),
       (p) => {
         if (
-          p.module !== "04-design" ||
+          p?.module !== "04-design" || p.seed !== 404 ||
           p.schema_version !== "1.0" ||
           p.scenario_id !== p.parameters?.id
         )
           throw Error("需要 04 设计草稿");
-        apply(p.parameters);
+        ui.drafts.importDesign(p.parameters);
         open("metrics");
         $("draftStatus").textContent = "已重载，初检已重算";
       },
@@ -333,6 +356,7 @@ const Lab = (() => {
   }
   Object.assign(ui, {
     sync,
+    status,
     model,
     params,
     choose,

@@ -144,6 +144,7 @@ module.exports = async function assemblyTest(page) {
     const micro = id === "UAV-01",
       lift = id === "EVT-02";
     await model(id);
+    await require("./test-reset.cjs")(page);
     const base = await status();
     const counts = await page.evaluate(
       "(" + stressAssembly.toString() + ")(" + require("./test-joints.cjs").toString() + ")",
@@ -153,6 +154,8 @@ module.exports = async function assemblyTest(page) {
     await click("structure");
     assert.equal(await page.isVisible("#sectionTabs"), lift);
     await set("length", 999);
+    assert.equal((await status()).length, base.length);
+    await set("length", micro ? 130 : 125);
     assert.equal((await status()).length, micro ? 130 : 125);
     await set("length", 113);
     await set("thickness", lift ? 108 : 117);
@@ -295,6 +298,7 @@ module.exports = async function assemblyTest(page) {
       });
     });
     await model("UAV-01");
+    await require("./test-reset.cjs")(page);
     assert.equal(await page.evaluate(() => window.live.size), 0);
     const clean = await status();
     assert.deepEqual(clean.memory, { geometries: 16, textures: 2 });

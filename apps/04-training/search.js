@@ -179,7 +179,7 @@ function launchSearch(config, progress) {
     <select id="goal" aria-label="排序目标"><option value="minutes">优先长续航</option><option value="power">优先低功率</option><option value="height">优先爬升高度</option></select>
     <div class="row"><button id="search" class="primary">扫描并校验</button><button id="stopSearch" disabled>取消</button></div>
     <p>可用组模拟 15 秒爬升，续航按抗风功率估算。单机 Worker，耗时含启动和传输。</p>
-    <div class="row"><button id="undoScan">撤销应用</button><button id="resetScan">恢复原厂</button></div></section>`;
+    <div class="row"><button id="undoScan">撤销应用</button><button id="resetScan">恢复基准</button></div></section>`;
     const status = $("scanStatus"),
       ranking = $("ranking"),
       bench = $("bench");
@@ -292,14 +292,7 @@ function launchSearch(config, progress) {
     for (const k of powerKeys) $(k).oninput = clear;
     $("goal").onchange = rank;
     $("undoScan").onclick = restore;
-    $("resetScan").onclick = () => {
-      const { wind, direction, alpha } = Lab.inputs;
-      const p = Lab.copy(Lab.params(Lab.base));
-      Object.assign(p.inputs, { wind, direction, alpha });
-      Lab.apply(p);
-      undo = null;
-      Lab.open("fleet");
-    };
+    $("resetScan").onclick = () => Lab.drafts.reset();
     $("search").onclick = async () => {
       if (job || !valid()) return;
       clear();

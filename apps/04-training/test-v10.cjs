@@ -10,6 +10,9 @@ const viewports = [
 module.exports = async ({ assert, page, click, fill, get, model, large, download, shot, file }) => {
   const assembly = require("./test-assembly.cjs");
   async function verified(id) {
+    // Begin an independent verification run even after revisiting a saved retrofit.
+    await model(id);
+    await require("./test-reset.cjs")(page);
     await assembly.modify(page, id);
     await click("nav-metrics");
     await fill("lab-direction", 30);

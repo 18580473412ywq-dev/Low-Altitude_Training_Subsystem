@@ -165,11 +165,18 @@ module.exports = async function testEditor(page) {
     await click("#near");
     await layout();
     if (id === "UAV-01") {
+      const previous = await state();
       await enter("diameter", -3);
       await enter("count", 88);
       await enter("width", 1000);
       await enter("pitch", -1);
       await enter("rpm", 800);
+      assert.deepEqual(await state(), previous);
+      await enter("diameter", 33);
+      await enter("count", 6);
+      await enter("width", 7.2);
+      await enter("pitch", 0);
+      await enter("rpm", 120);
       await enter("diameter", "");
       const u = (await state())[0];
       assert.deepEqual([u.diameter, u.width, u.count, u.pitch, u.rpm], [33, 7.2, 6, 0, 120]);
@@ -347,6 +354,7 @@ module.exports = async function testEditor(page) {
   }
   await model("UAV-01");
   assert.equal(await page.evaluate(() => window.toDispose), 0);
+  await require("./test-reset.cjs")(page);
   assert.equal(await page.getAttribute("#spin", "aria-pressed"), "false");
   assert.deepEqual(await page.evaluate(() => ({ ...viewer.renderer.info.memory })), {
     geometries: 16,

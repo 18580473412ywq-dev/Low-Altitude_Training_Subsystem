@@ -52,6 +52,7 @@ module.exports = async ({
   await large();
   await click("return3d");
   await model("UAV-01");
+  await require("./test-reset.cjs")(page);
   await click("power");
   await fill("diameter", 56);
   assert.match(await get(() => Lab.result.issues.join("")), /净距/);
@@ -70,6 +71,7 @@ module.exports = async ({
   }
 
   await model("UAV-01");
+  await require("./test-reset.cjs")(page);
   await click("structure");
   await page.click('[data-key="shield"][data-option="guard"]');
   await click("power");

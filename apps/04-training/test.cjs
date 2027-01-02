@@ -43,6 +43,11 @@ const { chromium } = require(
     await require("./test-editor.cjs")(page);
     await require("./test-live.cjs")(page);
     await require("./test-structure.cjs")(page);
+    // The experiment stock checks start after three dirty structure sessions.
+    for (const id of ["EVT-01", "EVT-02", "UAV-01"]) {
+      await page.click('[data-id="' + id + '"]');
+      await require("./test-reset.cjs")(page);
+    }
     await require("./test-experiment.cjs")(page);
     console.log("External requests", network, "errors", errors, "warnings", [
       ...new Set(warnings),

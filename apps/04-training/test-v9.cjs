@@ -86,6 +86,7 @@ module.exports = async ({ assert, page, small, large, click, fill, model, get, s
   );
   await open();
   await click("resetScan");
+  await click("planConfirm");
   assert.deepEqual(await get(() => Lab.params()), start);
   await small();
   for (const id of ["EVT-01", "EVT-02"]) {

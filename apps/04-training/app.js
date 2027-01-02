@@ -263,15 +263,15 @@ ${same ? "单次基准及 512 组终值一致" : "结果不一致"} · 首行为
     const panel = $("experiment");
     panel.innerHTML = `<h2><svg><use href="#sliders"/></svg>实验参数<button id="reset" title="重置当前机型的全部设计与工况">恢复基准</button></h2>
   <div class="expBody">
-  <div class="expTitle"><strong>${$("name").textContent}</strong><span>${id}</span></div>
   <dl class="expStats"></dl>
   <div class="expGroup"><div class="groupName">机体与升力桨<button id="editRotor">逐桨调整 →</button></div><div id="expShape"></div></div>
-  <div class="expGroup"><div class="groupName">动力与风阻<button id="auto"></button></div><div id="expPower"></div></div>
+  <div class="expGroup"><div class="groupName">动力与风阻</div><div id="expPower"></div></div>
+  <div class="cdOptions"><button id="auto"></button><div id="expDrag"></div></div>
   <div id="expHint"></div>
   <div id="notice" role="status"></div>
   <div class="expBottom">
-  <div class="expActions"><button id="openFile">载入 JSON</button><input hidden type="file" id="file" accept=".json"><button id="save">保存设计</button></div>
-  <div class="expActions"><select aria-label="批跑变量" id="axis"><option value="load">扫描载荷</option><option value="drive">扫描动力</option></select><button id="run">批跑 512 组</button></div>
+  <div class="expActions"><button id="openFile">载入 JSON</button><input hidden type="file" id="file" accept=".json"><button id="save">导出 JSON</button></div>
+  <div class="expActions batchOptions"><select aria-label="批跑变量" id="axis"><option value="load">扫描载荷</option><option value="drive">扫描动力</option></select><button id="run">批跑 512 组</button></div>
   </div></div>`;
     $("traces").innerHTML =
       `<div id="traceCaption"><b>实时估算</b><span>恒推力 · 10 s</span><small>虚线为基准</small><output></output></div>
@@ -330,7 +330,7 @@ ${same ? "单次基准及 512 组终值一致" : "结果不一致"} · 首行为
     );
     function input(key, title, unit, limits, ratio = 1) {
       field(
-        "expPower",
+        key === "cd" ? "expDrag" : "expPower",
         key,
         title,
         unit,
@@ -351,7 +351,7 @@ ${same ? "单次基准及 512 组终值一致" : "结果不一致"} · 首行为
     input("drive", "可用动力", "%", aero.fields.drive.slice(2));
     input("load", "额外载荷", mass, micro ? [0, 100, 1] : [0, 3000, 1], scale);
     input("wind", "风速", "m/s", aero.fields.wind.slice(2));
-    input("cd", "基础 Cd", "", aero.fields.cd.slice(2));
+    input("cd", "手填 Cd", "", aero.fields.cd.slice(2));
     function refresh(geometry = false) {
       if (geometry) {
         // Sweep changes can alter the minimum arm length, even with a stock frame.
@@ -365,7 +365,7 @@ ${same ? "单次基准及 512 组终值一致" : "结果不一致"} · 首行为
         original = Lab.original;
       for (const render of renderers) render();
       hint.dataset.text = hint.textContent = mixed()
-        ? "各桨直径不同，显示 01 号。调整会同步全部升力桨。"
+        ? "桨径不同，显示 01 号，调整同步升力桨。"
         : `桨径同步 ${n} 组升力桨${wing ? "，不含尾推" : ""} · Esc 取消输入`;
       const blocked = !!m.issues.length;
       $("run").disabled = blocked;
@@ -401,10 +401,7 @@ ${same ? "单次基准及 512 组终值一致" : "结果不一致"} · 首行为
       refresh();
     };
     $("run").onclick = () => compare($("axis").value, { micro, scale, mass });
-    $("reset").onclick = () => {
-      selectModel(fleet.find((item) => item.id === id));
-      Lab.open("experiment");
-    };
+    $("reset").onclick = Lab.drafts.reset;
     $("editRotor").onclick = () => {
       Lab.open("fleet");
       $("power").click();
@@ -415,9 +412,9 @@ ${same ? "单次基准及 512 组终值一致" : "结果不一致"} · 首行为
       $("file"),
       (p) => {
         if (p?.module !== "04-design") return archive(p);
-        if (p.schema_version !== "1.0" || p.scenario_id !== p.parameters?.id)
+        if (p.schema_version !== "1.0" || p.seed !== 404 || p.scenario_id !== p.parameters?.id)
           throw Error("设计版本或机型无效");
-        Lab.apply(p.parameters);
+        Lab.drafts.importDesign(p.parameters);
         Lab.open("experiment");
       },
       notice,

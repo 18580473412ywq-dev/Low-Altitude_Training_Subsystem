@@ -239,6 +239,7 @@ module.exports = async function live(page) {
   await page.keyboard.press("Escape");
   await click("#spin");
   await click('[data-id="UAV-01"]');
+  await require("./test-reset.cjs")(page);
   assert.deepEqual(await page.evaluate(() => ({ ...viewer.renderer.info.memory })), {
     geometries: 16,
     textures: 2,
@@ -273,6 +274,7 @@ module.exports = async function live(page) {
   );
   for (const id of ["EVT-01", "EVT-02"]) {
     await click('[data-id="' + id + '"]');
+    await require("./test-reset.cjs")(page);
     await click("#power");
     await scope("all");
     await click("#near");
@@ -306,6 +308,7 @@ module.exports = async function live(page) {
     await enter("diameter", id === "EVT-01" ? 7500 : 2850);
   }
   await click('[data-id="UAV-01"]');
+  await require("./test-reset.cjs")(page);
   assert.deepEqual(await page.evaluate(() => ({ ...viewer.renderer.info.memory })), {
     geometries: 16,
     textures: 2,
